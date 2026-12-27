@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   toServerTimestamp,
   type HealthReport,
   type IncidentListResponse,
   type IncidentResponse,
   type MeasurementListResponse,
+  type ServerRealtimeMessage,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
   type ServiceListResponse,
@@ -14,6 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { App } from '../src/App.js';
 import { ApiRequestError, type ApiClient } from '../src/api/client.js';
+import type { RealtimeHandlers } from '../src/api/realtime.js';
 
 const REPORT: HealthReport = {
   status: 'ok',
@@ -397,5 +399,59 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'auth-service' }));
     expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
+  });
+
+  it('applies live WebSocket events to the dashboard and closes the stream on unmount', async () => {
+    let handlers: RealtimeHandlers | undefined;
+    const closeSpy = vi.fn();
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_A,
+          status: 'unknown',
+        }),
+      ),
+    });
+
+    const { unmount } = render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: closeSpy };
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('stream-status').textContent).toBe('Connecting');
+    await screen.findByText('No services registered yet.');
+
+    act(() => {
+      handlers?.onStatusChange('connected');
+      handlers?.onMessage({
+        type: 'service.registered',
+        serverTime: toServerTimestamp(1_700_000_000_000),
+        service: SERVICE_A,
+      });
+    });
+
+    expect(screen.getByTestId('stream-status').textContent).toBe('Live');
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    const openedEvent: ServerRealtimeMessage = {
+      type: 'incident.opened',
+      serverTime: toServerTimestamp(1_700_000_050_000),
+      incident: INCIDENT_OPEN,
+    };
+    act(() => {
+      handlers?.onMessage(openedEvent);
+    });
+
+    expect(screen.getByText('1 open incident')).toBeDefined();
+
+    unmount();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
   });
 });

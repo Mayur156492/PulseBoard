@@ -10,6 +10,7 @@ import {
 } from './db/migrations.js';
 import { SqliteDatabase } from './db/sqlite-database.js';
 import { systemClock } from './clock.js';
+import { createRealtimeEventHub, type RealtimeEventHub } from './realtime/event-hub.js';
 import {
   createIncidentSchedulerState,
   createIncidentScheduler,
@@ -112,7 +113,7 @@ export async function main(): Promise<void> {
   let app: FastifyInstance | undefined;
   let shutdown: ShutdownController | undefined;
   let incidentScheduler: ReturnType<typeof createIncidentScheduler> | undefined;
-
+  const eventHub: RealtimeEventHub = createRealtimeEventHub();
 
   try {
     const migrations = await loadMigrations(DEFAULT_MIGRATIONS_DIR);
@@ -125,6 +126,7 @@ export async function main(): Promise<void> {
         staleThresholdMs: 30_000,
         tickIntervalMs: 15_000,
         incidentType: 'SERVICE_STALE',
+        eventHub,
       },
       incidentSchedulerState,
       (_timerId) => {
@@ -140,6 +142,7 @@ export async function main(): Promise<void> {
       database,
       readMigrationStatus: () => getMigrationStatus(database, migrations),
       incidentScheduler,
+      eventHub,
     });
 
     if (config.database.autoMigrate) {
@@ -176,6 +179,7 @@ export async function main(): Promise<void> {
       await app.close();
     }
 
+    eventHub.close();
     await database.close();
   }
 }

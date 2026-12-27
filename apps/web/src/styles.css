@@ -122,6 +122,61 @@ body {
   line-height: 1.2;
 }
 
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.stream-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+}
+
+.stream-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--status-neutral);
+}
+
+.stream-badge[data-stream="connected"] {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.stream-badge[data-stream="connected"] .stream-dot {
+  background: var(--status-ok);
+}
+
+.stream-badge[data-stream="connecting"],
+.stream-badge[data-stream="reconnecting"] {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: var(--status-warn-bg);
+  color: var(--status-warn);
+}
+
+.stream-badge[data-stream="connecting"] .stream-dot,
+.stream-badge[data-stream="reconnecting"] .stream-dot {
+  background: var(--status-warn);
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.stream-badge[data-stream="disconnected"] .stream-dot {
+  background: transparent;
+  border: 1.5px solid var(--status-neutral);
+}
+
 .brand-tagline {
   margin: 0.25rem 0 0;
   font-size: 0.9rem;

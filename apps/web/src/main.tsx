@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
 import { createApiClient } from './api/client.js';
+import { createRealtimeClient, type RealtimeHandlers } from './api/realtime.js';
 import { apiBaseUrl } from './config.js';
 import './styles.css';
 
@@ -12,9 +13,11 @@ if (container === null) {
 }
 
 const client = createApiClient({ baseUrl: apiBaseUrl });
+const connectRealtime = (handlers: RealtimeHandlers) =>
+  createRealtimeClient({ baseUrl: apiBaseUrl, ...handlers });
 
 createRoot(container).render(
   <StrictMode>
-    <App client={client} />
+    <App client={client} connectRealtime={connectRealtime} />
   </StrictMode>,
 );

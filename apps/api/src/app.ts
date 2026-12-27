@@ -13,7 +13,9 @@ import { registerHealthRoutes } from './http/health.js';
 import { registerServiceRoutes } from './http/services.js';
 import { registerMeasurementRoutes } from './http/measurement-routes.js';
 import { registerIncidentRoutes } from './http/incident-routes.js';
+import { registerWebSocketRoutes } from './http/ws-routes.js';
 import type { Clock, Database } from './ports.js';
+import { createRealtimeEventHub, type RealtimeEventHub } from './realtime/event-hub.js';
 import { buildServerOptions } from './server-options.js';
 import type { IncidentSchedulerHandle } from './wiring/incident-wiring.js';
 
@@ -31,6 +33,10 @@ export interface BuildAppDependencies {
   readonly startedAt?: number;
   /** Optional incident scheduler notified on heartbeat receipt. */
   readonly incidentScheduler?: IncidentSchedulerHandle;
+  /** Optional shared realtime event hub; if omitted, the app owns its own hub. */
+  readonly eventHub?: RealtimeEventHub;
+  /** Optional cap on concurrent WebSocket connections (for abuse protection and tests). */
+  readonly maxWebSocketConnections?: number;
 }
 
 /**
@@ -44,8 +50,16 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
   const { config, database, readMigrationStatus, incidentScheduler } = dependencies;
   const clock = dependencies.clock ?? systemClock;
   const startedAt: ServerTimestamp = toServerTimestamp(dependencies.startedAt ?? clock.now());
+  const ownsEventHub = dependencies.eventHub === undefined;
+  const eventHub = dependencies.eventHub ?? createRealtimeEventHub();
 
   const app = Fastify(buildServerOptions(config));
+
+  if (ownsEventHub) {
+    app.addHook('onClose', async () => {
+      eventHub.close();
+    });
+  }
 
   registerErrorHandling(app);
 
@@ -66,6 +80,7 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     database,
     clock,
     config,
+    eventHub,
     ...(incidentScheduler !== undefined ? { incidentScheduler } : {}),
   });
 
@@ -73,12 +88,22 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     database,
     clock,
     config,
+    eventHub,
   });
 
   registerIncidentRoutes(app, {
     database,
     clock,
     config,
+  });
+
+  registerWebSocketRoutes(app, {
+    config,
+    clock,
+    eventHub,
+    ...(dependencies.maxWebSocketConnections !== undefined
+      ? { maxConnections: dependencies.maxWebSocketConnections }
+      : {}),
   });
 
   return app;

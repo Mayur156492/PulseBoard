@@ -64,3 +64,13 @@ export {
   INCIDENT_ID_PATTERN,
   INCIDENT_ID_PATTERN_SOURCE,
 } from './incident-id.js';
+export {
+  isServerRealtimeMessage,
+  isClientRealtimeMessage,
+  parseServerRealtimeMessage,
+  parseClientRealtimeMessage,
+  type RealtimeErrorCode,
+  type ServerRealtimeMessage,
+  type RealtimeDomainEvent,
+  type ClientRealtimeMessage,
+} from './realtime-contracts.js';

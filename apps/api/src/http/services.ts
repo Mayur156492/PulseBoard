@@ -9,9 +9,11 @@ import {
   getServiceDetail,
 } from '../services/service-repository.js';
 import type { IncidentSchedulerHandle } from '../wiring/incident-wiring.js';
+import type { RealtimeEventHub } from '../realtime/event-hub.js';
 import { SERVICE_ID_PATTERN } from '../services/id-generation.js';
-import type {
-  ServiceDetailResponse,
+import {
+  toServerTimestamp,
+  type ServiceDetailResponse,
 } from '@pulseboard/shared';
 import { AppError } from '../errors.js';
 
@@ -20,6 +22,7 @@ export interface ServiceRouteDependencies {
   readonly clock: Clock;
   readonly config: ApiConfig;
   readonly incidentScheduler?: IncidentSchedulerHandle;
+  readonly eventHub?: RealtimeEventHub;
 }
 
 export function registerServiceRoutes(app: FastifyInstance, deps: ServiceRouteDependencies): void {
@@ -55,6 +58,11 @@ export function registerServiceRoutes(app: FastifyInstance, deps: ServiceRouteDe
     },
     async (request, reply) => {
       const result = await createService(database, clock, request.body as Parameters<typeof createService>[2]);
+      deps.eventHub?.publish({
+        type: 'service.registered',
+        serverTime: toServerTimestamp(clock.now()),
+        service: result,
+      });
       return reply.code(201).send(result);
     },
   );
@@ -169,6 +177,12 @@ export function registerServiceRoutes(app: FastifyInstance, deps: ServiceRouteDe
       }
 
       const result = await recordHeartbeat(database, clock, serviceId, clientTs);
+
+      deps.eventHub?.publish({
+        type: 'service.heartbeat',
+        serverTime: toServerTimestamp(clock.now()),
+        heartbeat: result,
+      });
 
       if (deps.incidentScheduler && typeof deps.incidentScheduler.scheduleService === 'function') {
         try {

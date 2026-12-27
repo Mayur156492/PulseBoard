@@ -11,7 +11,9 @@
  * existing service/heartbeat queries.
  */
 
+import { toServerTimestamp } from '@pulseboard/shared';
 import type { Clock, Database } from '../ports.js';
+import type { RealtimeEventHub } from '../realtime/event-hub.js';
 import { findServiceById } from '../services/service-repository.js';
 import {
   findOpenIncidentByServiceId,
@@ -28,6 +30,7 @@ export interface IncidentSchedulerOptions {
   readonly staleThresholdMs: number;
   readonly tickIntervalMs: number;
   readonly incidentType: IncidentType;
+  readonly eventHub?: RealtimeEventHub;
 }
 
 interface PendingServiceEvaluation {
@@ -187,6 +190,18 @@ export function createIncidentScheduler(
           status: 'resolved',
           resolvedAt: now,
         });
+        options.eventHub?.publish({
+          type: 'incident.resolved',
+          serverTime: toServerTimestamp(now),
+          incident: {
+            id: currentIncident.id,
+            serviceId: currentIncident.service_id,
+            incidentType: currentIncident.incident_type as IncidentType,
+            status: 'resolved',
+            openedAt: currentIncident.opened_at,
+            resolvedAt: now,
+          },
+        });
         return;
       }
 
@@ -199,6 +214,18 @@ export function createIncidentScheduler(
         serviceId,
         status: 'open',
         openedAt: now,
+      });
+      options.eventHub?.publish({
+        type: 'incident.opened',
+        serverTime: toServerTimestamp(now),
+        incident: {
+          id: incidentId,
+          serviceId,
+          incidentType,
+          status: 'open',
+          openedAt: now,
+          resolvedAt: null,
+        },
       });
 
     } catch (error) {

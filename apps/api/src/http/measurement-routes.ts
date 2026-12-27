@@ -7,16 +7,19 @@ import {
 } from '../services/measurement-service.js';
 import { findServiceById } from '../services/service-repository.js';
 import { MEASUREMENT_ID_PATTERN } from '../services/measurement-id.js';
-import type {
-  MeasurementCreateRequest,
-  MeasurementListQuery,
+import {
+  toServerTimestamp,
+  type MeasurementCreateRequest,
+  type MeasurementListQuery,
 } from '@pulseboard/shared';
 import { AppError } from '../errors.js';
+import type { RealtimeEventHub } from '../realtime/event-hub.js';
 
 export interface MeasurementRouteDependencies {
   readonly database: Database;
   readonly clock: Clock;
   readonly config: ApiConfig;
+  readonly eventHub?: RealtimeEventHub;
 }
 
 /**
@@ -84,6 +87,11 @@ export function registerMeasurementRoutes(
 
       const body = request.body as MeasurementCreateRequest;
       const result = await createMeasurement(database, serviceId, body, clock.now());
+      deps.eventHub?.publish({
+        type: 'measurement.created',
+        serverTime: toServerTimestamp(clock.now()),
+        measurement: result,
+      });
       return reply.code(201).send(result);
     },
   );

@@ -1,10 +1,16 @@
 import type {
+  ServerRealtimeMessage,
   ServiceRegistrationResponse,
   ServiceStatus,
 } from '@pulseboard/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { describeApiError, type ApiClient } from './api/client.js';
+import type {
+  RealtimeClient,
+  RealtimeConnectionStatus,
+  RealtimeHandlers,
+} from './api/realtime.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
 import { IncidentsPanel } from './components/IncidentsPanel.js';
 import { ServiceDetailPanel } from './components/ServiceDetailPanel.js';
@@ -16,16 +22,35 @@ export interface AppProps {
    * can be replaced by a fake in tests without module mocking.
    */
   readonly client: ApiClient;
+  /**
+   * Optional real-time WebSocket connector. Omitted in unit tests that do not
+   * exercise live streaming; wired in `main.tsx` for the browser runtime.
+   */
+  readonly connectRealtime?: (handlers: RealtimeHandlers) => RealtimeClient;
 }
+
+const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
+  connected: 'Live',
+  connecting: 'Connecting',
+  reconnecting: 'Reconnecting',
+  disconnected: 'Offline',
+};
 
 type ActiveView = 'overview' | 'incidents';
 
-export function App({ client }: AppProps) {
+export function App({ client, connectRealtime }: AppProps) {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [refreshToken, setRefreshToken] = useState(0);
+  const [liveDetailToken, setLiveDetailToken] = useState(0);
+  const [liveIncidentsToken, setLiveIncidentsToken] = useState(0);
+  const [streamStatus, setStreamStatus] = useState<RealtimeConnectionStatus | null>(
+    connectRealtime !== undefined ? 'connecting' : null,
+  );
   const [healthState, setHealthState] = useState<HealthState>({ kind: 'loading' });
   const [servicesState, setServicesState] = useState<ServicesLoadState>({ kind: 'loading' });
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const selectedServiceIdRef = useRef<string | null>(null);
+  selectedServiceIdRef.current = selectedServiceId;
   const [statusByServiceId, setStatusByServiceId] = useState<Record<string, ServiceStatus>>({});
   const [openIncidentCountByServiceId, setOpenIncidentCountByServiceId] = useState<
     Record<string, number>
@@ -91,6 +116,96 @@ export function App({ client }: AppProps) {
     };
   }, [client, refreshToken]);
 
+  useEffect(() => {
+    if (connectRealtime === undefined) return;
+    let active = true;
+
+    const handleMessage = (message: ServerRealtimeMessage): void => {
+      if (!active) return;
+
+      switch (message.type) {
+        case 'service.registered': {
+          const { service } = message;
+          setServicesState((prev) => {
+            if (prev.kind !== 'ready') {
+              return { kind: 'ready', services: [service] };
+            }
+            if (prev.services.some((s) => s.id === service.id)) {
+              return prev;
+            }
+            return { kind: 'ready', services: [...prev.services, service] };
+          });
+          setSelectedServiceId((current) => current ?? service.id);
+          setStatusByServiceId((prev) =>
+            prev[service.id] !== undefined ? prev : { ...prev, [service.id]: 'unknown' },
+          );
+          break;
+        }
+        case 'service.heartbeat': {
+          const { heartbeat } = message;
+          setStatusByServiceId((prev) => ({
+            ...prev,
+            [heartbeat.serviceId]: heartbeat.status,
+          }));
+          if (selectedServiceIdRef.current === heartbeat.serviceId) {
+            setLiveDetailToken((t) => t + 1);
+          }
+          break;
+        }
+        case 'measurement.created': {
+          if (selectedServiceIdRef.current === message.measurement.serviceId) {
+            setLiveDetailToken((t) => t + 1);
+          }
+          break;
+        }
+        case 'incident.opened': {
+          const { incident } = message;
+          setStatusByServiceId((prev) => ({ ...prev, [incident.serviceId]: 'stale' }));
+          setOpenIncidentCountByServiceId((prev) => ({
+            ...prev,
+            [incident.serviceId]: (prev[incident.serviceId] ?? 0) + 1,
+          }));
+          setLiveIncidentsToken((t) => t + 1);
+          if (selectedServiceIdRef.current === incident.serviceId) {
+            setLiveDetailToken((t) => t + 1);
+          }
+          break;
+        }
+        case 'incident.resolved': {
+          const { incident } = message;
+          setOpenIncidentCountByServiceId((prev) => {
+            const current = prev[incident.serviceId] ?? 0;
+            return {
+              ...prev,
+              [incident.serviceId]: Math.max(0, current - 1),
+            };
+          });
+          setLiveIncidentsToken((t) => t + 1);
+          if (selectedServiceIdRef.current === incident.serviceId) {
+            setLiveDetailToken((t) => t + 1);
+          }
+          break;
+        }
+        case 'connected':
+        case 'pong':
+        case 'error':
+          break;
+      }
+    };
+
+    const realtime = connectRealtime({
+      onMessage: handleMessage,
+      onStatusChange: (status) => {
+        if (active) setStreamStatus(status);
+      },
+    });
+
+    return () => {
+      active = false;
+      realtime.close();
+    };
+  }, [connectRealtime]);
+
   const serviceNameById = useMemo(() => {
     const map: Record<string, string> = {};
     if (servicesState.kind === 'ready') {
@@ -144,7 +259,20 @@ export function App({ client }: AppProps) {
 
       <header className="top-bar">
         <div className="brand-block">
-          <h1>PulseBoard</h1>
+          <div className="brand-title-row">
+            <h1>PulseBoard</h1>
+            {streamStatus !== null && (
+              <span
+                className="stream-badge"
+                data-stream={streamStatus}
+                data-testid="stream-status"
+                aria-live="polite"
+              >
+                <span className="stream-dot" aria-hidden="true" />
+                <span>{STREAM_STATUS_LABELS[streamStatus]}</span>
+              </span>
+            )}
+          </div>
           <p className="brand-tagline">Real-time observability &amp; incident intelligence.</p>
         </div>
 
@@ -194,7 +322,7 @@ export function App({ client }: AppProps) {
             <ServiceDetailPanel
               client={client}
               serviceId={selectedServiceId}
-              refreshToken={refreshToken}
+              refreshToken={refreshToken + liveDetailToken}
               onStatusObserved={handleStatusObserved}
               onHeartbeatSent={handleRefresh}
             />
@@ -202,7 +330,7 @@ export function App({ client }: AppProps) {
         ) : (
           <IncidentsPanel
             client={client}
-            refreshToken={refreshToken}
+            refreshToken={refreshToken + liveIncidentsToken}
             serviceNameById={serviceNameById}
             onInspectService={handleInspectService}
           />
