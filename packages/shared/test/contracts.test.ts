@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isDependencyGraphNode,
+  isDependencyGraphResponse,
   isIncidentListResponse,
   isIncidentResponse,
   isMeasurementListResponse,
@@ -9,8 +11,10 @@ import {
   isMetricRuleListResponse,
   isMetricRuleResponse,
   isMetricSummaryResponse,
+  isServiceDependencyEdge,
   isServiceDetailResponse,
   isServiceHeartbeatResponse,
+  isServiceImpactResponse,
   isServiceListResponse,
   isServiceRegistrationResponse,
   toServerTimestamp,
@@ -166,5 +170,31 @@ describe('shared wire contract guards', () => {
     expect(isMetricRuleResponse(rule)).toBe(true);
     expect(isMetricRuleResponse({ ...rule, operator: 'neq' })).toBe(false);
     expect(isMetricRuleListResponse({ rules: [rule] })).toBe(true);
+  });
+
+  it('validates dependency graph and service impact responses', () => {
+    const node = {
+      id: validService.id,
+      name: 'payment-api',
+      status: 'stale',
+      openIncidentCount: 1,
+    };
+    const edge = {
+      serviceId: validService.id,
+      dependsOnServiceId: 'svc_fedcba98765432101',
+      createdAt: TS,
+    };
+
+    expect(isDependencyGraphNode(node)).toBe(true);
+    expect(isServiceDependencyEdge(edge)).toBe(true);
+    expect(isDependencyGraphResponse({ nodes: [node], edges: [edge] })).toBe(true);
+    expect(
+      isServiceImpactResponse({
+        serviceId: validService.id,
+        upstream: [node],
+        downstream: [],
+        affectedUpstream: [node],
+      }),
+    ).toBe(true);
   });
 });

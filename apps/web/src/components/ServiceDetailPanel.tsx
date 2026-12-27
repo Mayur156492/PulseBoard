@@ -7,6 +7,7 @@ import {
   type MetricRuleOperator,
   type MetricRuleResponse,
   type ServiceDetailResponse,
+  type ServiceImpactResponse,
   type ServiceStatus,
 } from '@pulseboard/shared';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -20,6 +21,7 @@ export interface ServiceDetailPanelProps {
   readonly refreshToken: number;
   readonly onStatusObserved: (serviceId: string, status: ServiceStatus) => void;
   readonly onHeartbeatSent: () => void;
+  readonly onSelectService?: (serviceId: string) => void;
 }
 
 type DetailState =
@@ -56,6 +58,12 @@ type RulesState =
   | { readonly kind: 'ready'; readonly rules: readonly MetricRuleResponse[] }
   | { readonly kind: 'error'; readonly message: string };
 
+type ImpactState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly impact: ServiceImpactResponse }
+  | { readonly kind: 'error'; readonly message: string };
+
 const MEASUREMENTS_PAGE_SIZE = 25;
 const SUMMARY_WINDOWS = [
   { label: '5m', ms: 300_000 },
@@ -76,12 +84,14 @@ export function ServiceDetailPanel({
   refreshToken,
   onStatusObserved,
   onHeartbeatSent,
+  onSelectService,
 }: ServiceDetailPanelProps) {
   const [detailState, setDetailState] = useState<DetailState>({ kind: 'idle' });
   const [measurementsState, setMeasurementsState] = useState<MeasurementsState>({ kind: 'idle' });
   const [incidentsState, setIncidentsState] = useState<ServiceIncidentsState>({ kind: 'idle' });
   const [summaryState, setSummaryState] = useState<SummaryState>({ kind: 'idle' });
   const [rulesState, setRulesState] = useState<RulesState>({ kind: 'idle' });
+  const [impactState, setImpactState] = useState<ImpactState>({ kind: 'idle' });
   const [summaryWindowMs, setSummaryWindowMs] = useState<number>(300_000);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [ruleMetric, setRuleMetric] = useState('');
@@ -254,6 +264,36 @@ export function ServiceDetailPanel({
     };
 
     void loadRules();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, serviceId, refreshToken]);
+
+  // Fetch upstream/downstream dependency impact for the selected service.
+  useEffect(() => {
+    if (serviceId === null) {
+      setImpactState({ kind: 'idle' });
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setImpactState({ kind: 'loading' });
+
+    const loadImpact = async (): Promise<void> => {
+      try {
+        const impact = await client.getServiceImpact(serviceId, controller.signal);
+        if (!active) return;
+        setImpactState({ kind: 'ready', impact });
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setImpactState({ kind: 'error', message: describeApiError(error) });
+      }
+    };
+
+    void loadImpact();
 
     return () => {
       active = false;
@@ -452,6 +492,73 @@ export function ServiceDetailPanel({
               </dd>
             </div>
           </dl>
+
+          {impactState.kind === 'ready' && impactState.impact.affectedUpstream.length > 0 && (
+            <div className="root-cause-banner" role="status">
+              <strong>Potential upstream cause:</strong>{' '}
+              {impactState.impact.affectedUpstream.map((node, index) => (
+                <span key={node.id}>
+                  {index > 0 ? ', ' : ''}
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={() => onSelectService?.(node.id)}
+                  >
+                    {node.name}
+                  </button>{' '}
+                  ({node.status}
+                  {node.openIncidentCount > 0
+                    ? `, ${String(node.openIncidentCount)} open incident${node.openIncidentCount === 1 ? '' : 's'}`
+                    : ''}
+                  )
+                </span>
+              ))}
+            </div>
+          )}
+
+          {impactState.kind === 'ready' &&
+            (impactState.impact.upstream.length > 0 || impactState.impact.downstream.length > 0) && (
+              <div className="impact-strip">
+                <div>
+                  <span className="impact-label">Depends on:</span>{' '}
+                  {impactState.impact.upstream.length === 0 ? (
+                    <span className="impact-empty">None</span>
+                  ) : (
+                    impactState.impact.upstream.map((node, i) => (
+                      <span key={node.id}>
+                        {i > 0 ? ', ' : ''}
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => onSelectService?.(node.id)}
+                        >
+                          {node.name}
+                        </button>
+                      </span>
+                    ))
+                  )}
+                </div>
+                <div>
+                  <span className="impact-label">Downstream impact:</span>{' '}
+                  {impactState.impact.downstream.length === 0 ? (
+                    <span className="impact-empty">None</span>
+                  ) : (
+                    impactState.impact.downstream.map((node, i) => (
+                      <span key={node.id}>
+                        {i > 0 ? ', ' : ''}
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => onSelectService?.(node.id)}
+                        >
+                          {node.name}
+                        </button>
+                      </span>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
         </>
       )}
 

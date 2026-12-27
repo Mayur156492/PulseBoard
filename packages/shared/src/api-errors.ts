@@ -11,7 +11,13 @@
  * Kept deliberately small: codes are a public contract, so a new code is added
  * only when an endpoint actually needs it.
  */
-export const API_ERROR_CODES = ['VALIDATION_ERROR', 'NOT_FOUND', 'INTERNAL_ERROR', 'SERVICE_EXISTS'] as const;
+export const API_ERROR_CODES = [
+  'VALIDATION_ERROR',
+  'NOT_FOUND',
+  'INTERNAL_ERROR',
+  'SERVICE_EXISTS',
+  'CONFLICT',
+] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

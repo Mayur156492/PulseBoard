@@ -13,6 +13,7 @@ import { registerHealthRoutes } from './http/health.js';
 import { registerServiceRoutes } from './http/services.js';
 import { registerMeasurementRoutes } from './http/measurement-routes.js';
 import { registerMetricRoutes } from './http/metric-routes.js';
+import { registerDependencyRoutes } from './http/dependency-routes.js';
 import { registerIncidentRoutes } from './http/incident-routes.js';
 import { registerWebSocketRoutes } from './http/ws-routes.js';
 import type { Clock, Database } from './ports.js';
@@ -97,6 +98,12 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     clock,
     config,
     eventHub,
+  });
+
+  registerDependencyRoutes(app, {
+    database,
+    clock,
+    config,
   });
 
   registerIncidentRoutes(app, {

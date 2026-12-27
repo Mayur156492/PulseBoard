@@ -87,3 +87,14 @@ export {
   type MetricRuleResponse,
   type MetricRuleListResponse,
 } from './metric-contracts.js';
+export {
+  isServiceDependencyEdge,
+  isDependencyGraphNode,
+  isDependencyGraphResponse,
+  isServiceImpactResponse,
+  type ServiceDependencyCreateRequest,
+  type ServiceDependencyEdge,
+  type DependencyGraphNode,
+  type DependencyGraphResponse,
+  type ServiceImpactResponse,
+} from './dependency-contracts.js';

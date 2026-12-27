@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   toServerTimestamp,
+  type DependencyGraphResponse,
   type HealthReport,
   type IncidentListResponse,
   type IncidentResponse,
@@ -9,8 +10,10 @@ import {
   type MetricRuleResponse,
   type MetricSummaryResponse,
   type ServerRealtimeMessage,
+  type ServiceDependencyEdge,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
+  type ServiceImpactResponse,
   type ServiceListResponse,
   type ServiceRegistrationResponse,
 } from '@pulseboard/shared';
@@ -112,6 +115,25 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
       }),
     ),
     deleteMetricRule: vi.fn(async () => undefined),
+    getDependencyGraph: vi.fn(
+      async (): Promise<DependencyGraphResponse> => ({ nodes: [], edges: [] }),
+    ),
+    getServiceImpact: vi.fn(
+      async (serviceId): Promise<ServiceImpactResponse> => ({
+        serviceId,
+        upstream: [],
+        downstream: [],
+        affectedUpstream: [],
+      }),
+    ),
+    addServiceDependency: vi.fn(
+      async (serviceId, dependsOnServiceId): Promise<ServiceDependencyEdge> => ({
+        serviceId,
+        dependsOnServiceId,
+        createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+      }),
+    ),
+    removeServiceDependency: vi.fn(async () => undefined),
     ...overrides,
   };
 }
@@ -557,5 +579,57 @@ describe('App', () => {
     await waitFor(() => {
       expect(deleteMetricRule).toHaveBeenCalledWith(SERVICE_A.id, 'rul_aaaaaaaaaaaaaaaaa');
     });
+  });
+
+  it('displays upstream root-cause impact and renders the Dependencies view', async () => {
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      getServiceImpact: vi.fn(
+        async (serviceId): Promise<ServiceImpactResponse> => ({
+          serviceId,
+          upstream: [
+            {
+              id: SERVICE_B.id,
+              name: SERVICE_B.name,
+              status: 'stale',
+              openIncidentCount: 1,
+            },
+          ],
+          downstream: [],
+          affectedUpstream: [
+            {
+              id: SERVICE_B.id,
+              name: SERVICE_B.name,
+              status: 'stale',
+              openIncidentCount: 1,
+            },
+          ],
+        }),
+      ),
+      getDependencyGraph: vi.fn(
+        async (): Promise<DependencyGraphResponse> => ({
+          nodes: [
+            { id: SERVICE_A.id, name: SERVICE_A.name, status: 'healthy', openIncidentCount: 0 },
+            { id: SERVICE_B.id, name: SERVICE_B.name, status: 'stale', openIncidentCount: 1 },
+          ],
+          edges: [
+            {
+              serviceId: SERVICE_A.id,
+              dependsOnServiceId: SERVICE_B.id,
+              createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+            },
+          ],
+        }),
+      ),
+    });
+
+    render(<App client={client} />);
+
+    expect(await screen.findByText(/Potential upstream cause:/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dependencies' }));
+    expect(await screen.findByRole('heading', { name: 'Service dependencies' })).toBeDefined();
+    expect(await screen.findByRole('img', { name: 'Service dependency topology diagram' })).toBeDefined();
   });
 });

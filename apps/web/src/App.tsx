@@ -11,6 +11,7 @@ import type {
   RealtimeConnectionStatus,
   RealtimeHandlers,
 } from './api/realtime.js';
+import { DependencyGraphPanel } from './components/DependencyGraphPanel.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
 import { IncidentsPanel } from './components/IncidentsPanel.js';
 import { ServiceDetailPanel } from './components/ServiceDetailPanel.js';
@@ -36,7 +37,7 @@ const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
   disconnected: 'Offline',
 };
 
-type ActiveView = 'overview' | 'incidents';
+type ActiveView = 'overview' | 'dependencies' | 'incidents';
 
 export function App({ client, connectRealtime }: AppProps) {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
@@ -288,6 +289,14 @@ export function App({ client, connectRealtime }: AppProps) {
           <button
             type="button"
             className="nav-tab"
+            aria-pressed={activeView === 'dependencies'}
+            onClick={() => setActiveView('dependencies')}
+          >
+            Dependencies
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
             aria-pressed={activeView === 'incidents'}
             onClick={() => setActiveView('incidents')}
           >
@@ -325,8 +334,15 @@ export function App({ client, connectRealtime }: AppProps) {
               refreshToken={refreshToken + liveDetailToken}
               onStatusObserved={handleStatusObserved}
               onHeartbeatSent={handleRefresh}
+              onSelectService={setSelectedServiceId}
             />
           </div>
+        ) : activeView === 'dependencies' ? (
+          <DependencyGraphPanel
+            client={client}
+            refreshToken={refreshToken + liveIncidentsToken}
+            onInspectService={handleInspectService}
+          />
         ) : (
           <IncidentsPanel
             client={client}

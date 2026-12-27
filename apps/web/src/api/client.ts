@@ -1,5 +1,6 @@
 import {
   isApiErrorResponse,
+  isDependencyGraphResponse,
   isHealthReport,
   isIncidentListResponse,
   isIncidentResponse,
@@ -7,11 +8,14 @@ import {
   isMetricRuleListResponse,
   isMetricRuleResponse,
   isMetricSummaryResponse,
+  isServiceDependencyEdge,
   isServiceDetailResponse,
   isServiceHeartbeatResponse,
+  isServiceImpactResponse,
   isServiceListResponse,
   isServiceRegistrationResponse,
   type ApiErrorCode,
+  type DependencyGraphResponse,
   type HealthReport,
   type HeartbeatRequest,
   type IncidentListQuery,
@@ -23,8 +27,10 @@ import {
   type MetricRuleListResponse,
   type MetricRuleResponse,
   type MetricSummaryResponse,
+  type ServiceDependencyEdge,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
+  type ServiceImpactResponse,
   type ServiceListResponse,
   type ServiceRegistrationRequest,
   type ServiceRegistrationResponse,
@@ -116,6 +122,22 @@ export interface ApiClient {
   ): Promise<MetricRuleResponse>;
   /** Deletes a metric threshold rule. */
   deleteMetricRule(serviceId: string, ruleId: string, signal?: AbortSignal): Promise<void>;
+  /** Fetches the full service dependency topology graph. */
+  getDependencyGraph(signal?: AbortSignal): Promise<DependencyGraphResponse>;
+  /** Fetches upstream dependencies, downstream blast radius, and affected upstream services. */
+  getServiceImpact(serviceId: string, signal?: AbortSignal): Promise<ServiceImpactResponse>;
+  /** Adds a directed dependency edge (serviceId depends on dependsOnServiceId). */
+  addServiceDependency(
+    serviceId: string,
+    dependsOnServiceId: string,
+    signal?: AbortSignal,
+  ): Promise<ServiceDependencyEdge>;
+  /** Removes a directed dependency edge. */
+  removeServiceDependency(
+    serviceId: string,
+    dependsOnServiceId: string,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 /**
@@ -346,6 +368,63 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           joinUrl(
             baseUrl,
             `/services/${encodeURIComponent(serviceId)}/rules/${encodeURIComponent(ruleId)}`,
+          ),
+          {
+            method: 'DELETE',
+            headers: { accept: 'application/json' },
+            signal: signal ?? null,
+          },
+        );
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+        throw new ApiRequestError('Could not reach the PulseBoard API', {
+          code: 'NETWORK_ERROR',
+          cause: error,
+        });
+      }
+      if (!response.ok) {
+        const body = await readJson(response).catch(() => undefined);
+        if (isApiErrorResponse(body)) {
+          throw new ApiRequestError(body.error.message, {
+            code: body.error.code,
+            status: response.status,
+            requestId: body.error.requestId,
+          });
+        }
+        throw new ApiRequestError(`The API responded with status ${String(response.status)}`, {
+          code: 'MALFORMED_RESPONSE',
+          status: response.status,
+        });
+      }
+    },
+    getDependencyGraph: (signal) =>
+      requestJson(
+        '/dependencies/graph',
+        isDependencyGraphResponse,
+        'The API returned an unexpected dependency graph payload',
+        { signal },
+      ),
+    getServiceImpact: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/impact`,
+        isServiceImpactResponse,
+        'The API returned an unexpected service impact payload',
+        { signal },
+      ),
+    addServiceDependency: (serviceId, dependsOnServiceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/dependencies`,
+        isServiceDependencyEdge,
+        'The API returned an unexpected dependency edge payload',
+        { method: 'POST', body: { dependsOnServiceId }, signal },
+      ),
+    removeServiceDependency: async (serviceId, dependsOnServiceId, signal) => {
+      let response: Response;
+      try {
+        response = await doFetch(
+          joinUrl(
+            baseUrl,
+            `/services/${encodeURIComponent(serviceId)}/dependencies/${encodeURIComponent(dependsOnServiceId)}`,
           ),
           {
             method: 'DELETE',
