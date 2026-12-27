@@ -1,5 +1,6 @@
 import {
   isApiErrorResponse,
+  isAuthStatusResponse,
   isDependencyGraphResponse,
   isHealthReport,
   isIncidentListResponse,
@@ -14,7 +15,10 @@ import {
   isServiceImpactResponse,
   isServiceListResponse,
   isServiceRegistrationResponse,
+  isServiceTokenCreatedResponse,
+  isServiceTokenListResponse,
   type ApiErrorCode,
+  type AuthStatusResponse,
   type DependencyGraphResponse,
   type HealthReport,
   type HeartbeatRequest,
@@ -34,6 +38,9 @@ import {
   type ServiceListResponse,
   type ServiceRegistrationRequest,
   type ServiceRegistrationResponse,
+  type ServiceTokenCreatedResponse,
+  type ServiceTokenCreateRequest,
+  type ServiceTokenListResponse,
 } from '@pulseboard/shared';
 
 /**
@@ -74,6 +81,8 @@ export interface ApiClientOptions {
   readonly baseUrl: string;
   /** Injectable for tests; defaults to the platform `fetch`. */
   readonly fetchImpl?: typeof fetch;
+  /** Optional in-memory bearer token provider for authenticated deployments. */
+  readonly getAuthToken?: () => string | null;
 }
 
 export interface ApiClient {
@@ -81,6 +90,18 @@ export interface ApiClient {
   getHealth(signal?: AbortSignal): Promise<HealthReport>;
   /** Readiness probe. */
   getReadiness(signal?: AbortSignal): Promise<HealthReport>;
+  /** Checks whether API authentication is enabled and whether the current token is valid. */
+  getAuthStatus(signal?: AbortSignal): Promise<AuthStatusResponse>;
+  /** Lists scoped ingestion token metadata for a service. */
+  listServiceTokens(serviceId: string, signal?: AbortSignal): Promise<ServiceTokenListResponse>;
+  /** Creates a new scoped ingestion token for a service. */
+  createServiceToken(
+    serviceId: string,
+    payload: ServiceTokenCreateRequest,
+    signal?: AbortSignal,
+  ): Promise<ServiceTokenCreatedResponse>;
+  /** Revokes an active service ingestion token. */
+  revokeServiceToken(serviceId: string, tokenId: string, signal?: AbortSignal): Promise<void>;
   /** Lists all registered services. */
   listServices(signal?: AbortSignal): Promise<ServiceListResponse>;
   /** Registers a new service. */
@@ -196,6 +217,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     throw new TypeError('No fetch implementation is available');
   }
 
+  function buildAuthHeaders(base: Record<string, string>): Record<string, string> {
+    const token = options.getAuthToken?.();
+    if (token !== null && token !== undefined && token.length > 0) {
+      return { ...base, authorization: `Bearer ${token}` };
+    }
+    return base;
+  }
+
   async function requestJson<T>(
     path: string,
     validate: (body: unknown) => body is T,
@@ -207,7 +236,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     } = {},
   ): Promise<T> {
     const method = requestOptions.method ?? 'GET';
-    const headers: Record<string, string> = { accept: 'application/json' };
+    const headers: Record<string, string> = buildAuthHeaders({ accept: 'application/json' });
     const init: RequestInit = {
       method,
       headers,
@@ -271,6 +300,63 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       requestJson('/ready', isHealthReport, 'The API returned an unexpected health payload', {
         signal,
       }),
+    getAuthStatus: (signal) =>
+      requestJson(
+        '/auth/status',
+        isAuthStatusResponse,
+        'The API returned an unexpected auth status payload',
+        { signal },
+      ),
+    listServiceTokens: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/tokens`,
+        isServiceTokenListResponse,
+        'The API returned an unexpected service tokens payload',
+        { signal },
+      ),
+    createServiceToken: (serviceId, payload, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/tokens`,
+        isServiceTokenCreatedResponse,
+        'The API returned an unexpected service token payload',
+        { method: 'POST', body: payload, signal },
+      ),
+    revokeServiceToken: async (serviceId, tokenId, signal) => {
+      let response: Response;
+      try {
+        response = await doFetch(
+          joinUrl(
+            baseUrl,
+            `/services/${encodeURIComponent(serviceId)}/tokens/${encodeURIComponent(tokenId)}`,
+          ),
+          {
+            method: 'DELETE',
+            headers: buildAuthHeaders({ accept: 'application/json' }),
+            signal: signal ?? null,
+          },
+        );
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+        throw new ApiRequestError('Could not reach the PulseBoard API', {
+          code: 'NETWORK_ERROR',
+          cause: error,
+        });
+      }
+      if (!response.ok) {
+        const body = await readJson(response).catch(() => undefined);
+        if (isApiErrorResponse(body)) {
+          throw new ApiRequestError(body.error.message, {
+            code: body.error.code,
+            status: response.status,
+            requestId: body.error.requestId,
+          });
+        }
+        throw new ApiRequestError(`The API responded with status ${String(response.status)}`, {
+          code: 'MALFORMED_RESPONSE',
+          status: response.status,
+        });
+      }
+    },
     listServices: (signal) =>
       requestJson(
         '/services',
@@ -371,7 +457,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           ),
           {
             method: 'DELETE',
-            headers: { accept: 'application/json' },
+            headers: buildAuthHeaders({ accept: 'application/json' }),
             signal: signal ?? null,
           },
         );
@@ -428,7 +514,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           ),
           {
             method: 'DELETE',
-            headers: { accept: 'application/json' },
+            headers: buildAuthHeaders({ accept: 'application/json' }),
             signal: signal ?? null,
           },
         );

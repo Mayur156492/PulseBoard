@@ -17,6 +17,8 @@ export const API_ERROR_CODES = [
   'INTERNAL_ERROR',
   'SERVICE_EXISTS',
   'CONFLICT',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

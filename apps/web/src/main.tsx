@@ -12,12 +12,25 @@ if (container === null) {
   throw new Error('Cannot start PulseBoard: index.html is missing the #root container');
 }
 
-const client = createApiClient({ baseUrl: apiBaseUrl });
+// Token is kept strictly in memory (never localStorage) to reduce XSS exposure.
+let currentAuthToken: string | null = null;
+
+const client = createApiClient({
+  baseUrl: apiBaseUrl,
+  getAuthToken: () => currentAuthToken,
+});
+
 const connectRealtime = (handlers: RealtimeHandlers) =>
-  createRealtimeClient({ baseUrl: apiBaseUrl, ...handlers });
+  createRealtimeClient({ baseUrl: apiBaseUrl, token: currentAuthToken, ...handlers });
 
 createRoot(container).render(
   <StrictMode>
-    <App client={client} connectRealtime={connectRealtime} />
+    <App
+      client={client}
+      connectRealtime={connectRealtime}
+      onAuthTokenChange={(token) => {
+        currentAuthToken = token;
+      }}
+    />
   </StrictMode>,
 );

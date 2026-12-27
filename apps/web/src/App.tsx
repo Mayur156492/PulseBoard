@@ -3,7 +3,7 @@ import type {
   ServiceRegistrationResponse,
   ServiceStatus,
 } from '@pulseboard/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from './api/client.js';
 import type {
@@ -28,6 +28,8 @@ export interface AppProps {
    * exercise live streaming; wired in `main.tsx` for the browser runtime.
    */
   readonly connectRealtime?: (handlers: RealtimeHandlers) => RealtimeClient;
+  /** Optional callback to update the in-memory bearer token used by the API/WS clients. */
+  readonly onAuthTokenChange?: (token: string | null) => void;
 }
 
 const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
@@ -39,9 +41,15 @@ const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
 
 type ActiveView = 'overview' | 'dependencies' | 'incidents';
 
-export function App({ client, connectRealtime }: AppProps) {
+export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [refreshToken, setRefreshToken] = useState(0);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
+  const [showToken, setShowToken] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [liveDetailToken, setLiveDetailToken] = useState(0);
   const [liveIncidentsToken, setLiveIncidentsToken] = useState(0);
   const [streamStatus, setStreamStatus] = useState<RealtimeConnectionStatus | null>(
@@ -75,6 +83,15 @@ export function App({ client, connectRealtime }: AppProps) {
 
     const loadServices = async (): Promise<void> => {
       try {
+        const authStatus = await client.getAuthStatus(controller.signal);
+        if (!active) return;
+        setAuthEnabled(authStatus.authEnabled);
+        if (authStatus.authEnabled && !authStatus.authenticated) {
+          setAuthRequired(true);
+          return;
+        }
+        setAuthRequired(false);
+
         const result = await client.listServices(controller.signal);
         if (!active) return;
         setServicesState({ kind: 'ready', services: result.services });
@@ -118,7 +135,7 @@ export function App({ client, connectRealtime }: AppProps) {
   }, [client, refreshToken]);
 
   useEffect(() => {
-    if (connectRealtime === undefined) return;
+    if (connectRealtime === undefined || authRequired) return;
     let active = true;
 
     const handleMessage = (message: ServerRealtimeMessage): void => {
@@ -205,7 +222,7 @@ export function App({ client, connectRealtime }: AppProps) {
       active = false;
       realtime.close();
     };
-  }, [connectRealtime]);
+  }, [connectRealtime, authRequired, refreshToken]);
 
   const serviceNameById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -249,6 +266,41 @@ export function App({ client, connectRealtime }: AppProps) {
     setSelectedServiceId(serviceId);
     setActiveView('overview');
   }, []);
+
+  const handleSignIn = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    const trimmed = tokenInput.trim();
+    if (trimmed.length === 0) {
+      setAuthError('Enter your operator token.');
+      return;
+    }
+
+    setSigningIn(true);
+    setAuthError(null);
+    onAuthTokenChange?.(trimmed);
+    try {
+      const status = await client.getAuthStatus();
+      if (!status.authenticated || status.role !== 'operator') {
+        onAuthTokenChange?.(null);
+        setAuthError('Invalid operator token.');
+        return;
+      }
+      setTokenInput('');
+      setAuthRequired(false);
+      setRefreshToken((t) => t + 1);
+    } catch (error) {
+      onAuthTokenChange?.(null);
+      setAuthError(describeApiError(error));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = (): void => {
+    onAuthTokenChange?.(null);
+    setAuthRequired(true);
+    setServicesState({ kind: 'loading' });
+  };
 
   const isRefreshing = healthState.kind === 'loading' || servicesState.kind === 'loading';
 
@@ -307,6 +359,11 @@ export function App({ client, connectRealtime }: AppProps) {
               </span>
             )}
           </button>
+          {authEnabled && !authRequired && (
+            <button type="button" className="btn btn-ghost" onClick={handleSignOut}>
+              Sign out
+            </button>
+          )}
         </nav>
       </header>
 
@@ -317,7 +374,46 @@ export function App({ client, connectRealtime }: AppProps) {
           refreshing={isRefreshing}
         />
 
-        {activeView === 'overview' ? (
+        {authRequired ? (
+          <section className="panel" aria-labelledby="signin-heading">
+            <h2 id="signin-heading">Operator sign in</h2>
+            <p className="panel-subtitle">
+              Authentication is enabled on this PulseBoard server. Enter your operator bearer token
+              to continue.
+            </p>
+            <form className="register-form" onSubmit={(e) => void handleSignIn(e)} noValidate>
+              <div className="form-field">
+                <label htmlFor="operator-token-input">Operator token</label>
+                <input
+                  id="operator-token-input"
+                  type={showToken ? 'text' : 'password'}
+                  autoComplete="off"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="Enter operator bearer token"
+                  aria-invalid={authError !== null}
+                />
+              </div>
+              {authError !== null && (
+                <p role="alert" className="form-error">
+                  {authError}
+                </p>
+              )}
+              <div className="form-actions" style={{ gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setShowToken((v) => !v)}
+                >
+                  {showToken ? 'Hide token' : 'Show token'}
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={signingIn}>
+                  {signingIn ? 'Signing in…' : 'Sign in'}
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : activeView === 'overview' ? (
           <div className="overview-grid">
             <ServicesPanel
               client={client}

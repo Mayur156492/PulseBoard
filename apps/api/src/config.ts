@@ -42,6 +42,11 @@ export interface CorsConfig {
   readonly origins: readonly string[];
 }
 
+export interface AuthConfig {
+  readonly enabled: boolean;
+  readonly operatorToken: string | undefined;
+}
+
 export interface ApiConfig {
   readonly nodeEnv: NodeEnv;
   readonly host: string;
@@ -52,6 +57,7 @@ export interface ApiConfig {
   readonly version: string;
   readonly database: DatabaseConfig;
   readonly cors: CorsConfig;
+  readonly auth: AuthConfig;
 }
 
 interface IntegerRange {
@@ -223,9 +229,19 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const logLevel = readLogLevel(env, issues);
   const origins = readOrigins(env, issues);
   const corsEnabled = readBoolean(env, 'CORS_ENABLED', true, issues);
+  const authEnabled = readBoolean(env, 'AUTH_ENABLED', false, issues);
+  const rawOperatorToken = env['AUTH_OPERATOR_TOKEN']?.trim();
+  const operatorToken =
+    rawOperatorToken !== undefined && rawOperatorToken.length > 0 ? rawOperatorToken : undefined;
 
   if (corsEnabled && origins.length === 0) {
     issues.push('CORS_ORIGINS must list at least one origin when CORS_ENABLED is "true"');
+  }
+
+  if (authEnabled && (operatorToken === undefined || operatorToken.length < 16)) {
+    issues.push(
+      'AUTH_OPERATOR_TOKEN must be at least 16 characters when AUTH_ENABLED is "true"',
+    );
   }
 
   const config: ApiConfig = {
@@ -262,6 +278,10 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     cors: {
       enabled: corsEnabled,
       origins,
+    },
+    auth: {
+      enabled: authEnabled,
+      operatorToken,
     },
   };
 

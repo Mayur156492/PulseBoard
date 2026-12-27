@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   toServerTimestamp,
+  type AuthStatusResponse,
   type DependencyGraphResponse,
   type HealthReport,
   type IncidentListResponse,
@@ -16,6 +17,8 @@ import {
   type ServiceImpactResponse,
   type ServiceListResponse,
   type ServiceRegistrationResponse,
+  type ServiceTokenCreatedResponse,
+  type ServiceTokenListResponse,
 } from '@pulseboard/shared';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -74,6 +77,27 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     getHealth: vi.fn(async () => REPORT),
     getReadiness: vi.fn(async () => REPORT),
+    getAuthStatus: vi.fn(
+      async (): Promise<AuthStatusResponse> => ({
+        authEnabled: false,
+        authenticated: true,
+        role: 'operator',
+      }),
+    ),
+    listServiceTokens: vi.fn(async (): Promise<ServiceTokenListResponse> => ({ tokens: [] })),
+    createServiceToken: vi.fn(
+      async (serviceId, payload): Promise<ServiceTokenCreatedResponse> => ({
+        token: 'pb_svc_test_token',
+        metadata: {
+          id: 'tok_11111111111111111',
+          serviceId,
+          label: payload.label,
+          createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+          revokedAt: null,
+        },
+      }),
+    ),
+    revokeServiceToken: vi.fn(async () => undefined),
     listServices: vi.fn(async (): Promise<ServiceListResponse> => ({ services: [] })),
     createService: vi.fn(async (payload): Promise<ServiceRegistrationResponse> => ({
       id: 'svc_ccccccccccccccccc',
@@ -631,5 +655,35 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dependencies' }));
     expect(await screen.findByRole('heading', { name: 'Service dependencies' })).toBeDefined();
     expect(await screen.findByRole('img', { name: 'Service dependency topology diagram' })).toBeDefined();
+  });
+
+  it('prompts for operator sign-in when auth is enabled and enters dashboard after valid token', async () => {
+    let authed = false;
+    const onAuthTokenChange = vi.fn((token: string | null) => {
+      authed = token === 'valid-operator-token';
+    });
+
+    const client = fakeClient({
+      getAuthStatus: vi.fn(
+        async (): Promise<AuthStatusResponse> =>
+          authed
+            ? { authEnabled: true, authenticated: true, role: 'operator' }
+            : { authEnabled: true, authenticated: false },
+      ),
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+    });
+
+    render(<App client={client} onAuthTokenChange={onAuthTokenChange} />);
+
+    expect(await screen.findByRole('heading', { name: 'Operator sign in' })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('Operator token'), {
+      target: { value: 'valid-operator-token' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
   });
 });

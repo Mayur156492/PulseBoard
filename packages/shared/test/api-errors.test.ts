@@ -67,6 +67,8 @@ describe('API_ERROR_CODES', () => {
       'INTERNAL_ERROR',
       'SERVICE_EXISTS',
       'CONFLICT',
+      'UNAUTHORIZED',
+      'FORBIDDEN',
     ]);
   });
 

@@ -29,6 +29,7 @@ export interface RealtimeHandlers {
 
 export interface RealtimeClientOptions extends RealtimeHandlers {
   readonly baseUrl: string;
+  readonly token?: string | null;
   readonly WebSocketImpl?: WebSocketConstructorLike;
   readonly initialRetryDelayMs?: number;
   readonly maxRetryDelayMs?: number;
@@ -43,12 +44,15 @@ const WS_OPEN = 1;
 const DEFAULT_INITIAL_RETRY_MS = 1_000;
 const DEFAULT_MAX_RETRY_MS = 15_000;
 
-export function toWebSocketUrl(baseUrl: string): string {
+export function toWebSocketUrl(baseUrl: string, token?: string | null): string {
   const parsed = new URL(baseUrl);
   parsed.protocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
   const trimmedPath = parsed.pathname.replace(/\/+$/, '');
   parsed.pathname = `${trimmedPath}/ws`;
-  parsed.search = '';
+  parsed.search =
+    token !== null && token !== undefined && token.length > 0
+      ? `?token=${encodeURIComponent(token)}`
+      : '';
   parsed.hash = '';
   return parsed.toString();
 }
@@ -61,7 +65,7 @@ export function toWebSocketUrl(baseUrl: string): string {
  * socket cleanly (pulseboard-architecture rule 6).
  */
 export function createRealtimeClient(options: RealtimeClientOptions): RealtimeClient {
-  const wsUrl = toWebSocketUrl(options.baseUrl);
+  const wsUrl = toWebSocketUrl(options.baseUrl, options.token);
   const WebSocketCtor =
     options.WebSocketImpl ??
     (globalThis.WebSocket as unknown as WebSocketConstructorLike | undefined);

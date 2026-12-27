@@ -8,6 +8,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { systemClock } from './clock.js';
 import type { ApiConfig } from './config.js';
 import type { MigrationStatus } from './db/migrations.js';
+import { registerAuthRoutes } from './http/auth-routes.js';
 import { registerErrorHandling } from './http/error-handler.js';
 import { registerHealthRoutes } from './http/health.js';
 import { registerServiceRoutes } from './http/services.js';
@@ -70,6 +71,12 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     app.register(cors, { origin: [...config.cors.origins] });
   }
 
+  registerAuthRoutes(app, {
+    database,
+    clock,
+    config,
+  });
+
   registerHealthRoutes(app, {
     database,
     clock,
@@ -115,6 +122,7 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
   registerWebSocketRoutes(app, {
     config,
     clock,
+    database,
     eventHub,
     ...(dependencies.maxWebSocketConnections !== undefined
       ? { maxConnections: dependencies.maxWebSocketConnections }

@@ -7,13 +7,15 @@ import {
 } from '@pulseboard/shared';
 import type { FastifyInstance } from 'fastify';
 
+import { authenticateToken, extractBearerToken } from '../auth/auth-service.js';
 import type { ApiConfig } from '../config.js';
-import type { Clock } from '../ports.js';
+import type { Clock, Database } from '../ports.js';
 import type { RealtimeEventHub } from '../realtime/event-hub.js';
 
 export interface WebSocketRouteDependencies {
   readonly config: ApiConfig;
   readonly clock: Clock;
+  readonly database: Database;
   readonly eventHub: RealtimeEventHub;
   /** Maximum concurrent WebSocket connections allowed (abuse protection). */
   readonly maxConnections?: number;
@@ -59,7 +61,7 @@ export function registerWebSocketRoutes(
   app: FastifyInstance,
   deps: WebSocketRouteDependencies,
 ): void {
-  const { config, clock, eventHub } = deps;
+  const { config, clock, database, eventHub } = deps;
   const maxConnections = deps.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
   const activeSockets = new Set<{ close(code?: number, reason?: string): void }>();
 
@@ -81,12 +83,25 @@ export function registerWebSocketRoutes(
   });
 
   app.register(async (wsApp) => {
-    wsApp.get('/ws', { websocket: true }, (socket, request) => {
+    wsApp.get('/ws', { websocket: true }, async (socket, request) => {
       // Enforce explicit Origin allowlist when CORS is enabled.
       if (config.cors.enabled) {
         const origin = request.headers.origin;
         if (origin !== undefined && !config.cors.origins.includes(origin)) {
           socket.close(1008, 'Origin not allowed');
+          return;
+        }
+      }
+
+      // Enforce operator authentication on WebSocket when auth is enabled.
+      if (config.auth.enabled) {
+        const headerToken = extractBearerToken(request.headers.authorization);
+        const queryToken = (request.query as { token?: unknown } | undefined)?.token;
+        const candidateToken =
+          headerToken ?? (typeof queryToken === 'string' && queryToken.length > 0 ? queryToken : null);
+        const principal = await authenticateToken(database, config.auth, candidateToken);
+        if (principal === null || principal.role !== 'operator') {
+          socket.close(1008, 'Operator authentication required');
           return;
         }
       }

@@ -98,3 +98,15 @@ export {
   type DependencyGraphResponse,
   type ServiceImpactResponse,
 } from './dependency-contracts.js';
+export {
+  isAuthStatusResponse,
+  isServiceTokenSummary,
+  isServiceTokenCreatedResponse,
+  isServiceTokenListResponse,
+  type AuthRole,
+  type AuthStatusResponse,
+  type ServiceTokenCreateRequest,
+  type ServiceTokenSummary,
+  type ServiceTokenCreatedResponse,
+  type ServiceTokenListResponse,
+} from './auth-contracts.js';
