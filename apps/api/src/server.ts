@@ -9,6 +9,12 @@ import {
   runMigrations,
 } from './db/migrations.js';
 import { SqliteDatabase } from './db/sqlite-database.js';
+import { systemClock } from './clock.js';
+import {
+  createIncidentSchedulerState,
+  createIncidentScheduler,
+} from './wiring/incident-wiring.js';
+
 
 export interface ShutdownController {
   /** Resolves once a termination signal has been received. */
@@ -105,14 +111,35 @@ export async function main(): Promise<void> {
 
   let app: FastifyInstance | undefined;
   let shutdown: ShutdownController | undefined;
+  let incidentScheduler: ReturnType<typeof createIncidentScheduler> | undefined;
+
 
   try {
     const migrations = await loadMigrations(DEFAULT_MIGRATIONS_DIR);
+
+    const incidentSchedulerState = createIncidentSchedulerState();
+    incidentScheduler = createIncidentScheduler(
+      database,
+      systemClock,
+      {
+        staleThresholdMs: 30_000,
+        tickIntervalMs: 15_000,
+        incidentType: 'SERVICE_STALE',
+      },
+      incidentSchedulerState,
+      (_timerId) => {
+        // timer armed
+      },
+      () => {
+        // timer cancelled
+      },
+    );
 
     app = buildApp({
       config,
       database,
       readMigrationStatus: () => getMigrationStatus(database, migrations),
+      incidentScheduler,
     });
 
     if (config.database.autoMigrate) {
@@ -127,6 +154,8 @@ export async function main(): Promise<void> {
 
     shutdown = registerShutdownHandlers(app, config.shutdownTimeoutMs);
 
+    await incidentScheduler.start();
+
     await app.listen({ host: config.host, port: config.port });
     app.log.info(
       { host: config.host, port: config.port, version: config.version },
@@ -135,9 +164,13 @@ export async function main(): Promise<void> {
 
     await shutdown.signalsReceived;
   } finally {
-    // Single, unconditional cleanup path: whichever step failed, the listener
-    // and the database handle are released exactly once.
+    // Single, unconditional cleanup path: whichever step failed, the scheduler,
+    // listener, and database handle are released cleanly in reverse order.
     shutdown?.dispose();
+
+    if (incidentScheduler !== undefined) {
+      await incidentScheduler.stop();
+    }
 
     if (app !== undefined) {
       await app.close();

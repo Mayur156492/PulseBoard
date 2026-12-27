@@ -12,8 +12,10 @@ import { registerErrorHandling } from './http/error-handler.js';
 import { registerHealthRoutes } from './http/health.js';
 import { registerServiceRoutes } from './http/services.js';
 import { registerMeasurementRoutes } from './http/measurement-routes.js';
+import { registerIncidentRoutes } from './http/incident-routes.js';
 import type { Clock, Database } from './ports.js';
 import { buildServerOptions } from './server-options.js';
+import type { IncidentSchedulerHandle } from './wiring/incident-wiring.js';
 
 export interface BuildAppDependencies {
   readonly config: ApiConfig;
@@ -27,6 +29,8 @@ export interface BuildAppDependencies {
   readonly clock?: Clock;
   /** Overridable so tests can assert exact timestamps. */
   readonly startedAt?: number;
+  /** Optional incident scheduler notified on heartbeat receipt. */
+  readonly incidentScheduler?: IncidentSchedulerHandle;
 }
 
 /**
@@ -37,7 +41,7 @@ export interface BuildAppDependencies {
  * shutdown race.
  */
 export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
-  const { config, database, readMigrationStatus } = dependencies;
+  const { config, database, readMigrationStatus, incidentScheduler } = dependencies;
   const clock = dependencies.clock ?? systemClock;
   const startedAt: ServerTimestamp = toServerTimestamp(dependencies.startedAt ?? clock.now());
 
@@ -62,9 +66,16 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     database,
     clock,
     config,
+    ...(incidentScheduler !== undefined ? { incidentScheduler } : {}),
   });
 
   registerMeasurementRoutes(app, {
+    database,
+    clock,
+    config,
+  });
+
+  registerIncidentRoutes(app, {
     database,
     clock,
     config,
