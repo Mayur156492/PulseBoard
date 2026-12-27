@@ -42,6 +42,20 @@ export function buildServerOptions(config: ApiConfig): FastifyServerOptions {
         ],
         censor: '[REDACTED]',
       },
+      serializers: {
+        req(request) {
+          const safeUrl =
+            typeof request.url === 'string'
+              ? request.url.replace(/([?&]token=)[^&]*/gi, '$1[REDACTED]')
+              : request.url;
+          return {
+            method: request.method,
+            url: safeUrl,
+            host: request.host,
+            remoteAddress: request.ip,
+          };
+        },
+      },
       base: {
         service: 'pulseboard-api',
         env: config.nodeEnv,

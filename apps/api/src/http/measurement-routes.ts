@@ -115,9 +115,9 @@ export function registerMeasurementRoutes(
           type: 'object',
           properties: {
             metric: { type: 'string' },
-            from: { type: ['integer', 'string'] },
-            to: { type: ['integer', 'string'] },
-            limit: { type: ['integer', 'string'] },
+            from: { type: 'string' },
+            to: { type: 'string' },
+            limit: { type: 'string' },
             cursor: { type: 'string' },
           },
           additionalProperties: true,
