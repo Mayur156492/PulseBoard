@@ -24,29 +24,40 @@ export {
   toServerTimestamp,
   type ServerTimestamp,
 } from './time.js';
-export type {
-  ServiceRegistrationRequest,
-  ServiceRegistrationResponse,
-  ServiceListResponse,
-  HeartbeatRequest,
-  ServiceHeartbeatResponse,
-  ServiceStatus,
-  ServiceDetailResponse,
+export {
+  isServiceStatus,
+  isServiceRegistrationResponse,
+  isServiceListResponse,
+  isServiceHeartbeatResponse,
+  isServiceDetailResponse,
+  type ServiceRegistrationRequest,
+  type ServiceRegistrationResponse,
+  type ServiceListResponse,
+  type HeartbeatRequest,
+  type ServiceHeartbeatResponse,
+  type ServiceStatus,
+  type ServiceDetailResponse,
 } from './service-contracts.js';
-export type {
-  MeasurementCreateRequest,
-  MeasurementResponse,
-  MeasurementListQuery,
-  MeasurementListResponse,
-  MeasurementCursor,
+export {
+  isMeasurementResponse,
+  isMeasurementListResponse,
+  type MeasurementCreateRequest,
+  type MeasurementResponse,
+  type MeasurementListQuery,
+  type MeasurementListResponse,
+  type MeasurementCursor,
 } from './measurement-contracts.js';
-export type {
-  IncidentResponse,
-  IncidentListQuery,
-  IncidentListResponse,
-  IncidentCursor,
-  IncidentStatus,
-  IncidentType,
+export {
+  isIncidentResponse,
+  isIncidentListResponse,
+  isResolvedIncident,
+  type IncidentResponse,
+  type ResolvedIncidentResponse,
+  type IncidentListQuery,
+  type IncidentListResponse,
+  type IncidentCursor,
+  type IncidentStatus,
+  type IncidentType,
 } from './incident-contracts.js';
 export {
   isValidIncidentId,

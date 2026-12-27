@@ -1,8 +1,26 @@
 import {
   isApiErrorResponse,
   isHealthReport,
+  isIncidentListResponse,
+  isIncidentResponse,
+  isMeasurementListResponse,
+  isServiceDetailResponse,
+  isServiceHeartbeatResponse,
+  isServiceListResponse,
+  isServiceRegistrationResponse,
   type ApiErrorCode,
   type HealthReport,
+  type HeartbeatRequest,
+  type IncidentListQuery,
+  type IncidentListResponse,
+  type IncidentResponse,
+  type MeasurementListQuery,
+  type MeasurementListResponse,
+  type ServiceDetailResponse,
+  type ServiceHeartbeatResponse,
+  type ServiceListResponse,
+  type ServiceRegistrationRequest,
+  type ServiceRegistrationResponse,
 } from '@pulseboard/shared';
 
 /**
@@ -50,6 +68,31 @@ export interface ApiClient {
   getHealth(signal?: AbortSignal): Promise<HealthReport>;
   /** Readiness probe. */
   getReadiness(signal?: AbortSignal): Promise<HealthReport>;
+  /** Lists all registered services. */
+  listServices(signal?: AbortSignal): Promise<ServiceListResponse>;
+  /** Registers a new service. */
+  createService(
+    payload: ServiceRegistrationRequest,
+    signal?: AbortSignal,
+  ): Promise<ServiceRegistrationResponse>;
+  /** Fetches detail and latest heartbeat status for one service. */
+  getServiceDetail(serviceId: string, signal?: AbortSignal): Promise<ServiceDetailResponse>;
+  /** Sends a heartbeat for a registered service. */
+  sendHeartbeat(
+    serviceId: string,
+    payload?: HeartbeatRequest,
+    signal?: AbortSignal,
+  ): Promise<ServiceHeartbeatResponse>;
+  /** Lists telemetry measurements for a service with cursor pagination. */
+  listMeasurements(
+    serviceId: string,
+    query?: MeasurementListQuery,
+    signal?: AbortSignal,
+  ): Promise<MeasurementListResponse>;
+  /** Lists incidents globally or filtered by service/status with cursor pagination. */
+  listIncidents(query?: IncidentListQuery, signal?: AbortSignal): Promise<IncidentListResponse>;
+  /** Fetches a single incident by ID. */
+  getIncident(incidentId: string, signal?: AbortSignal): Promise<IncidentResponse>;
 }
 
 /**
@@ -68,6 +111,17 @@ function isAbortError(error: unknown): boolean {
 
 function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}${path}`;
+}
+
+function buildQueryString(params: Record<string, string | number | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) {
+      search.set(key, String(value));
+    }
+  }
+  const encoded = search.toString();
+  return encoded.length > 0 ? `?${encoded}` : '';
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -97,16 +151,34 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     throw new TypeError('No fetch implementation is available');
   }
 
-  async function requestHealth(path: string, signal?: AbortSignal): Promise<HealthReport> {
+  async function requestJson<T>(
+    path: string,
+    validate: (body: unknown) => body is T,
+    malformedMessage: string,
+    requestOptions: {
+      readonly method?: 'GET' | 'POST';
+      readonly body?: unknown;
+      readonly signal?: AbortSignal | undefined;
+    } = {},
+  ): Promise<T> {
+    const method = requestOptions.method ?? 'GET';
+    const headers: Record<string, string> = { accept: 'application/json' };
+    const init: RequestInit = {
+      method,
+      headers,
+      // `null` rather than `undefined`: with exactOptionalPropertyTypes an
+      // explicit `undefined` is not a valid AbortSignal.
+      signal: requestOptions.signal ?? null,
+    };
+
+    if (requestOptions.body !== undefined) {
+      headers['content-type'] = 'application/json';
+      init.body = JSON.stringify(requestOptions.body);
+    }
+
     let response: Response;
     try {
-      response = await doFetch(joinUrl(baseUrl, path), {
-        method: 'GET',
-        headers: { accept: 'application/json' },
-        // `null` rather than `undefined`: with exactOptionalPropertyTypes an
-        // explicit `undefined` is not a valid AbortSignal.
-        signal: signal ?? null,
-      });
+      response = await doFetch(joinUrl(baseUrl, path), init);
     } catch (error) {
       // Aborts are a normal control-flow signal, not a failure to report.
       if (isAbortError(error)) throw error;
@@ -135,8 +207,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
 
     const body = await readJson(response);
-    if (!isHealthReport(body)) {
-      throw new ApiRequestError('The API returned an unexpected health payload', {
+    if (!validate(body)) {
+      throw new ApiRequestError(malformedMessage, {
         code: 'MALFORMED_RESPONSE',
         status: response.status,
       });
@@ -146,8 +218,78 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   }
 
   return {
-    getHealth: (signal) => requestHealth('/health', signal),
-    getReadiness: (signal) => requestHealth('/ready', signal),
+    getHealth: (signal) =>
+      requestJson('/health', isHealthReport, 'The API returned an unexpected health payload', {
+        signal,
+      }),
+    getReadiness: (signal) =>
+      requestJson('/ready', isHealthReport, 'The API returned an unexpected health payload', {
+        signal,
+      }),
+    listServices: (signal) =>
+      requestJson(
+        '/services',
+        isServiceListResponse,
+        'The API returned an unexpected services payload',
+        { signal },
+      ),
+    createService: (payload, signal) =>
+      requestJson(
+        '/services',
+        isServiceRegistrationResponse,
+        'The API returned an unexpected service registration payload',
+        { method: 'POST', body: payload, signal },
+      ),
+    getServiceDetail: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}`,
+        isServiceDetailResponse,
+        'The API returned an unexpected service detail payload',
+        { signal },
+      ),
+    sendHeartbeat: (serviceId, payload = {}, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/heartbeats`,
+        isServiceHeartbeatResponse,
+        'The API returned an unexpected heartbeat payload',
+        { method: 'POST', body: payload, signal },
+      ),
+    listMeasurements: (serviceId, query = {}, signal) => {
+      const qs = buildQueryString({
+        metric: query.metric,
+        from: query.from,
+        to: query.to,
+        limit: query.limit,
+        cursor: query.cursor,
+      });
+      return requestJson(
+        `/services/${encodeURIComponent(serviceId)}/measurements${qs}`,
+        isMeasurementListResponse,
+        'The API returned an unexpected measurements payload',
+        { signal },
+      );
+    },
+    listIncidents: (query = {}, signal) => {
+      const qs = buildQueryString({
+        serviceId: query.serviceId,
+        status: query.status,
+        limit: query.limit,
+        cursor: query.cursor,
+      });
+      return requestJson(
+        `/incidents${qs}`,
+        isIncidentListResponse,
+        'The API returned an unexpected incidents payload',
+        { signal },
+      );
+    },
+    getIncident: (incidentId, signal) =>
+      requestJson(
+        `/incidents/${encodeURIComponent(incidentId)}`,
+        isIncidentResponse,
+        'The API returned an unexpected incident payload',
+        { signal },
+      ),
   };
 }
 

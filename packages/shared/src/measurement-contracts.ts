@@ -44,3 +44,30 @@ export interface MeasurementCursor {
     readonly limit: number;
   };
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isMeasurementResponse(value: unknown): value is MeasurementResponse {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value['id'] === 'string' &&
+    typeof value['serviceId'] === 'string' &&
+    typeof value['metric'] === 'string' &&
+    typeof value['value'] === 'number' &&
+    Number.isFinite(value['value']) &&
+    isNonNegativeInt(value['eventTimestamp']) &&
+    isNonNegativeInt(value['receivedAt'])
+  );
+}
+
+export function isMeasurementListResponse(value: unknown): value is MeasurementListResponse {
+  if (!isRecord(value) || !Array.isArray(value['measurements'])) return false;
+  if (value['nextCursor'] !== undefined && typeof value['nextCursor'] !== 'string') return false;
+  return value['measurements'].every(isMeasurementResponse);
+}

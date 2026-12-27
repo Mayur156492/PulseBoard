@@ -1,5 +1,15 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { toServerTimestamp, type HealthReport } from '@pulseboard/shared';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  toServerTimestamp,
+  type HealthReport,
+  type IncidentListResponse,
+  type IncidentResponse,
+  type MeasurementListResponse,
+  type ServiceDetailResponse,
+  type ServiceHeartbeatResponse,
+  type ServiceListResponse,
+  type ServiceRegistrationResponse,
+} from '@pulseboard/shared';
 import { describe, expect, it, vi } from 'vitest';
 
 import { App } from '../src/App.js';
@@ -13,10 +23,67 @@ const REPORT: HealthReport = {
   checks: [{ name: 'process', status: 'ok' }],
 };
 
+const SERVICE_A: ServiceRegistrationResponse = {
+  id: 'svc_aaaaaaaaaaaaaaaaa',
+  name: 'payment-api',
+  description: 'Handles checkout and authorization',
+  createdAt: toServerTimestamp(new Date('2026-10-04T10:00:00.000Z')),
+};
+
+const SERVICE_B: ServiceRegistrationResponse = {
+  id: 'svc_bbbbbbbbbbbbbbbbb',
+  name: 'auth-service',
+  createdAt: toServerTimestamp(new Date('2026-10-04T10:05:00.000Z')),
+};
+
+const DETAIL_A: ServiceDetailResponse = {
+  service: SERVICE_A,
+  latestHeartbeat: {
+    receivedAt: toServerTimestamp(new Date('2026-10-04T11:59:30.000Z')),
+  },
+  status: 'stale',
+};
+
+const INCIDENT_OPEN: IncidentResponse = {
+  id: 'inc_11111111111111111',
+  serviceId: SERVICE_A.id,
+  incidentType: 'SERVICE_STALE',
+  status: 'open',
+  openedAt: Date.parse('2026-10-04T11:55:00.000Z'),
+  resolvedAt: null,
+};
+
+const INCIDENT_RESOLVED: IncidentResponse = {
+  id: 'inc_22222222222222222',
+  serviceId: SERVICE_B.id,
+  incidentType: 'SERVICE_STALE',
+  status: 'resolved',
+  openedAt: Date.parse('2026-10-04T11:00:00.000Z'),
+  resolvedAt: Date.parse('2026-10-04T11:10:00.000Z'),
+};
+
 function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     getHealth: vi.fn(async () => REPORT),
     getReadiness: vi.fn(async () => REPORT),
+    listServices: vi.fn(async (): Promise<ServiceListResponse> => ({ services: [] })),
+    createService: vi.fn(async (payload): Promise<ServiceRegistrationResponse> => ({
+      id: 'svc_ccccccccccccccccc',
+      name: payload.name,
+      ...(payload.description !== undefined ? { description: payload.description } : {}),
+      createdAt: toServerTimestamp(new Date('2026-10-04T12:01:00.000Z')),
+    })),
+    getServiceDetail: vi.fn(async (): Promise<ServiceDetailResponse> => DETAIL_A),
+    sendHeartbeat: vi.fn(
+      async (serviceId): Promise<ServiceHeartbeatResponse> => ({
+        serviceId,
+        receivedAt: toServerTimestamp(new Date('2026-10-04T12:02:00.000Z')),
+        status: 'healthy',
+      }),
+    ),
+    listMeasurements: vi.fn(async (): Promise<MeasurementListResponse> => ({ measurements: [] })),
+    listIncidents: vi.fn(async (): Promise<IncidentListResponse> => ({ incidents: [] })),
+    getIncident: vi.fn(async (): Promise<IncidentResponse> => INCIDENT_OPEN),
     ...overrides,
   };
 }
@@ -157,5 +224,178 @@ describe('App', () => {
     // without an error or a thrown render is the observable guarantee.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByTestId('health-state')).toBeNull();
+  });
+
+  it('loads services, auto-selects the first service, and renders its telemetry and incidents', async () => {
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'msr_11111111111111111',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 142.5,
+            eventTimestamp: toServerTimestamp(new Date('2026-10-04T11:59:00.000Z')),
+            receivedAt: toServerTimestamp(new Date('2026-10-04T11:59:01.000Z')),
+          },
+        ],
+        nextCursor: 'cursor-page-2',
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [INCIDENT_OPEN] })),
+    });
+
+    render(<App client={client} />);
+
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+    expect(await screen.findByText('latency_ms')).toBeDefined();
+    expect(screen.getByText('142.5')).toBeDefined();
+    expect(screen.getByText('SERVICE_STALE')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Load more measurements' })).toBeDefined();
+  });
+
+  it('registers a new service and validates empty names', async () => {
+    const createService = vi.fn(async (payload: { name: string; description?: string }) => ({
+      id: 'svc_ccccccccccccccccc',
+      name: payload.name,
+      ...(payload.description !== undefined ? { description: payload.description } : {}),
+      createdAt: toServerTimestamp(new Date('2026-10-04T12:01:00.000Z')),
+    }));
+
+    const client = fakeClient({
+      createService,
+      getServiceDetail: vi.fn(
+        async (serviceId: string): Promise<ServiceDetailResponse> => ({
+          service: {
+            id: serviceId,
+            name: 'billing-worker',
+            description: 'Invoice processor',
+            createdAt: toServerTimestamp(new Date('2026-10-04T12:01:00.000Z')),
+          },
+          status: 'unknown',
+        }),
+      ),
+    });
+
+    render(<App client={client} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Register service' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(createService).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Service name'), {
+      target: { value: 'billing-worker' },
+    });
+    fireEvent.change(screen.getByLabelText('Description (optional)'), {
+      target: { value: 'Invoice processor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    await waitFor(() => {
+      expect(createService).toHaveBeenCalledWith({
+        name: 'billing-worker',
+        description: 'Invoice processor',
+      });
+    });
+
+    expect(await screen.findByRole('heading', { name: 'billing-worker' })).toBeDefined();
+  });
+
+  it('sends a heartbeat and loads paginated measurements', async () => {
+    const sendHeartbeat = vi.fn(async (serviceId: string): Promise<ServiceHeartbeatResponse> => ({
+      serviceId,
+      receivedAt: toServerTimestamp(new Date('2026-10-04T12:05:00.000Z')),
+      status: 'healthy',
+    }));
+
+    const listMeasurements = vi
+      .fn()
+      .mockResolvedValueOnce({
+        measurements: [
+          {
+            id: 'msr_1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 50,
+            eventTimestamp: toServerTimestamp(new Date('2026-10-04T11:59:00.000Z')),
+            receivedAt: toServerTimestamp(new Date('2026-10-04T11:59:01.000Z')),
+          },
+        ],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        measurements: [
+          {
+            id: 'msr_2',
+            serviceId: SERVICE_A.id,
+            metric: 'error_rate',
+            value: 0.02,
+            eventTimestamp: toServerTimestamp(new Date('2026-10-04T11:58:00.000Z')),
+            receivedAt: toServerTimestamp(new Date('2026-10-04T11:58:01.000Z')),
+          },
+        ],
+      });
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMeasurements,
+      sendHeartbeat,
+    });
+
+    render(<App client={client} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more measurements' }));
+    expect(await screen.findByText('error_rate')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send heartbeat' }));
+    await waitFor(() => {
+      expect(sendHeartbeat).toHaveBeenCalledWith(SERVICE_A.id, {});
+    });
+    expect(await screen.findByRole('status')).toBeDefined();
+  });
+
+  it('switches to the Incidents view, filters by status, and jumps back to a service', async () => {
+    const listIncidents = vi.fn(async (query?: { status?: 'open' | 'resolved' }) => {
+      if (query?.status === 'open') {
+        return { incidents: [INCIDENT_OPEN] };
+      }
+      if (query?.status === 'resolved') {
+        return { incidents: [INCIDENT_RESOLVED] };
+      }
+      return { incidents: [INCIDENT_OPEN, INCIDENT_RESOLVED] };
+    });
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(
+        async (serviceId: string): Promise<ServiceDetailResponse> => ({
+          service: serviceId === SERVICE_B.id ? SERVICE_B : SERVICE_A,
+          status: serviceId === SERVICE_B.id ? 'healthy' : 'stale',
+        }),
+      ),
+      listIncidents,
+    });
+
+    render(<App client={client} />);
+
+    await screen.findByRole('heading', { name: 'payment-api' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    expect(await screen.findByRole('heading', { name: 'Incident history' })).toBeDefined();
+    expect(await screen.findByText(INCIDENT_OPEN.id)).toBeDefined();
+    expect(screen.getByText(INCIDENT_RESOLVED.id)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resolved' }));
+    await waitFor(() => {
+      expect(screen.queryByText(INCIDENT_OPEN.id)).toBeNull();
+    });
+    expect(screen.getByText(INCIDENT_RESOLVED.id)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'auth-service' }));
+    expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
   });
 });

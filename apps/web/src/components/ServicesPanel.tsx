@@ -1,0 +1,195 @@
+import {
+  formatServerTimestamp,
+  type ServiceRegistrationResponse,
+  type ServiceStatus,
+} from '@pulseboard/shared';
+import { useState, type FormEvent } from 'react';
+
+import { describeApiError, type ApiClient } from '../api/client.js';
+import { StatusBadge } from './StatusBadge.js';
+
+export type ServicesLoadState =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly services: readonly ServiceRegistrationResponse[] }
+  | { readonly kind: 'error'; readonly message: string };
+
+export interface ServicesPanelProps {
+  readonly client: ApiClient;
+  readonly state: ServicesLoadState;
+  readonly selectedServiceId: string | null;
+  readonly statusByServiceId: Readonly<Record<string, ServiceStatus>>;
+  readonly openIncidentCountByServiceId: Readonly<Record<string, number>>;
+  readonly onSelectService: (serviceId: string) => void;
+  readonly onServiceCreated: (service: ServiceRegistrationResponse) => void;
+}
+
+export function ServicesPanel({
+  client,
+  state,
+  selectedServiceId,
+  statusByServiceId,
+  openIncidentCountByServiceId,
+  onSelectService,
+  onServiceCreated,
+}: ServicesPanelProps) {
+  const [formOpen, setFormOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    if (trimmedName.length === 0) {
+      setFormError('Enter a service name.');
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      const trimmedDescription = description.trim();
+      const created = await client.createService(
+        trimmedDescription.length > 0
+          ? { name: trimmedName, description: trimmedDescription }
+          : { name: trimmedName },
+      );
+      setName('');
+      setDescription('');
+      setFormOpen(false);
+      onServiceCreated(created);
+    } catch (error) {
+      setFormError(describeApiError(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="panel services-panel" aria-labelledby="services-heading">
+      <div className="panel-header">
+        <div>
+          <h2 id="services-heading">Services</h2>
+          {state.kind === 'ready' && (
+            <p className="panel-subtitle">
+              {state.services.length === 1
+                ? '1 registered service'
+                : `${String(state.services.length)} registered services`}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary"
+          aria-expanded={formOpen}
+          onClick={() => {
+            setFormOpen((open) => !open);
+            setFormError(null);
+          }}
+        >
+          {formOpen ? 'Cancel' : 'Register service'}
+        </button>
+      </div>
+
+      {formOpen && (
+        <form className="register-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
+          <div className="form-field">
+            <label htmlFor="service-name-input">Service name</label>
+            <input
+              id="service-name-input"
+              name="name"
+              type="text"
+              required
+              maxLength={256}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. payment-api"
+              aria-invalid={formError !== null && name.trim().length === 0}
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="service-description-input">Description (optional)</label>
+            <input
+              id="service-description-input"
+              name="description"
+              type="text"
+              maxLength={1024}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Handles checkout and card authorization"
+            />
+          </div>
+          {formError !== null && (
+            <p role="alert" className="form-error">
+              {formError}
+            </p>
+          )}
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Registering…' : 'Create service'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {state.kind === 'loading' && <p className="state-message">Loading services…</p>}
+
+      {state.kind === 'error' && (
+        <p role="alert" className="state-message">
+          {state.message}
+        </p>
+      )}
+
+      {state.kind === 'ready' && state.services.length === 0 && (
+        <div className="empty-state">
+          <p>No services registered yet.</p>
+          <p className="empty-state-hint">
+            Register a service to start collecting heartbeats, telemetry, and stale-service
+            incidents.
+          </p>
+        </div>
+      )}
+
+      {state.kind === 'ready' && state.services.length > 0 && (
+        <ul className="service-list">
+          {state.services.map((service) => {
+            const isSelected = service.id === selectedServiceId;
+            const knownStatus = statusByServiceId[service.id];
+            const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
+
+            return (
+              <li key={service.id} className="service-list-item">
+                <button
+                  type="button"
+                  className="service-row-btn"
+                  aria-current={isSelected ? 'true' : undefined}
+                  onClick={() => onSelectService(service.id)}
+                >
+                  <div className="service-row-top">
+                    <span className="service-name">{service.name}</span>
+                    {knownStatus !== undefined && <StatusBadge status={knownStatus} />}
+                  </div>
+                  {service.description !== undefined && service.description.length > 0 && (
+                    <span className="service-description">{service.description}</span>
+                  )}
+                  <div className="service-row-meta">
+                    <span className="mono-id">{service.id}</span>
+                    <span>Added {formatServerTimestamp(service.createdAt)}</span>
+                    {openIncidents > 0 && (
+                      <span className="incident-pill">
+                        {openIncidents === 1
+                          ? '1 open incident'
+                          : `${String(openIncidents)} open incidents`}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

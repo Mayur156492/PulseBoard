@@ -46,3 +46,54 @@ export interface ServiceDetailResponse {
   };
   readonly status: ServiceStatus;
 }
+
+const VALID_SERVICE_STATUSES = new Set<string>(['healthy', 'stale', 'unknown']);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isServiceStatus(value: unknown): value is ServiceStatus {
+  return typeof value === 'string' && VALID_SERVICE_STATUSES.has(value);
+}
+
+export function isServiceRegistrationResponse(
+  value: unknown,
+): value is ServiceRegistrationResponse {
+  if (!isRecord(value)) return false;
+  if (typeof value['id'] !== 'string' || typeof value['name'] !== 'string') return false;
+  if (value['description'] !== undefined && typeof value['description'] !== 'string') return false;
+  return isNonNegativeInt(value['createdAt']);
+}
+
+export function isServiceListResponse(value: unknown): value is ServiceListResponse {
+  if (!isRecord(value) || !Array.isArray(value['services'])) return false;
+  return value['services'].every(isServiceRegistrationResponse);
+}
+
+export function isServiceHeartbeatResponse(value: unknown): value is ServiceHeartbeatResponse {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value['serviceId'] === 'string' &&
+    isNonNegativeInt(value['receivedAt']) &&
+    isServiceStatus(value['status'])
+  );
+}
+
+export function isServiceDetailResponse(value: unknown): value is ServiceDetailResponse {
+  if (!isRecord(value)) return false;
+  if (!isServiceRegistrationResponse(value['service'])) return false;
+  if (!isServiceStatus(value['status'])) return false;
+  const hb = value['latestHeartbeat'];
+  if (hb !== undefined) {
+    if (!isRecord(hb) || !isNonNegativeInt(hb['receivedAt'])) return false;
+    if (hb['clientTimestamp'] !== undefined && !isNonNegativeInt(hb['clientTimestamp'])) {
+      return false;
+    }
+  }
+  return true;
+}

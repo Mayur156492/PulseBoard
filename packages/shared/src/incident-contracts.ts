@@ -75,3 +75,28 @@ export interface IncidentCursor {
     readonly limit: number;
   };
 }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isNonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isIncidentResponse(value: unknown): value is IncidentResponse {
+  if (!isRecord(value)) return false;
+  if (typeof value['id'] !== 'string' || typeof value['serviceId'] !== 'string') return false;
+  if (value['incidentType'] !== 'SERVICE_STALE') return false;
+  if (value['status'] !== 'open' && value['status'] !== 'resolved') return false;
+  if (!isNonNegativeInt(value['openedAt'])) return false;
+  const resolvedAt = value['resolvedAt'];
+  if (resolvedAt !== null && !isNonNegativeInt(resolvedAt)) return false;
+  return true;
+}
+
+export function isIncidentListResponse(value: unknown): value is IncidentListResponse {
+  if (!isRecord(value) || !Array.isArray(value['incidents'])) return false;
+  if (value['nextCursor'] !== undefined && typeof value['nextCursor'] !== 'string') return false;
+  return value['incidents'].every(isIncidentResponse);
+}

@@ -1,12 +1,14 @@
-import { formatServerTimestamp, type HealthReport } from '@pulseboard/shared';
-import { useEffect, useState } from 'react';
+import type {
+  ServiceRegistrationResponse,
+  ServiceStatus,
+} from '@pulseboard/shared';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { describeApiError, type ApiClient } from './api/client.js';
-
-type HealthState =
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly report: HealthReport }
-  | { readonly kind: 'error'; readonly message: string };
+import { HealthBanner, type HealthState } from './components/HealthBanner.js';
+import { IncidentsPanel } from './components/IncidentsPanel.js';
+import { ServiceDetailPanel } from './components/ServiceDetailPanel.js';
+import { ServicesPanel, type ServicesLoadState } from './components/ServicesPanel.js';
 
 export interface AppProps {
   /**
@@ -16,80 +18,196 @@ export interface AppProps {
   readonly client: ApiClient;
 }
 
-function renderStatus(state: HealthState) {
-  if (state.kind === 'loading') {
-    return <p data-testid="health-state">Checking API status…</p>;
-  }
+type ActiveView = 'overview' | 'incidents';
 
-  if (state.kind === 'error') {
-    return (
-      <p data-testid="health-state" role="alert">
-        {state.message}
-      </p>
-    );
-  }
-
-  const { report } = state;
-
-  return (
-    <div data-testid="health-state">
-      <p>
-        API status: <strong>{report.status}</strong> (version {report.version}, checked{' '}
-        {formatServerTimestamp(report.checkedAt)})
-      </p>
-      <ul>
-        {report.checks.map((check) => (
-          <li key={check.name}>
-            {check.name}: {check.status}
-            {check.message === undefined ? '' : ` — ${check.message}`}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * Application shell.
- *
- * The dashboard is a later milestone; this proves the shell, the transport and
- * the loading/ready/error states are wired correctly.
- */
 export function App({ client }: AppProps) {
-  const [state, setState] = useState<HealthState>({ kind: 'loading' });
+  const [activeView, setActiveView] = useState<ActiveView>('overview');
+  const [refreshToken, setRefreshToken] = useState(0);
+  const [healthState, setHealthState] = useState<HealthState>({ kind: 'loading' });
+  const [servicesState, setServicesState] = useState<ServicesLoadState>({ kind: 'loading' });
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [statusByServiceId, setStatusByServiceId] = useState<Record<string, ServiceStatus>>({});
+  const [openIncidentCountByServiceId, setOpenIncidentCountByServiceId] = useState<
+    Record<string, number>
+  >({});
 
   useEffect(() => {
     const controller = new AbortController();
     // Guards against setting state after unmount, which React would otherwise
-    // warn about and which would resurrect destroyed state (code-review
-    // section 4: promises resolving after cleanup).
+    // warn about and which would resurrect destroyed state.
     let active = true;
 
-    const load = async (): Promise<void> => {
+    const loadHealth = async (): Promise<void> => {
       try {
         const report = await client.getHealth(controller.signal);
-        if (active) setState({ kind: 'ready', report });
+        if (active) setHealthState({ kind: 'ready', report });
       } catch (error) {
         if (!active || controller.signal.aborted) return;
-        setState({ kind: 'error', message: describeApiError(error) });
+        setHealthState({ kind: 'error', message: describeApiError(error) });
       }
     };
 
-    void load();
+    const loadServices = async (): Promise<void> => {
+      try {
+        const result = await client.listServices(controller.signal);
+        if (!active) return;
+        setServicesState({ kind: 'ready', services: result.services });
+        setSelectedServiceId((current) => {
+          if (current !== null && result.services.some((s) => s.id === current)) {
+            return current;
+          }
+          return result.services[0]?.id ?? null;
+        });
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setServicesState({ kind: 'error', message: describeApiError(error) });
+      }
+    };
+
+    const loadOpenIncidentsSummary = async (): Promise<void> => {
+      try {
+        const result = await client.listIncidents(
+          { status: 'open', limit: 100 },
+          controller.signal,
+        );
+        if (!active) return;
+        const counts: Record<string, number> = {};
+        for (const incident of result.incidents) {
+          counts[incident.serviceId] = (counts[incident.serviceId] ?? 0) + 1;
+        }
+        setOpenIncidentCountByServiceId(counts);
+      } catch {
+        // Non-blocking summary count; the Incidents view surfaces its own errors.
+      }
+    };
+
+    void loadHealth();
+    void loadServices();
+    void loadOpenIncidentsSummary();
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [client]);
+  }, [client, refreshToken]);
+
+  const serviceNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    if (servicesState.kind === 'ready') {
+      for (const service of servicesState.services) {
+        map[service.id] = service.name;
+      }
+    }
+    return map;
+  }, [servicesState]);
+
+  const totalOpenIncidents = useMemo(
+    () =>
+      Object.values(openIncidentCountByServiceId).reduce((sum, count) => sum + count, 0),
+    [openIncidentCountByServiceId],
+  );
+
+  const handleStatusObserved = useCallback((serviceId: string, status: ServiceStatus) => {
+    setStatusByServiceId((prev) => {
+      if (prev[serviceId] === status) return prev;
+      return { ...prev, [serviceId]: status };
+    });
+  }, []);
+
+  const handleServiceCreated = useCallback((service: ServiceRegistrationResponse) => {
+    setServicesState((prev) => {
+      if (prev.kind !== 'ready') {
+        return { kind: 'ready', services: [service] };
+      }
+      return { kind: 'ready', services: [...prev.services, service] };
+    });
+    setSelectedServiceId(service.id);
+    setStatusByServiceId((prev) => ({ ...prev, [service.id]: 'unknown' }));
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshToken((token) => token + 1);
+  }, []);
+
+  const handleInspectService = useCallback((serviceId: string) => {
+    setSelectedServiceId(serviceId);
+    setActiveView('overview');
+  }, []);
+
+  const isRefreshing = healthState.kind === 'loading' || servicesState.kind === 'loading';
 
   return (
-    <main>
-      <h1>PulseBoard</h1>
-      <p>Real-time observability &amp; incident intelligence.</p>
-      <section aria-live="polite" aria-busy={state.kind === 'loading'}>
-        {renderStatus(state)}
-      </section>
-    </main>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
+      <header className="top-bar">
+        <div className="brand-block">
+          <h1>PulseBoard</h1>
+          <p className="brand-tagline">Real-time observability &amp; incident intelligence.</p>
+        </div>
+
+        <nav className="primary-nav" aria-label="Primary">
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'overview'}
+            onClick={() => setActiveView('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'incidents'}
+            onClick={() => setActiveView('incidents')}
+          >
+            <span>Incidents</span>
+            {totalOpenIncidents > 0 && (
+              <span className="nav-count tabular" aria-label={`${String(totalOpenIncidents)} open`}>
+                {totalOpenIncidents}
+              </span>
+            )}
+          </button>
+        </nav>
+      </header>
+
+      <main id="main-content" className="workspace">
+        <HealthBanner
+          state={healthState}
+          onRefresh={handleRefresh}
+          refreshing={isRefreshing}
+        />
+
+        {activeView === 'overview' ? (
+          <div className="overview-grid">
+            <ServicesPanel
+              client={client}
+              state={servicesState}
+              selectedServiceId={selectedServiceId}
+              statusByServiceId={statusByServiceId}
+              openIncidentCountByServiceId={openIncidentCountByServiceId}
+              onSelectService={setSelectedServiceId}
+              onServiceCreated={handleServiceCreated}
+            />
+            <ServiceDetailPanel
+              client={client}
+              serviceId={selectedServiceId}
+              refreshToken={refreshToken}
+              onStatusObserved={handleStatusObserved}
+              onHeartbeatSent={handleRefresh}
+            />
+          </div>
+        ) : (
+          <IncidentsPanel
+            client={client}
+            refreshToken={refreshToken}
+            serviceNameById={serviceNameById}
+            onInspectService={handleInspectService}
+          />
+        )}
+      </main>
+    </div>
   );
 }

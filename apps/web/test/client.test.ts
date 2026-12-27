@@ -179,6 +179,139 @@ describe('createApiClient', () => {
   it('falls back to the platform fetch when no implementation is injected', () => {
     expect(() => createApiClient({ baseUrl: 'http://api.test' })).not.toThrow();
   });
+
+  it('lists services and validates the response', async () => {
+    const service = {
+      id: 'svc_0123456789abcdef1',
+      name: 'payment-api',
+      createdAt: toServerTimestamp(1_700_000_000_000),
+    };
+    const { fetchImpl, calls } = alwaysReturning(async () =>
+      jsonResponse({ services: [service] }),
+    );
+
+    const result = await createApiClient({ baseUrl: 'http://api.test', fetchImpl }).listServices();
+
+    expect(result.services).toEqual([service]);
+    expect(calls[0]?.url).toBe('http://api.test/services');
+    expect(calls[0]?.init?.method).toBe('GET');
+  });
+
+  it('registers a service with POST JSON body', async () => {
+    const created = {
+      id: 'svc_0123456789abcdef1',
+      name: 'payment-api',
+      description: 'Checkout service',
+      createdAt: toServerTimestamp(1_700_000_000_000),
+    };
+    const { fetchImpl, calls } = alwaysReturning(async () => jsonResponse(created, 201));
+
+    const result = await createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl,
+    }).createService({ name: 'payment-api', description: 'Checkout service' });
+
+    expect(result).toEqual(created);
+    expect(calls[0]?.url).toBe('http://api.test/services');
+    expect(calls[0]?.init?.method).toBe('POST');
+    expect(calls[0]?.init?.headers).toMatchObject({
+      accept: 'application/json',
+      'content-type': 'application/json',
+    });
+    expect(calls[0]?.init?.body).toBe(
+      JSON.stringify({ name: 'payment-api', description: 'Checkout service' }),
+    );
+  });
+
+  it('fetches service detail and sends heartbeats', async () => {
+    const detail = {
+      service: {
+        id: 'svc_0123456789abcdef1',
+        name: 'payment-api',
+        createdAt: toServerTimestamp(1_700_000_000_000),
+      },
+      latestHeartbeat: { receivedAt: toServerTimestamp(1_700_000_010_000) },
+      status: 'healthy',
+    };
+    const detailFetch = alwaysReturning(async () => jsonResponse(detail));
+    const gotDetail = await createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: detailFetch.fetchImpl,
+    }).getServiceDetail('svc_0123456789abcdef1');
+    expect(gotDetail).toEqual(detail);
+    expect(detailFetch.calls[0]?.url).toBe('http://api.test/services/svc_0123456789abcdef1');
+
+    const hbResponse = {
+      serviceId: 'svc_0123456789abcdef1',
+      receivedAt: toServerTimestamp(1_700_000_020_000),
+      status: 'healthy',
+    };
+    const hbFetch = alwaysReturning(async () => jsonResponse(hbResponse));
+    const gotHb = await createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: hbFetch.fetchImpl,
+    }).sendHeartbeat('svc_0123456789abcdef1', {});
+    expect(gotHb).toEqual(hbResponse);
+    expect(hbFetch.calls[0]?.url).toBe('http://api.test/services/svc_0123456789abcdef1/heartbeats');
+    expect(hbFetch.calls[0]?.init?.method).toBe('POST');
+  });
+
+  it('lists measurements and incidents with encoded query parameters', async () => {
+    const measurementList = {
+      measurements: [
+        {
+          id: 'msr_0123456789abcdef1',
+          serviceId: 'svc_0123456789abcdef1',
+          metric: 'latency_ms',
+          value: 18.4,
+          eventTimestamp: toServerTimestamp(1_700_000_010_000),
+          receivedAt: toServerTimestamp(1_700_000_010_005),
+        },
+      ],
+      nextCursor: 'cursor-next',
+    };
+    const mFetch = alwaysReturning(async () => jsonResponse(measurementList));
+    const gotMeasurements = await createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: mFetch.fetchImpl,
+    }).listMeasurements('svc_0123456789abcdef1', {
+      metric: 'latency_ms',
+      limit: 25,
+      cursor: 'cursor-prev',
+    });
+    expect(gotMeasurements).toEqual(measurementList);
+    expect(mFetch.calls[0]?.url).toBe(
+      'http://api.test/services/svc_0123456789abcdef1/measurements?metric=latency_ms&limit=25&cursor=cursor-prev',
+    );
+
+    const incidentList = {
+      incidents: [
+        {
+          id: 'inc_0123456789abcdef1',
+          serviceId: 'svc_0123456789abcdef1',
+          incidentType: 'SERVICE_STALE',
+          status: 'open',
+          openedAt: 1_700_000_050_000,
+          resolvedAt: null,
+        },
+      ],
+    };
+    const iFetch = alwaysReturning(async () => jsonResponse(incidentList));
+    const gotIncidents = await createApiClient({
+      baseUrl: 'http://api.test',
+      fetchImpl: iFetch.fetchImpl,
+    }).listIncidents({ status: 'open', limit: 20 });
+    expect(gotIncidents).toEqual(incidentList);
+    expect(iFetch.calls[0]?.url).toBe('http://api.test/incidents?status=open&limit=20');
+  });
+
+  it('rejects malformed payloads on dashboard endpoints', async () => {
+    const { fetchImpl } = alwaysReturning(async () => jsonResponse({ incidents: 'not-array' }));
+    const error = await captureError(
+      createApiClient({ baseUrl: 'http://api.test', fetchImpl }).listIncidents(),
+    );
+    expect(error).toMatchObject({ code: 'MALFORMED_RESPONSE' });
+  });
 });
 
 describe('describeApiError', () => {
