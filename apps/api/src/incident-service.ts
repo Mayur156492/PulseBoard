@@ -43,5 +43,5 @@ export const isValidLocalIncidentId = isValidIncidentId;
 // IncidentResponse and IncidentListQuery / IncidentCursor.
 
 export type IncidentStatus = 'open' | 'resolved';
-export type IncidentType = 'SERVICE_STALE';
+export type IncidentType = 'SERVICE_STALE' | 'METRIC_THRESHOLD';
 

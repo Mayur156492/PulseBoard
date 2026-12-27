@@ -9,12 +9,12 @@
 export type IncidentStatus = 'open' | 'resolved';
 
 /**
- * Incident categories supported by this milestone.
+ * Incident categories supported by PulseBoard.
  *
- * `SERVICE_STALE` is the only type: a service stopped sending heartbeats for
- * longer than the stale threshold.
+ * - `SERVICE_STALE`: a service stopped sending heartbeats for longer than the stale threshold.
+ * - `METRIC_THRESHOLD`: a service's aggregated metric breached a configured threshold rule.
  */
-export type IncidentType = 'SERVICE_STALE';
+export type IncidentType = 'SERVICE_STALE' | 'METRIC_THRESHOLD';
 
 /**
  * Public incident representation.
@@ -87,7 +87,9 @@ function isNonNegativeInt(value: unknown): value is number {
 export function isIncidentResponse(value: unknown): value is IncidentResponse {
   if (!isRecord(value)) return false;
   if (typeof value['id'] !== 'string' || typeof value['serviceId'] !== 'string') return false;
-  if (value['incidentType'] !== 'SERVICE_STALE') return false;
+  if (value['incidentType'] !== 'SERVICE_STALE' && value['incidentType'] !== 'METRIC_THRESHOLD') {
+    return false;
+  }
   if (value['status'] !== 'open' && value['status'] !== 'resolved') return false;
   if (!isNonNegativeInt(value['openedAt'])) return false;
   const resolvedAt = value['resolvedAt'];

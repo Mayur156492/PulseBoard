@@ -3,6 +3,9 @@ import {
   toServerTimestamp,
   type IncidentResponse,
   type MeasurementResponse,
+  type MetricAggregate,
+  type MetricRuleOperator,
+  type MetricRuleResponse,
   type ServiceDetailResponse,
   type ServiceStatus,
 } from '@pulseboard/shared';
@@ -41,7 +44,31 @@ type ServiceIncidentsState =
   | { readonly kind: 'ready'; readonly items: readonly IncidentResponse[] }
   | { readonly kind: 'error'; readonly message: string };
 
+type SummaryState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly metrics: readonly MetricAggregate[] }
+  | { readonly kind: 'error'; readonly message: string };
+
+type RulesState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'ready'; readonly rules: readonly MetricRuleResponse[] }
+  | { readonly kind: 'error'; readonly message: string };
+
 const MEASUREMENTS_PAGE_SIZE = 25;
+const SUMMARY_WINDOWS = [
+  { label: '5m', ms: 300_000 },
+  { label: '15m', ms: 900_000 },
+  { label: '1h', ms: 3_600_000 },
+] as const;
+
+const OPERATOR_SYMBOLS: Record<MetricRuleOperator, string> = {
+  gt: '>',
+  gte: '>=',
+  lt: '<',
+  lte: '<=',
+};
 
 export function ServiceDetailPanel({
   client,
@@ -53,6 +80,16 @@ export function ServiceDetailPanel({
   const [detailState, setDetailState] = useState<DetailState>({ kind: 'idle' });
   const [measurementsState, setMeasurementsState] = useState<MeasurementsState>({ kind: 'idle' });
   const [incidentsState, setIncidentsState] = useState<ServiceIncidentsState>({ kind: 'idle' });
+  const [summaryState, setSummaryState] = useState<SummaryState>({ kind: 'idle' });
+  const [rulesState, setRulesState] = useState<RulesState>({ kind: 'idle' });
+  const [summaryWindowMs, setSummaryWindowMs] = useState<number>(300_000);
+  const [ruleFormOpen, setRuleFormOpen] = useState(false);
+  const [ruleMetric, setRuleMetric] = useState('');
+  const [ruleOperator, setRuleOperator] = useState<MetricRuleOperator>('gt');
+  const [ruleThreshold, setRuleThreshold] = useState('');
+  const [ruleMinSamples, setRuleMinSamples] = useState('1');
+  const [ruleSubmitting, setRuleSubmitting] = useState(false);
+  const [ruleFormError, setRuleFormError] = useState<string | null>(null);
 
   const [metricInput, setMetricInput] = useState('');
   const [appliedMetric, setAppliedMetric] = useState<string | undefined>(undefined);
@@ -67,6 +104,8 @@ export function ServiceDetailPanel({
     setAppliedMetric(undefined);
     setLoadMoreError(null);
     setHeartbeatFeedback(null);
+    setRuleFormOpen(false);
+    setRuleFormError(null);
   }, [serviceId]);
 
   // Fetch service detail and service-scoped incidents.
@@ -157,6 +196,128 @@ export function ServiceDetailPanel({
       controller.abort();
     };
   }, [client, serviceId, appliedMetric, refreshToken]);
+
+  // Fetch metric rollups for the selected service + window.
+  useEffect(() => {
+    if (serviceId === null) {
+      setSummaryState({ kind: 'idle' });
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setSummaryState({ kind: 'loading' });
+
+    const loadSummary = async (): Promise<void> => {
+      try {
+        const result = await client.getMetricSummary(
+          serviceId,
+          { windowMs: summaryWindowMs },
+          controller.signal,
+        );
+        if (!active) return;
+        setSummaryState({ kind: 'ready', metrics: result.metrics });
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setSummaryState({ kind: 'error', message: describeApiError(error) });
+      }
+    };
+
+    void loadSummary();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, serviceId, summaryWindowMs, refreshToken]);
+
+  // Fetch threshold rules for the selected service.
+  useEffect(() => {
+    if (serviceId === null) {
+      setRulesState({ kind: 'idle' });
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setRulesState({ kind: 'loading' });
+
+    const loadRules = async (): Promise<void> => {
+      try {
+        const result = await client.listMetricRules(serviceId, controller.signal);
+        if (!active) return;
+        setRulesState({ kind: 'ready', rules: result.rules });
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setRulesState({ kind: 'error', message: describeApiError(error) });
+      }
+    };
+
+    void loadRules();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, serviceId, refreshToken]);
+
+  const handleCreateRule = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (serviceId === null) return;
+    const metric = ruleMetric.trim();
+    const threshold = Number(ruleThreshold);
+    const minSamples = Number(ruleMinSamples);
+    if (metric.length === 0) {
+      setRuleFormError('Enter a metric name.');
+      return;
+    }
+    if (ruleThreshold.trim().length === 0 || !Number.isFinite(threshold)) {
+      setRuleFormError('Enter a finite numeric threshold.');
+      return;
+    }
+    if (!Number.isInteger(minSamples) || minSamples < 1) {
+      setRuleFormError('Min samples must be a positive integer.');
+      return;
+    }
+
+    setRuleSubmitting(true);
+    setRuleFormError(null);
+    try {
+      const created = await client.createMetricRule(serviceId, {
+        metric,
+        operator: ruleOperator,
+        threshold,
+        windowMs: summaryWindowMs,
+        minSamples,
+      });
+      setRulesState((prev) => {
+        if (prev.kind !== 'ready') return { kind: 'ready', rules: [created] };
+        const filtered = prev.rules.filter((r) => r.id !== created.id);
+        return { kind: 'ready', rules: [...filtered, created] };
+      });
+      setRuleMetric('');
+      setRuleThreshold('');
+      setRuleMinSamples('1');
+      setRuleFormOpen(false);
+    } catch (error) {
+      setRuleFormError(describeApiError(error));
+    } finally {
+      setRuleSubmitting(false);
+    }
+  };
+
+  const handleDeleteRule = async (ruleId: string): Promise<void> => {
+    if (serviceId === null) return;
+    try {
+      await client.deleteMetricRule(serviceId, ruleId);
+      setRulesState((prev) => {
+        if (prev.kind !== 'ready') return prev;
+        return { kind: 'ready', rules: prev.rules.filter((r) => r.id !== ruleId) };
+      });
+    } catch (error) {
+      setRuleFormError(describeApiError(error));
+    }
+  };
 
   const handleLoadMoreMeasurements = async (): Promise<void> => {
     if (
@@ -293,6 +454,208 @@ export function ServiceDetailPanel({
           </dl>
         </>
       )}
+
+      <div className="sub-section">
+        <div className="sub-section-header">
+          <h3>Metric rollups</h3>
+          <div className="filter-group" role="group" aria-label="Aggregation window">
+            {SUMMARY_WINDOWS.map((win) => (
+              <button
+                key={win.ms}
+                type="button"
+                className="btn btn-filter"
+                aria-pressed={summaryWindowMs === win.ms}
+                onClick={() => setSummaryWindowMs(win.ms)}
+              >
+                {win.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {summaryState.kind === 'loading' && <p className="state-message">Loading rollups…</p>}
+        {summaryState.kind === 'error' && (
+          <p role="alert" className="state-message">
+            {summaryState.message}
+          </p>
+        )}
+        {summaryState.kind === 'ready' && summaryState.metrics.length === 0 && (
+          <p className="empty-inline">No measurements in the selected aggregation window.</p>
+        )}
+        {summaryState.kind === 'ready' && summaryState.metrics.length > 0 && (
+          <div className="table-well">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Metric</th>
+                  <th scope="col" className="num-col">
+                    Samples
+                  </th>
+                  <th scope="col" className="num-col">
+                    Avg
+                  </th>
+                  <th scope="col" className="num-col">
+                    Min
+                  </th>
+                  <th scope="col" className="num-col">
+                    Max
+                  </th>
+                  <th scope="col" className="num-col">
+                    p95
+                  </th>
+                  <th scope="col" className="num-col">
+                    Latest
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaryState.metrics.map((m) => (
+                  <tr key={m.metric}>
+                    <td className="mono-cell">{m.metric}</td>
+                    <td className="num-col tabular">{m.count}</td>
+                    <td className="num-col tabular">{m.avg}</td>
+                    <td className="num-col tabular">{m.min}</td>
+                    <td className="num-col tabular">{m.max}</td>
+                    <td className="num-col tabular">{m.p95}</td>
+                    <td className="num-col tabular">{m.latestValue}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="sub-section">
+        <div className="sub-section-header">
+          <h3>Threshold rules</h3>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-expanded={ruleFormOpen}
+            onClick={() => {
+              setRuleFormOpen((open) => !open);
+              setRuleFormError(null);
+            }}
+          >
+            {ruleFormOpen ? 'Cancel' : 'Add rule'}
+          </button>
+        </div>
+
+        {ruleFormOpen && (
+          <form className="register-form" onSubmit={(e) => void handleCreateRule(e)} noValidate>
+            <div className="rule-form-grid">
+              <div className="form-field">
+                <label htmlFor="rule-metric-input">Metric</label>
+                <input
+                  id="rule-metric-input"
+                  type="text"
+                  value={ruleMetric}
+                  onChange={(e) => setRuleMetric(e.target.value)}
+                  placeholder="latency_ms"
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="rule-operator-select">Condition</label>
+                <select
+                  id="rule-operator-select"
+                  value={ruleOperator}
+                  onChange={(e) => setRuleOperator(e.target.value as MetricRuleOperator)}
+                >
+                  <option value="gt">&gt; greater than</option>
+                  <option value="gte">&gt;= at least</option>
+                  <option value="lt">&lt; less than</option>
+                  <option value="lte">&lt;= at most</option>
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="rule-threshold-input">Threshold</label>
+                <input
+                  id="rule-threshold-input"
+                  type="number"
+                  step="any"
+                  value={ruleThreshold}
+                  onChange={(e) => setRuleThreshold(e.target.value)}
+                  placeholder="250"
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="rule-min-samples-input">Min samples</label>
+                <input
+                  id="rule-min-samples-input"
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={ruleMinSamples}
+                  onChange={(e) => setRuleMinSamples(e.target.value)}
+                />
+              </div>
+            </div>
+            {ruleFormError !== null && (
+              <p role="alert" className="form-error">
+                {ruleFormError}
+              </p>
+            )}
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={ruleSubmitting}>
+                {ruleSubmitting ? 'Saving…' : 'Save rule'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {rulesState.kind === 'loading' && <p className="state-message">Loading rules…</p>}
+        {rulesState.kind === 'error' && (
+          <p role="alert" className="state-message">
+            {rulesState.message}
+          </p>
+        )}
+        {rulesState.kind === 'ready' && rulesState.rules.length === 0 && (
+          <p className="empty-inline">No threshold rules configured for this service.</p>
+        )}
+        {rulesState.kind === 'ready' && rulesState.rules.length > 0 && (
+          <div className="table-well">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Metric</th>
+                  <th scope="col">Condition</th>
+                  <th scope="col" className="num-col">
+                    Window
+                  </th>
+                  <th scope="col" className="num-col">
+                    Min samples
+                  </th>
+                  <th scope="col" className="num-col">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rulesState.rules.map((rule) => (
+                  <tr key={rule.id}>
+                    <td className="mono-cell">{rule.metric}</td>
+                    <td className="mono-cell tabular">
+                      avg {OPERATOR_SYMBOLS[rule.operator]} {rule.threshold}
+                    </td>
+                    <td className="num-col tabular">{Math.round(rule.windowMs / 1000)}s</td>
+                    <td className="num-col tabular">{rule.minSamples}</td>
+                    <td className="num-col">
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => void handleDeleteRule(rule.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <div className="sub-section">
         <div className="sub-section-header">

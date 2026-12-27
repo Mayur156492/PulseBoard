@@ -14,6 +14,7 @@ import {
 } from '@pulseboard/shared';
 import { AppError } from '../errors.js';
 import type { RealtimeEventHub } from '../realtime/event-hub.js';
+import { evaluateServiceMetricRules } from '../services/metric-rules.js';
 
 export interface MeasurementRouteDependencies {
   readonly database: Database;
@@ -86,12 +87,14 @@ export function registerMeasurementRoutes(
       }
 
       const body = request.body as MeasurementCreateRequest;
-      const result = await createMeasurement(database, serviceId, body, clock.now());
+      const now = clock.now();
+      const result = await createMeasurement(database, serviceId, body, now);
       deps.eventHub?.publish({
         type: 'measurement.created',
-        serverTime: toServerTimestamp(clock.now()),
+        serverTime: toServerTimestamp(now),
         measurement: result,
       });
+      await evaluateServiceMetricRules(database, serviceId, now, deps.eventHub);
       return reply.code(201).send(result);
     },
   );

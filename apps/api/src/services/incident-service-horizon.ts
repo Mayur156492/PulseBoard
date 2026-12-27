@@ -357,7 +357,7 @@ export async function findIncidentById(
 // Repository
 // ---------------------------------------------------------------------------
 
-export type IncidentType = 'SERVICE_STALE';
+export type IncidentType = 'SERVICE_STALE' | 'METRIC_THRESHOLD';
 
 export interface IncidentRow {
   readonly id: string;
@@ -513,12 +513,13 @@ export async function findIncidentRowById(
 export async function findOpenIncidentByServiceId(
   database: Database,
   serviceId: string,
+  incidentType: IncidentType = 'SERVICE_STALE',
 ): Promise<IncidentRow | null> {
   const rows = await database.query<IncidentRow>(
     `SELECT id, service_id, incident_type, status, opened_at, resolved_at
        FROM incidents
-      WHERE service_id = ? AND status = 'open'`,
-    [serviceId],
+      WHERE service_id = ? AND incident_type = ? AND status = 'open'`,
+    [serviceId, incidentType],
   );
 
   return rows[0] ?? null;

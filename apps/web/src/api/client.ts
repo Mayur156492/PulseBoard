@@ -4,6 +4,9 @@ import {
   isIncidentListResponse,
   isIncidentResponse,
   isMeasurementListResponse,
+  isMetricRuleListResponse,
+  isMetricRuleResponse,
+  isMetricSummaryResponse,
   isServiceDetailResponse,
   isServiceHeartbeatResponse,
   isServiceListResponse,
@@ -16,6 +19,10 @@ import {
   type IncidentResponse,
   type MeasurementListQuery,
   type MeasurementListResponse,
+  type MetricRuleCreateRequest,
+  type MetricRuleListResponse,
+  type MetricRuleResponse,
+  type MetricSummaryResponse,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
   type ServiceListResponse,
@@ -93,6 +100,22 @@ export interface ApiClient {
   listIncidents(query?: IncidentListQuery, signal?: AbortSignal): Promise<IncidentListResponse>;
   /** Fetches a single incident by ID. */
   getIncident(incidentId: string, signal?: AbortSignal): Promise<IncidentResponse>;
+  /** Fetches windowed metric rollups for a service. */
+  getMetricSummary(
+    serviceId: string,
+    query?: { readonly windowMs?: number; readonly metric?: string },
+    signal?: AbortSignal,
+  ): Promise<MetricSummaryResponse>;
+  /** Lists deterministic metric threshold rules for a service. */
+  listMetricRules(serviceId: string, signal?: AbortSignal): Promise<MetricRuleListResponse>;
+  /** Creates or updates a metric threshold rule for a service. */
+  createMetricRule(
+    serviceId: string,
+    payload: MetricRuleCreateRequest,
+    signal?: AbortSignal,
+  ): Promise<MetricRuleResponse>;
+  /** Deletes a metric threshold rule. */
+  deleteMetricRule(serviceId: string, ruleId: string, signal?: AbortSignal): Promise<void>;
 }
 
 /**
@@ -290,6 +313,68 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         'The API returned an unexpected incident payload',
         { signal },
       ),
+    getMetricSummary: (serviceId, query = {}, signal) => {
+      const qs = buildQueryString({
+        windowMs: query.windowMs,
+        metric: query.metric,
+      });
+      return requestJson(
+        `/services/${encodeURIComponent(serviceId)}/metrics/summary${qs}`,
+        isMetricSummaryResponse,
+        'The API returned an unexpected metric summary payload',
+        { signal },
+      );
+    },
+    listMetricRules: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/rules`,
+        isMetricRuleListResponse,
+        'The API returned an unexpected metric rules payload',
+        { signal },
+      ),
+    createMetricRule: (serviceId, payload, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/rules`,
+        isMetricRuleResponse,
+        'The API returned an unexpected metric rule payload',
+        { method: 'POST', body: payload, signal },
+      ),
+    deleteMetricRule: async (serviceId, ruleId, signal) => {
+      let response: Response;
+      try {
+        response = await doFetch(
+          joinUrl(
+            baseUrl,
+            `/services/${encodeURIComponent(serviceId)}/rules/${encodeURIComponent(ruleId)}`,
+          ),
+          {
+            method: 'DELETE',
+            headers: { accept: 'application/json' },
+            signal: signal ?? null,
+          },
+        );
+      } catch (error) {
+        if (isAbortError(error)) throw error;
+        throw new ApiRequestError('Could not reach the PulseBoard API', {
+          code: 'NETWORK_ERROR',
+          cause: error,
+        });
+      }
+      if (!response.ok) {
+        const body = await readJson(response).catch(() => undefined);
+        if (isApiErrorResponse(body)) {
+          throw new ApiRequestError(body.error.message, {
+            code: body.error.code,
+            status: response.status,
+            requestId: body.error.requestId,
+          });
+        }
+        throw new ApiRequestError(`The API responded with status ${String(response.status)}`, {
+          code: 'MALFORMED_RESPONSE',
+          status: response.status,
+        });
+      }
+    },
   };
 }
 

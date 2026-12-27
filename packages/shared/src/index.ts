@@ -74,3 +74,16 @@ export {
   type RealtimeDomainEvent,
   type ClientRealtimeMessage,
 } from './realtime-contracts.js';
+export {
+  isMetricRuleOperator,
+  isMetricAggregate,
+  isMetricSummaryResponse,
+  isMetricRuleResponse,
+  isMetricRuleListResponse,
+  type MetricRuleOperator,
+  type MetricAggregate,
+  type MetricSummaryResponse,
+  type MetricRuleCreateRequest,
+  type MetricRuleResponse,
+  type MetricRuleListResponse,
+} from './metric-contracts.js';

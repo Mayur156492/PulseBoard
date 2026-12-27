@@ -5,6 +5,9 @@ import {
   type IncidentListResponse,
   type IncidentResponse,
   type MeasurementListResponse,
+  type MetricRuleListResponse,
+  type MetricRuleResponse,
+  type MetricSummaryResponse,
   type ServerRealtimeMessage,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
@@ -86,6 +89,29 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
     listMeasurements: vi.fn(async (): Promise<MeasurementListResponse> => ({ measurements: [] })),
     listIncidents: vi.fn(async (): Promise<IncidentListResponse> => ({ incidents: [] })),
     getIncident: vi.fn(async (): Promise<IncidentResponse> => INCIDENT_OPEN),
+    getMetricSummary: vi.fn(
+      async (serviceId): Promise<MetricSummaryResponse> => ({
+        serviceId,
+        windowMs: 300_000,
+        from: toServerTimestamp(new Date('2026-10-04T11:55:00.000Z')),
+        to: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+        metrics: [],
+      }),
+    ),
+    listMetricRules: vi.fn(async (): Promise<MetricRuleListResponse> => ({ rules: [] })),
+    createMetricRule: vi.fn(
+      async (serviceId, payload): Promise<MetricRuleResponse> => ({
+        id: 'rul_11111111111111111',
+        serviceId,
+        metric: payload.metric,
+        operator: payload.operator,
+        threshold: payload.threshold,
+        windowMs: payload.windowMs,
+        minSamples: payload.minSamples ?? 1,
+        createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+      }),
+    ),
+    deleteMetricRule: vi.fn(async () => undefined),
     ...overrides,
   };
 }
@@ -453,5 +479,83 @@ describe('App', () => {
 
     unmount();
     expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders metric rollups and allows creating and deleting a threshold rule', async () => {
+    const createMetricRule = vi.fn(
+      async (
+        serviceId: string,
+        payload: {
+          metric: string;
+          operator: 'gt' | 'gte' | 'lt' | 'lte';
+          threshold: number;
+          windowMs: number;
+          minSamples?: number;
+        },
+      ): Promise<MetricRuleResponse> => ({
+        id: 'rul_aaaaaaaaaaaaaaaaa',
+        serviceId,
+        metric: payload.metric,
+        operator: payload.operator,
+        threshold: payload.threshold,
+        windowMs: payload.windowMs,
+        minSamples: payload.minSamples ?? 1,
+        createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+      }),
+    );
+    const deleteMetricRule = vi.fn(async () => undefined);
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      getMetricSummary: vi.fn(
+        async (serviceId): Promise<MetricSummaryResponse> => ({
+          serviceId,
+          windowMs: 300_000,
+          from: toServerTimestamp(new Date('2026-10-04T11:55:00.000Z')),
+          to: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+          metrics: [
+            {
+              metric: 'latency_ms',
+              count: 4,
+              min: 20,
+              max: 180,
+              avg: 95,
+              p95: 180,
+              latestValue: 110,
+              latestEventTimestamp: toServerTimestamp(new Date('2026-10-04T11:59:50.000Z')),
+            },
+          ],
+        }),
+      ),
+      createMetricRule,
+      deleteMetricRule,
+    });
+
+    render(<App client={client} />);
+
+    expect(await screen.findByText('95')).toBeDefined();
+    expect(screen.getByText('110')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+    fireEvent.change(screen.getByLabelText('Metric'), { target: { value: 'latency_ms' } });
+    fireEvent.change(screen.getByLabelText('Threshold'), { target: { value: '250' } });
+    fireEvent.change(screen.getByLabelText('Min samples'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
+
+    await waitFor(() => {
+      expect(createMetricRule).toHaveBeenCalledWith(SERVICE_A.id, {
+        metric: 'latency_ms',
+        operator: 'gt',
+        threshold: 250,
+        windowMs: 300_000,
+        minSamples: 2,
+      });
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(deleteMetricRule).toHaveBeenCalledWith(SERVICE_A.id, 'rul_aaaaaaaaaaaaaaaaa');
+    });
   });
 });

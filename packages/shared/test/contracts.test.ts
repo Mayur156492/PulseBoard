@@ -5,6 +5,10 @@ import {
   isIncidentResponse,
   isMeasurementListResponse,
   isMeasurementResponse,
+  isMetricAggregate,
+  isMetricRuleListResponse,
+  isMetricRuleResponse,
+  isMetricSummaryResponse,
   isServiceDetailResponse,
   isServiceHeartbeatResponse,
   isServiceListResponse,
@@ -120,5 +124,47 @@ describe('shared wire contract guards', () => {
       isIncidentListResponse({ incidents: [openIncident, resolvedIncident], nextCursor: 'cur-2' }),
     ).toBe(true);
     expect(isIncidentListResponse({ incidents: 'nope' })).toBe(false);
+    expect(
+      isIncidentResponse({ ...openIncident, incidentType: 'METRIC_THRESHOLD' }),
+    ).toBe(true);
+  });
+
+  it('validates metric summary and threshold rule responses', () => {
+    const agg = {
+      metric: 'latency_ms',
+      count: 5,
+      min: 10,
+      max: 90,
+      avg: 45,
+      p95: 90,
+      latestValue: 50,
+      latestEventTimestamp: TS,
+    };
+    expect(isMetricAggregate(agg)).toBe(true);
+    expect(isMetricAggregate({ ...agg, count: 0 })).toBe(false);
+
+    expect(
+      isMetricSummaryResponse({
+        serviceId: validService.id,
+        windowMs: 300_000,
+        from: TS,
+        to: TS,
+        metrics: [agg],
+      }),
+    ).toBe(true);
+
+    const rule = {
+      id: 'rul_0123456789abcdef1',
+      serviceId: validService.id,
+      metric: 'latency_ms',
+      operator: 'gt',
+      threshold: 250,
+      windowMs: 300_000,
+      minSamples: 2,
+      createdAt: TS,
+    };
+    expect(isMetricRuleResponse(rule)).toBe(true);
+    expect(isMetricRuleResponse({ ...rule, operator: 'neq' })).toBe(false);
+    expect(isMetricRuleListResponse({ rules: [rule] })).toBe(true);
   });
 });

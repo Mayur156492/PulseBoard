@@ -582,7 +582,9 @@ body {
   color: var(--text-secondary);
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="number"],
+select {
   width: 100%;
   padding: 0.45rem 0.65rem;
   background: var(--bg-canvas);
@@ -591,6 +593,12 @@ input[type="text"] {
   color: var(--text-primary);
   font: inherit;
   font-size: 0.875rem;
+}
+
+.rule-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.65rem;
 }
 
 input[type="text"]::placeholder {
