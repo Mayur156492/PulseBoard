@@ -113,3 +113,21 @@ Open **http://localhost:5173** in your browser.
 
 ### Real-Time WebSocket
 - `GET /ws` — Typed JSON event stream (`connected`, `pong`, `error`, `service.registered`, `service.heartbeat`, `measurement.created`, `incident.opened`, `incident.resolved`) supporting `ping` and optional service-scoped `subscribe` messages. Enforces origin allowlist, connection limits, payload caps, and operator auth when `AUTH_ENABLED=true`.
+
+---
+
+## Production Deployment
+
+PulseBoard ships with a multi-stage [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml) configured for non-root execution, persistent SQLite storage (`/data/pulseboard.sqlite`), health checks, bearer auth, and HTTP rate limiting:
+
+```bash
+export AUTH_OPERATOR_TOKEN="replace-with-strong-random-token"
+docker compose up -d --build
+```
+
+Build the static web dashboard bundle (`apps/web/dist`) with `VITE_API_BASE_URL` pointing to your deployed API origin:
+
+```bash
+VITE_API_BASE_URL=https://api.example.com npm run build -w @pulseboard/web
+```
+

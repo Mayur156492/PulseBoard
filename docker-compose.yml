@@ -1,0 +1,26 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_FILE: /data/pulseboard.sqlite
+      DATABASE_AUTO_MIGRATE: "true"
+      CORS_ENABLED: "true"
+      CORS_ORIGINS: "http://localhost:5173"
+      AUTH_ENABLED: "${AUTH_ENABLED:-true}"
+      AUTH_OPERATOR_TOKEN: "${AUTH_OPERATOR_TOKEN:?Set AUTH_OPERATOR_TOKEN (>= 16 chars) before starting}"
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_MAX: "300"
+      RATE_LIMIT_WINDOW_MS: "60000"
+    volumes:
+      - pulseboard_data:/data
+    restart: unless-stopped
+
+volumes:
+  pulseboard_data:

@@ -47,6 +47,12 @@ export interface AuthConfig {
   readonly operatorToken: string | undefined;
 }
 
+export interface RateLimitConfig {
+  readonly enabled: boolean;
+  readonly maxRequests: number;
+  readonly windowMs: number;
+}
+
 export interface ApiConfig {
   readonly nodeEnv: NodeEnv;
   readonly host: string;
@@ -58,6 +64,7 @@ export interface ApiConfig {
   readonly database: DatabaseConfig;
   readonly cors: CorsConfig;
   readonly auth: AuthConfig;
+  readonly rateLimit: RateLimitConfig;
 }
 
 interface IntegerRange {
@@ -230,6 +237,26 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const origins = readOrigins(env, issues);
   const corsEnabled = readBoolean(env, 'CORS_ENABLED', true, issues);
   const authEnabled = readBoolean(env, 'AUTH_ENABLED', false, issues);
+  const rateLimitEnabled = readBoolean(
+    env,
+    'RATE_LIMIT_ENABLED',
+    nodeEnv === 'production',
+    issues,
+  );
+  const rateLimitMax = readInteger(
+    env,
+    'RATE_LIMIT_MAX',
+    300,
+    { min: 1, max: 100_000 },
+    issues,
+  );
+  const rateLimitWindowMs = readInteger(
+    env,
+    'RATE_LIMIT_WINDOW_MS',
+    60_000,
+    { min: 1_000, max: 3_600_000 },
+    issues,
+  );
   const rawOperatorToken = env['AUTH_OPERATOR_TOKEN']?.trim();
   const operatorToken =
     rawOperatorToken !== undefined && rawOperatorToken.length > 0 ? rawOperatorToken : undefined;
@@ -282,6 +309,11 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     auth: {
       enabled: authEnabled,
       operatorToken,
+    },
+    rateLimit: {
+      enabled: rateLimitEnabled,
+      maxRequests: rateLimitMax,
+      windowMs: rateLimitWindowMs,
     },
   };
 

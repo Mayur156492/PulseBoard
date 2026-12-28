@@ -69,6 +69,7 @@ describe('API_ERROR_CODES', () => {
       'CONFLICT',
       'UNAUTHORIZED',
       'FORBIDDEN',
+      'RATE_LIMITED',
     ]);
   });
 

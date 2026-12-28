@@ -19,6 +19,7 @@ export const API_ERROR_CODES = [
   'CONFLICT',
   'UNAUTHORIZED',
   'FORBIDDEN',
+  'RATE_LIMITED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

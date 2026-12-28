@@ -10,6 +10,7 @@ import type { ApiConfig } from './config.js';
 import type { MigrationStatus } from './db/migrations.js';
 import { registerAuthRoutes } from './http/auth-routes.js';
 import { registerErrorHandling } from './http/error-handler.js';
+import { registerRateLimit } from './http/rate-limit.js';
 import { registerHealthRoutes } from './http/health.js';
 import { registerServiceRoutes } from './http/services.js';
 import { registerMeasurementRoutes } from './http/measurement-routes.js';
@@ -70,6 +71,11 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     // Explicit allowlist only; the configuration loader refuses a wildcard.
     app.register(cors, { origin: [...config.cors.origins] });
   }
+
+  registerRateLimit(app, {
+    config: config.rateLimit,
+    clock,
+  });
 
   registerAuthRoutes(app, {
     database,
