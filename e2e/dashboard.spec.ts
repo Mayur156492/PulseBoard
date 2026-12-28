@@ -118,4 +118,14 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await page.getByRole('button', { name: 'Inspect service metrics' }).click();
   await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
   await expect(page.getByLabel('Service telemetry and charts')).toBeFocused();
+
+  // 9. Configure webhook notification destination and verify test delivery failure visibility
+  await page.getByRole('button', { name: 'Notifications' }).click();
+  await expect(page.getByRole('heading', { name: 'Incident notifications' })).toBeVisible();
+  await page.getByLabel('Webhook URL').fill('http://127.0.0.1:1/unreachable-webhook');
+  await page.getByLabel('Enable incident webhook delivery').check();
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Notification settings saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Send test notification' }).click();
+  await expect(page.getByTestId('notification-deliveries-table')).toContainText('Failed');
 });

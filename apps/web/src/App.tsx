@@ -15,6 +15,7 @@ import { DependencyGraphPanel } from './components/DependencyGraphPanel.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
 import type { IncidentEvidenceRequest } from './components/IncidentDetailCard.js';
 import { IncidentsPanel } from './components/IncidentsPanel.js';
+import { NotificationsPanel } from './components/NotificationsPanel.js';
 import { OverviewMetricsStrip } from './components/OverviewMetricsStrip.js';
 import {
   ServiceDetailPanel,
@@ -44,7 +45,7 @@ const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
   disconnected: 'Offline',
 };
 
-type ActiveView = 'overview' | 'dependencies' | 'incidents';
+type ActiveView = 'overview' | 'dependencies' | 'incidents' | 'notifications';
 type ThemeMode = 'dark' | 'light';
 
 function readInitialTheme(): ThemeMode {
@@ -450,6 +451,14 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 </span>
               )}
             </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-pressed={activeView === 'notifications'}
+              onClick={() => setActiveView('notifications')}
+            >
+              Notifications
+            </button>
           </div>
           <button
             type="button"
@@ -550,13 +559,19 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             refreshToken={refreshToken + liveIncidentsToken}
             onInspectService={handleInspectService}
           />
-        ) : (
+        ) : activeView === 'incidents' ? (
           <IncidentsPanel
             client={client}
             refreshToken={refreshToken + liveIncidentsToken}
             serviceNameById={serviceNameById}
             onInspectService={handleInspectService}
             onInspectEvidence={handleInspectEvidence}
+          />
+        ) : (
+          <NotificationsPanel
+            client={client}
+            refreshToken={refreshToken + liveIncidentsToken}
+            serviceNameById={serviceNameById}
           />
         )}
       </main>

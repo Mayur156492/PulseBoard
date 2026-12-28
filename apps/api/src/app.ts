@@ -17,10 +17,15 @@ import { registerMeasurementRoutes } from './http/measurement-routes.js';
 import { registerMetricRoutes } from './http/metric-routes.js';
 import { registerDependencyRoutes } from './http/dependency-routes.js';
 import { registerIncidentRoutes } from './http/incident-routes.js';
+import { registerNotificationRoutes } from './http/notification-routes.js';
 import { registerWebSocketRoutes } from './http/ws-routes.js';
 import type { Clock, Database } from './ports.js';
 import { createRealtimeEventHub, type RealtimeEventHub } from './realtime/event-hub.js';
 import { buildServerOptions } from './server-options.js';
+import {
+  createNotificationDispatcher,
+  type NotificationDispatcher,
+} from './services/notification-service.js';
 import type { IncidentSchedulerHandle } from './wiring/incident-wiring.js';
 
 export interface BuildAppDependencies {
@@ -41,6 +46,10 @@ export interface BuildAppDependencies {
   readonly eventHub?: RealtimeEventHub;
   /** Optional cap on concurrent WebSocket connections (for abuse protection and tests). */
   readonly maxWebSocketConnections?: number;
+  /** Optional custom fetch implementation for webhook notifications (used in isolated tests). */
+  readonly notificationFetchImpl?: typeof fetch;
+  /** Optional pre-built notification dispatcher (for draining in tests). */
+  readonly notificationDispatcher?: NotificationDispatcher;
 }
 
 /**
@@ -56,20 +65,40 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
   const startedAt: ServerTimestamp = toServerTimestamp(dependencies.startedAt ?? clock.now());
   const ownsEventHub = dependencies.eventHub === undefined;
   const eventHub = dependencies.eventHub ?? createRealtimeEventHub();
+  const ownsDispatcher = dependencies.notificationDispatcher === undefined;
+  const notificationDispatcher =
+    dependencies.notificationDispatcher ??
+    createNotificationDispatcher({
+      database,
+      clock,
+      eventHub,
+      ...(dependencies.notificationFetchImpl !== undefined
+        ? { fetchImpl: dependencies.notificationFetchImpl }
+        : {}),
+      ...(config.cors.origins[0] !== undefined
+        ? { dashboardBaseUrl: config.cors.origins[0] }
+        : {}),
+    });
 
   const app = Fastify(buildServerOptions(config));
 
-  if (ownsEventHub) {
-    app.addHook('onClose', async () => {
+  app.addHook('onClose', async () => {
+    if (ownsDispatcher) {
+      await notificationDispatcher.close();
+    }
+    if (ownsEventHub) {
       eventHub.close();
-    });
-  }
+    }
+  });
 
   registerErrorHandling(app);
 
   if (config.cors.enabled) {
     // Explicit allowlist only; the configuration loader refuses a wildcard.
-    app.register(cors, { origin: [...config.cors.origins] });
+    app.register(cors, {
+      origin: [...config.cors.origins],
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    });
   }
 
   registerRateLimit(app, {
@@ -123,6 +152,13 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     database,
     clock,
     config,
+  });
+
+  registerNotificationRoutes(app, {
+    database,
+    clock,
+    config,
+    dispatcher: notificationDispatcher,
   });
 
   registerWebSocketRoutes(app, {

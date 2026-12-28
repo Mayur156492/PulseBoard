@@ -110,3 +110,16 @@ export {
   type ServiceTokenCreatedResponse,
   type ServiceTokenListResponse,
 } from './auth-contracts.js';
+export {
+  isNotificationConfigResponse,
+  isNotificationDeliveryRecord,
+  isNotificationDeliveriesResponse,
+  isNotificationTestResponse,
+  type NotificationEventType,
+  type NotificationDeliveryStatus,
+  type NotificationConfigUpdateRequest,
+  type NotificationConfigResponse,
+  type NotificationDeliveryRecord,
+  type NotificationDeliveriesResponse,
+  type NotificationTestResponse,
+} from './notification-contracts.js';

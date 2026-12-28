@@ -158,6 +158,30 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
       }),
     ),
     removeServiceDependency: vi.fn(async () => undefined),
+    getNotificationConfig: vi.fn(async () => ({
+      webhookUrl: '',
+      enabled: false,
+      updatedAt: null,
+    })),
+    updateNotificationConfig: vi.fn(async (payload) => ({
+      webhookUrl: payload.webhookUrl,
+      enabled: payload.enabled,
+      updatedAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+    })),
+    sendTestNotification: vi.fn(async () => ({
+      delivery: {
+        id: 'dlv_test_1',
+        eventType: 'test' as const,
+        incidentId: null,
+        serviceId: null,
+        targetUrl: 'https://hooks.example.com/pulseboard',
+        status: 'delivered' as const,
+        httpStatus: 200,
+        errorMessage: null,
+        attemptedAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+      },
+    })),
+    listNotificationDeliveries: vi.fn(async () => ({ deliveries: [] })),
     ...overrides,
   };
 }
@@ -1300,5 +1324,55 @@ describe('App', () => {
     expect(
       await screen.findByRole('img', { name: /Time-series chart for error_rate/ }),
     ).toBeDefined();
+  });
+
+  it('configures incident webhook notifications and displays delivery outcomes including failures', async () => {
+    const updateNotificationConfig = vi.fn(
+      async (payload: { webhookUrl: string; enabled: boolean }) => ({
+        webhookUrl: payload.webhookUrl,
+        enabled: payload.enabled,
+        updatedAt: toServerTimestamp(new Date('2026-10-04T12:05:00.000Z')),
+      }),
+    );
+    const sendTestNotification = vi.fn(async () => ({
+      delivery: {
+        id: 'dlv_fail_1',
+        eventType: 'test' as const,
+        incidentId: null,
+        serviceId: null,
+        targetUrl: 'https://hooks.example.com/fail',
+        status: 'failed' as const,
+        httpStatus: 503,
+        errorMessage: 'HTTP 503',
+        attemptedAt: toServerTimestamp(new Date('2026-10-04T12:06:00.000Z')),
+      },
+    }));
+
+    const client = fakeClient({
+      updateNotificationConfig,
+      sendTestNotification,
+    });
+
+    render(<App client={client} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(await screen.findByRole('heading', { name: 'Incident notifications' })).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('Webhook URL'), {
+      target: { value: 'https://hooks.example.com/fail' },
+    });
+    fireEvent.click(screen.getByLabelText('Enable incident webhook delivery'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+
+    expect(await screen.findByText('Notification settings saved.')).toBeDefined();
+    expect(updateNotificationConfig).toHaveBeenCalledWith({
+      webhookUrl: 'https://hooks.example.com/fail',
+      enabled: true,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send test notification' }));
+    expect(await screen.findByText(/Test notification failed: HTTP 503/)).toBeDefined();
+    expect(screen.getByTestId('notification-deliveries-table').textContent).toContain('Failed');
+    expect(screen.getByTestId('notification-deliveries-table').textContent).toContain('HTTP 503');
   });
 });

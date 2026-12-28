@@ -9,6 +9,9 @@ import {
   isMetricRuleListResponse,
   isMetricRuleResponse,
   isMetricSummaryResponse,
+  isNotificationConfigResponse,
+  isNotificationDeliveriesResponse,
+  isNotificationTestResponse,
   isServiceDependencyEdge,
   isServiceDetailResponse,
   isServiceHeartbeatResponse,
@@ -31,6 +34,10 @@ import {
   type MetricRuleListResponse,
   type MetricRuleResponse,
   type MetricSummaryResponse,
+  type NotificationConfigResponse,
+  type NotificationConfigUpdateRequest,
+  type NotificationDeliveriesResponse,
+  type NotificationTestResponse,
   type ServiceDependencyEdge,
   type ServiceDetailResponse,
   type ServiceHeartbeatResponse,
@@ -159,6 +166,20 @@ export interface ApiClient {
     dependsOnServiceId: string,
     signal?: AbortSignal,
   ): Promise<void>;
+  /** Reads the webhook notification configuration. */
+  getNotificationConfig(signal?: AbortSignal): Promise<NotificationConfigResponse>;
+  /** Updates the webhook notification configuration. */
+  updateNotificationConfig(
+    payload: NotificationConfigUpdateRequest,
+    signal?: AbortSignal,
+  ): Promise<NotificationConfigResponse>;
+  /** Sends a test webhook notification and records the delivery outcome. */
+  sendTestNotification(signal?: AbortSignal): Promise<NotificationTestResponse>;
+  /** Lists recent webhook notification delivery attempts. */
+  listNotificationDeliveries(
+    query?: { readonly limit?: number },
+    signal?: AbortSignal,
+  ): Promise<NotificationDeliveriesResponse>;
 }
 
 /**
@@ -230,7 +251,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     validate: (body: unknown) => body is T,
     malformedMessage: string,
     requestOptions: {
-      readonly method?: 'GET' | 'POST';
+      readonly method?: 'GET' | 'POST' | 'PUT';
       readonly body?: unknown;
       readonly signal?: AbortSignal | undefined;
     } = {},
@@ -539,6 +560,36 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           status: response.status,
         });
       }
+    },
+    getNotificationConfig: (signal) =>
+      requestJson(
+        '/notifications/config',
+        isNotificationConfigResponse,
+        'The API returned an unexpected notification config payload',
+        { signal },
+      ),
+    updateNotificationConfig: (payload, signal) =>
+      requestJson(
+        '/notifications/config',
+        isNotificationConfigResponse,
+        'The API returned an unexpected notification config payload',
+        { method: 'PUT', body: payload, signal },
+      ),
+    sendTestNotification: (signal) =>
+      requestJson(
+        '/notifications/test',
+        isNotificationTestResponse,
+        'The API returned an unexpected test notification payload',
+        { method: 'POST', body: {}, signal },
+      ),
+    listNotificationDeliveries: (query = {}, signal) => {
+      const qs = buildQueryString({ limit: query.limit });
+      return requestJson(
+        `/notifications/deliveries${qs}`,
+        isNotificationDeliveriesResponse,
+        'The API returned an unexpected notification deliveries payload',
+        { signal },
+      );
     },
   };
 }

@@ -158,8 +158,9 @@ describe('WebSocket /ws real-time streaming', () => {
     const address = await app.listen({ host: '127.0.0.1', port: 0 });
     const wsUrl = `${address.replace(/^http/, 'ws')}/ws`;
 
+    const baselineSubscribers = eventHub.subscriberCount;
     const client = await connectWs(wsUrl);
-    expect(eventHub.subscriberCount).toBe(1);
+    expect(eventHub.subscriberCount).toBe(baselineSubscribers + 1);
 
     const handshake = await client.next();
     expect(handshake).toEqual({ type: 'connected', serverTime: now });
@@ -244,7 +245,7 @@ describe('WebSocket /ws real-time streaming', () => {
     // Disconnect cleans up subscription deterministically
     await client.close();
     await new Promise((resolve) => setTimeout(resolve, 25));
-    expect(eventHub.subscriberCount).toBe(0);
+    expect(eventHub.subscriberCount).toBe(baselineSubscribers);
   });
 
   it('filters events by subscribed serviceId', async () => {
