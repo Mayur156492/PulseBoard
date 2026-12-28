@@ -8,6 +8,7 @@ import {
   type MetricRuleResponse,
   type ServiceDetailResponse,
   type ServiceImpactResponse,
+  type ServiceMuteRecord,
   type ServiceStatus,
 } from '@pulseboard/shared';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -177,6 +178,12 @@ export function ServiceDetailPanel({
   const [sendingHeartbeat, setSendingHeartbeat] = useState(false);
   const [heartbeatFeedback, setHeartbeatFeedback] = useState<string | null>(null);
   const [copiedCommand, setCopiedCommand] = useState(false);
+  const [activeMute, setActiveMute] = useState<ServiceMuteRecord | null>(null);
+  const [muteFormOpen, setMuteFormOpen] = useState(false);
+  const [muteDurationMinutes, setMuteDurationMinutes] = useState('60');
+  const [muteReason, setMuteReason] = useState('');
+  const [muteSubmitting, setMuteSubmitting] = useState(false);
+  const [muteError, setMuteError] = useState<string | null>(null);
 
   // Reset metric filter and transient feedback when switching services.
   useEffect(() => {
@@ -190,6 +197,10 @@ export function ServiceDetailPanel({
     setMissingMetricNotice(null);
     setRuleFormOpen(false);
     setRuleFormError(null);
+    setActiveMute(null);
+    setMuteFormOpen(false);
+    setMuteReason('');
+    setMuteError(null);
   }, [serviceId]);
 
   // Fetch service detail and service-scoped incidents.
@@ -231,8 +242,18 @@ export function ServiceDetailPanel({
       }
     };
 
+    const loadMute = async (): Promise<void> => {
+      try {
+        const result = await client.getServiceMute(serviceId, controller.signal);
+        if (active) setActiveMute(result.mute);
+      } catch {
+        // Non-blocking; mute status defaults to unmuted.
+      }
+    };
+
     void loadDetail();
     void loadIncidents();
+    void loadMute();
 
     return () => {
       active = false;
@@ -669,6 +690,47 @@ export function ServiceDetailPanel({
     }
   };
 
+  const handleStartMute = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (serviceId === null || muteSubmitting) return;
+    const minutes = Number(muteDurationMinutes);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      setMuteError('Choose a valid mute duration.');
+      return;
+    }
+    setMuteSubmitting(true);
+    setMuteError(null);
+    try {
+      const mutedUntil = Date.now() + Math.round(minutes * 60_000);
+      const trimmedReason = muteReason.trim();
+      const result = await client.createServiceMute(serviceId, {
+        mutedUntil,
+        ...(trimmedReason.length > 0 ? { reason: trimmedReason } : {}),
+      });
+      setActiveMute(result.mute);
+      setMuteFormOpen(false);
+      setMuteReason('');
+    } catch (error) {
+      setMuteError(describeApiError(error));
+    } finally {
+      setMuteSubmitting(false);
+    }
+  };
+
+  const handleEndMute = async (): Promise<void> => {
+    if (serviceId === null || muteSubmitting) return;
+    setMuteSubmitting(true);
+    setMuteError(null);
+    try {
+      const result = await client.endServiceMute(serviceId);
+      setActiveMute(result.mute);
+    } catch (error) {
+      setMuteError(describeApiError(error));
+    } finally {
+      setMuteSubmitting(false);
+    }
+  };
+
   if (serviceId === null) {
     return (
       <section className="panel detail-panel" aria-labelledby="detail-heading">
@@ -755,6 +817,95 @@ export function ServiceDetailPanel({
               </dd>
             </div>
           </dl>
+
+          <div className="maintenance-section" aria-label="Maintenance and alert muting">
+            {activeMute !== null && activeMute.mutedUntil > nowMs ? (
+              <div className="root-cause-banner" data-testid="active-mute-banner" role="status">
+                <div>
+                  <strong>Notifications muted</strong> until{' '}
+                  <span className="tabular">
+                    {new Date(activeMute.mutedUntil).toLocaleString()}
+                  </span>
+                  {activeMute.reason !== undefined ? ` — ${activeMute.reason}` : ''}. Health and
+                  incidents continue to be recorded.
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  disabled={muteSubmitting}
+                  onClick={() => void handleEndMute()}
+                >
+                  {muteSubmitting ? 'Ending…' : 'End mute early'}
+                </button>
+              </div>
+            ) : (
+              <div>
+                {!muteFormOpen ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => {
+                      setMuteFormOpen(true);
+                      setMuteError(null);
+                    }}
+                  >
+                    Mute notifications
+                  </button>
+                ) : (
+                  <form
+                    className="register-form"
+                    onSubmit={(e) => void handleStartMute(e)}
+                    noValidate
+                  >
+                    <div className="form-field">
+                      <label htmlFor="mute-duration-select">Mute duration</label>
+                      <select
+                        id="mute-duration-select"
+                        value={muteDurationMinutes}
+                        onChange={(e) => setMuteDurationMinutes(e.target.value)}
+                      >
+                        <option value="15">15 minutes</option>
+                        <option value="60">1 hour</option>
+                        <option value="240">4 hours</option>
+                        <option value="1440">24 hours</option>
+                      </select>
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor="mute-reason-input">Maintenance reason (optional)</label>
+                      <input
+                        id="mute-reason-input"
+                        type="text"
+                        value={muteReason}
+                        onChange={(e) => setMuteReason(e.target.value)}
+                        placeholder="e.g. Planned schema migration"
+                      />
+                    </div>
+                    {muteError !== null && (
+                      <p role="alert" className="form-error">
+                        {muteError}
+                      </p>
+                    )}
+                    <div className="form-actions" style={{ gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-compact"
+                        onClick={() => setMuteFormOpen(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-compact"
+                        disabled={muteSubmitting}
+                      >
+                        {muteSubmitting ? 'Muting…' : 'Start mute'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
 
           {detailState.detail.status === 'unknown' && (() => {
             const setupCommand = buildHeartbeatSetupCommand(

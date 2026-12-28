@@ -123,3 +123,10 @@ export {
   type NotificationDeliveriesResponse,
   type NotificationTestResponse,
 } from './notification-contracts.js';
+export {
+  isServiceMuteRecord,
+  isServiceMuteResponse,
+  type ServiceMuteCreateRequest,
+  type ServiceMuteRecord,
+  type ServiceMuteResponse,
+} from './mute-contracts.js';

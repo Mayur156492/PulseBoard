@@ -119,8 +119,17 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
   await expect(page.getByLabel('Service telemetry and charts')).toBeFocused();
 
+  // 8b. Mute notifications for payment-api during maintenance and end mute early
+  await page.getByRole('button', { name: 'Mute notifications' }).click();
+  await page.getByLabel('Maintenance reason (optional)').fill('DB index rebuild');
+  await page.getByRole('button', { name: 'Start mute' }).click();
+  await expect(page.getByTestId('active-mute-banner')).toContainText('Notifications muted');
+  await expect(page.getByTestId('active-mute-banner')).toContainText('DB index rebuild');
+  await page.getByRole('button', { name: 'End mute early' }).click();
+  await expect(page.getByTestId('active-mute-banner')).toHaveCount(0);
+
   // 9. Configure webhook notification destination and verify test delivery failure visibility
-  await page.getByRole('button', { name: 'Notifications' }).click();
+  await page.getByRole('button', { name: 'Notifications', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Incident notifications' })).toBeVisible();
   await page.getByLabel('Webhook URL').fill('http://127.0.0.1:1/unreachable-webhook');
   await page.getByLabel('Enable incident webhook delivery').check();

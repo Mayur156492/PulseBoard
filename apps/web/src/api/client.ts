@@ -17,6 +17,7 @@ import {
   isServiceHeartbeatResponse,
   isServiceImpactResponse,
   isServiceListResponse,
+  isServiceMuteResponse,
   isServiceRegistrationResponse,
   isServiceTokenCreatedResponse,
   isServiceTokenListResponse,
@@ -43,6 +44,8 @@ import {
   type ServiceHeartbeatResponse,
   type ServiceImpactResponse,
   type ServiceListResponse,
+  type ServiceMuteCreateRequest,
+  type ServiceMuteResponse,
   type ServiceRegistrationRequest,
   type ServiceRegistrationResponse,
   type ServiceTokenCreatedResponse,
@@ -180,6 +183,16 @@ export interface ApiClient {
     query?: { readonly limit?: number },
     signal?: AbortSignal,
   ): Promise<NotificationDeliveriesResponse>;
+  /** Gets the active maintenance mute for a service, if any. */
+  getServiceMute(serviceId: string, signal?: AbortSignal): Promise<ServiceMuteResponse>;
+  /** Mutes notifications for a service until a future timestamp. */
+  createServiceMute(
+    serviceId: string,
+    payload: ServiceMuteCreateRequest,
+    signal?: AbortSignal,
+  ): Promise<ServiceMuteResponse>;
+  /** Ends an active maintenance mute early. */
+  endServiceMute(serviceId: string, signal?: AbortSignal): Promise<ServiceMuteResponse>;
 }
 
 /**
@@ -251,7 +264,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     validate: (body: unknown) => body is T,
     malformedMessage: string,
     requestOptions: {
-      readonly method?: 'GET' | 'POST' | 'PUT';
+      readonly method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
       readonly body?: unknown;
       readonly signal?: AbortSignal | undefined;
     } = {},
@@ -591,6 +604,27 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         { signal },
       );
     },
+    getServiceMute: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/mute`,
+        isServiceMuteResponse,
+        'The API returned an unexpected service mute payload',
+        { signal },
+      ),
+    createServiceMute: (serviceId, payload, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/mute`,
+        isServiceMuteResponse,
+        'The API returned an unexpected service mute payload',
+        { method: 'POST', body: payload, signal },
+      ),
+    endServiceMute: (serviceId, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/mute`,
+        isServiceMuteResponse,
+        'The API returned an unexpected service mute payload',
+        { method: 'DELETE', signal },
+      ),
   };
 }
 

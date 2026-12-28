@@ -17,11 +17,13 @@ import { registerMeasurementRoutes } from './http/measurement-routes.js';
 import { registerMetricRoutes } from './http/metric-routes.js';
 import { registerDependencyRoutes } from './http/dependency-routes.js';
 import { registerIncidentRoutes } from './http/incident-routes.js';
+import { registerMuteRoutes } from './http/mute-routes.js';
 import { registerNotificationRoutes } from './http/notification-routes.js';
 import { registerWebSocketRoutes } from './http/ws-routes.js';
 import type { Clock, Database } from './ports.js';
 import { createRealtimeEventHub, type RealtimeEventHub } from './realtime/event-hub.js';
 import { buildServerOptions } from './server-options.js';
+import { isServiceMuted } from './services/mute-service.js';
 import {
   createNotificationDispatcher,
   type NotificationDispatcher,
@@ -72,6 +74,7 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
       database,
       clock,
       eventHub,
+      isServiceMuted: (serviceId, nowMs) => isServiceMuted(database, serviceId, nowMs),
       ...(dependencies.notificationFetchImpl !== undefined
         ? { fetchImpl: dependencies.notificationFetchImpl }
         : {}),
@@ -159,6 +162,11 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
     clock,
     config,
     dispatcher: notificationDispatcher,
+  });
+
+  registerMuteRoutes(app, {
+    database,
+    clock,
   });
 
   registerWebSocketRoutes(app, {

@@ -182,6 +182,18 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
       },
     })),
     listNotificationDeliveries: vi.fn(async () => ({ deliveries: [] })),
+    getServiceMute: vi.fn(async () => ({ mute: null })),
+    createServiceMute: vi.fn(async (serviceId, payload) => ({
+      mute: {
+        id: 'mut_test_1',
+        serviceId,
+        mutedUntil: toServerTimestamp(payload.mutedUntil),
+        ...(payload.reason !== undefined ? { reason: payload.reason } : {}),
+        createdAt: toServerTimestamp(new Date('2026-10-04T12:00:00.000Z')),
+        endedAt: null,
+      },
+    })),
+    endServiceMute: vi.fn(async () => ({ mute: null })),
     ...overrides,
   };
 }
@@ -1374,5 +1386,46 @@ describe('App', () => {
     expect(await screen.findByText(/Test notification failed: HTTP 503/)).toBeDefined();
     expect(screen.getByTestId('notification-deliveries-table').textContent).toContain('Failed');
     expect(screen.getByTestId('notification-deliveries-table').textContent).toContain('HTTP 503');
+  });
+
+  it('mutes notifications for a service, displays expiry, and allows ending early', async () => {
+    const createServiceMute = vi.fn(async (serviceId: string, payload: { mutedUntil: number; reason?: string }) => ({
+      mute: {
+        id: 'mut_1',
+        serviceId,
+        mutedUntil: toServerTimestamp(payload.mutedUntil),
+        ...(payload.reason !== undefined ? { reason: payload.reason } : {}),
+        createdAt: toServerTimestamp(Date.now()),
+        endedAt: null,
+      },
+    }));
+    const endServiceMute = vi.fn(async () => ({ mute: null }));
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      createServiceMute,
+      endServiceMute,
+    });
+
+    render(<App client={client} />);
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mute notifications' }));
+    fireEvent.change(screen.getByLabelText('Maintenance reason (optional)'), {
+      target: { value: 'Rolling deploy' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Start mute' }));
+
+    const banner = await screen.findByTestId('active-mute-banner');
+    expect(banner.textContent).toContain('Notifications muted');
+    expect(banner.textContent).toContain('Rolling deploy');
+    expect(createServiceMute).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End mute early' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('active-mute-banner')).toBeNull();
+    });
+    expect(endServiceMute).toHaveBeenCalledWith(SERVICE_A.id);
   });
 });
