@@ -239,7 +239,7 @@ export function NotificationsPanel({
                           : '—';
                       return (
                         <tr key={d.id}>
-                          <td>
+                          <td className="notif-col-status">
                             <span
                               className="status-pill"
                               data-status={d.status === 'delivered' ? 'healthy' : 'stale'}
@@ -247,12 +247,15 @@ export function NotificationsPanel({
                               {d.status === 'delivered' ? 'Delivered' : 'Failed'}
                             </span>
                           </td>
-                          <td className="tabular" title={formatExactUtc(d.attemptedAt)}>
+                          <td
+                            className="tabular notif-col-time"
+                            title={formatExactUtc(d.attemptedAt)}
+                          >
                             {formatLocalDateTime(d.attemptedAt)}
                           </td>
-                          <td>{EVENT_LABELS[d.eventType]}</td>
-                          <td className="notif-wrap-text">{svcLabel}</td>
-                          <td className="notif-wrap-text">
+                          <td className="notif-col-event">{EVENT_LABELS[d.eventType]}</td>
+                          <td className="notif-wrap-text notif-col-service">{svcLabel}</td>
+                          <td className="notif-wrap-text notif-col-result" data-testid="delivery-result-cell">
                             {d.status === 'delivered'
                               ? `HTTP ${String(d.httpStatus ?? 200)}`
                               : (d.errorMessage ?? `HTTP ${String(d.httpStatus ?? 'error')}`)}

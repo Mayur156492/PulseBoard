@@ -756,11 +756,12 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               onOpenIncidentsClick={() => setActiveView('incidents')}
             />
             {invalidServiceLinkId !== null && (
-              <div className="root-cause-banner" role="alert" data-testid="invalid-link-banner">
-                <span>
-                  Service <code className="mono-id">{invalidServiceLinkId}</code> was not found. The
-                  link may be outdated or invalid.
-                </span>
+              <div className="invalid-link-banner" role="alert" data-testid="invalid-link-banner">
+                <p className="invalid-link-message">
+                  <strong className="invalid-link-label">Service not found:</strong>{' '}
+                  <code className="mono-id">{invalidServiceLinkId}</code> does not match an active
+                  service. The link may be outdated or invalid.
+                </p>
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"

@@ -2192,6 +2192,37 @@ input[aria-invalid="true"] {
   vertical-align: top;
 }
 
+.invalid-link-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  border-left: 3px solid var(--status-danger);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+.invalid-link-message {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+  flex: 1 1 16rem;
+}
+
+.invalid-link-label {
+  color: var(--status-danger);
+  font-weight: 650;
+}
+
+.inc-title-btn {
+  text-align: left;
+}
+
 /* Incident detail & recovery timeline (flattened Task B surface) */
 
 .incident-detail-card {
@@ -2544,6 +2575,140 @@ input[aria-invalid="true"] {
     max-width: 100%;
     min-width: 0;
     flex: 1 1 100%;
+  }
+
+  /* 390px stacked delivery history rows: failure reason readable without sideways scroll */
+  .notif-deliveries-table,
+  .notif-deliveries-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .notif-deliveries-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .notif-deliveries-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .notif-deliveries-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .notif-deliveries-table td {
+    display: inline-flex;
+    padding: 0;
+    border-bottom: 0;
+    font-size: 0.81rem;
+  }
+
+  .notif-deliveries-table td.notif-col-time {
+    color: var(--text-secondary);
+    font-size: 0.77rem;
+  }
+
+  .notif-deliveries-table td.notif-col-event {
+    font-weight: 550;
+    color: var(--text-primary);
+  }
+
+  .notif-deliveries-table td.notif-col-service {
+    color: var(--text-secondary);
+  }
+
+  .notif-deliveries-table td.notif-col-result {
+    display: block;
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.4rem 0.55rem;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    font-size: 0.79rem;
+    color: var(--text-primary);
+    line-height: 1.4;
+  }
+
+  /* 390px stacked incident rows: full-width scannable title + secondary status/time */
+  .incidents-table,
+  .incidents-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .incidents-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .incidents-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .incidents-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .incidents-table td {
+    display: inline-flex;
+    padding: 0;
+    border-bottom: 0;
+    font-size: 0.8rem;
+  }
+
+  .incidents-table td.inc-col-title {
+    order: 1;
+    flex: 1 1 100%;
+    width: 100%;
+    font-size: 0.88rem;
+  }
+
+  .incidents-table td.inc-col-status {
+    order: 2;
+  }
+
+  .incidents-table td.inc-col-opened {
+    order: 3;
+    color: var(--text-secondary);
+    font-size: 0.77rem;
+  }
+
+  .incidents-table td.inc-col-service {
+    display: none;
+  }
+
+  .incidents-table td.inc-col-resolved {
+    order: 4;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+  }
+
+  .incidents-table td.inc-col-id {
+    order: 5;
+    flex: 1 1 100%;
+    font-size: 0.74rem;
+    color: var(--text-muted);
   }
 }
 

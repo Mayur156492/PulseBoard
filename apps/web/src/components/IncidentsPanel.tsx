@@ -270,7 +270,7 @@ export function IncidentsPanel({
       {state.kind === 'ready' && visibleItems.length > 0 && (
         <>
           <div className="table-well">
-            <table className="data-table">
+            <table className="data-table incidents-table">
               <thead>
                 <tr>
                   <th scope="col">Status</th>
@@ -287,19 +287,19 @@ export function IncidentsPanel({
                   const isSelected = incident.id === selectedIncidentId;
                   return (
                     <tr key={incident.id} data-selected={isSelected ? 'true' : undefined}>
-                      <td>
+                      <td className="inc-col-status">
                         <StatusBadge status={incident.status} />
                       </td>
-                      <td>
+                      <td className="inc-col-title">
                         <button
                           type="button"
-                          className="link-button"
+                          className="link-button inc-title-btn"
                           onClick={() => setSelectedIncidentId(incident.id)}
                         >
                           {describeIncidentTitle(incident, svcName)}
                         </button>
                       </td>
-                      <td>
+                      <td className="inc-col-service">
                         <button
                           type="button"
                           className="link-button"
@@ -308,11 +308,14 @@ export function IncidentsPanel({
                           {svcName}
                         </button>
                       </td>
-                      <td className="tabular" title={formatExactUtc(incident.openedAt)}>
+                      <td
+                        className="tabular inc-col-opened"
+                        title={formatExactUtc(incident.openedAt)}
+                      >
                         {formatLocalDateTime(incident.openedAt)}
                       </td>
                       <td
-                        className="tabular"
+                        className="tabular inc-col-resolved"
                         title={
                           incident.resolvedAt !== null
                             ? formatExactUtc(incident.resolvedAt)
@@ -323,7 +326,7 @@ export function IncidentsPanel({
                           ? formatLocalDateTime(incident.resolvedAt)
                           : '—'}
                       </td>
-                      <td className="mono-id">
+                      <td className="mono-id inc-col-id">
                         <button
                           type="button"
                           className="link-button mono-id"
