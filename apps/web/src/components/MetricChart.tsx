@@ -28,11 +28,11 @@ export interface MetricChartProps {
 }
 
 const CHART_WIDTH = 640;
-const CHART_HEIGHT = 212;
-const PAD_LEFT = 58;
-const PAD_RIGHT = 20;
-const PAD_TOP = 20;
-const PAD_BOTTOM = 32;
+const CHART_HEIGHT = 172;
+const PAD_LEFT = 52;
+const PAD_RIGHT = 18;
+const PAD_TOP = 16;
+const PAD_BOTTOM = 26;
 
 const OPERATOR_SYMBOLS: Readonly<Record<MetricRuleOperator, string>> = {
   gt: '>',
@@ -285,6 +285,15 @@ export function MetricChart({
         <div className="metric-chart-meta">
           <span className="metric-chip mono-cell">{activeMetric}</span>
           {unit !== null && <span className="metric-unit-badge">{unit}</span>}
+          <span className="metric-chart-reading tabular" data-testid="chart-current-reading">
+            <span className="metric-chart-reading-label">
+              {focusedPoint !== null ? 'Selected' : 'Current'}
+            </span>
+            <strong className="metric-chart-reading-value">
+              {formatAxisNumber(readoutSample.value)}
+              {unitSuffix}
+            </strong>
+          </span>
           {chartRuleState !== null && (
             <span
               className="status-pill"
@@ -305,20 +314,14 @@ export function MetricChart({
             </span>
           )}
           <span className="metric-chart-stat tabular">
-            {focusedPoint !== null ? 'Selected' : 'Current'}:{' '}
-            <strong>
-              {formatAxisNumber(readoutSample.value)}
-              {unitSuffix}
-            </strong>
             <span
               className="metric-chart-time"
               title={formatServerTimestamp(readoutSample.eventTimestamp)}
             >
-              {' '}
-              at {formatLocalTime(readoutSample.eventTimestamp)} (
+              {formatLocalTime(readoutSample.eventTimestamp)} (
               {formatUtcShort(readoutSample.eventTimestamp)})
             </span>
-            <span className="metric-chart-count"> ({series.length} pts)</span>
+            <span className="metric-chart-count"> · {series.length} pts</span>
           </span>
         </div>
 

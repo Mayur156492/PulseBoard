@@ -217,7 +217,7 @@ export function ServiceDetailPanel({
   };
   const [missingMetricNotice, setMissingMetricNotice] = useState<string | null>(null);
   const detailPanelRef = useRef<HTMLElement | null>(null);
-  const heartbeatSectionRef = useRef<HTMLDListElement | null>(null);
+  const heartbeatSectionRef = useRef<HTMLDivElement | null>(null);
   const metricsSectionRef = useRef<HTMLDivElement | null>(null);
   const handledEvidenceNonceRef = useRef<number | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
@@ -727,7 +727,7 @@ export function ServiceDetailPanel({
       const el = detailReadyForService ? heartbeatSectionRef.current : detailPanelRef.current;
       if (el !== null) {
         if (typeof el.scrollIntoView === 'function') {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
         }
         el.focus();
       }
@@ -757,7 +757,7 @@ export function ServiceDetailPanel({
     const el = metricsSectionRef.current;
     if (el !== null) {
       if (typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
       el.focus();
     }
@@ -939,61 +939,172 @@ export function ServiceDetailPanel({
         </>
       )}
 
-      {detailState.kind === 'ready' && (
-        <>
-          <div className="panel-header">
-            <div>
-              <div className="detail-title-row">
-                <h2 id="detail-heading">{detailState.detail.service.name}</h2>
-                <StatusBadge status={detailState.detail.status} />
-              </div>
-              {detailState.detail.service.description !== undefined &&
-                detailState.detail.service.description.length > 0 && (
-                  <p className="panel-subtitle">{detailState.detail.service.description}</p>
+      {detailState.kind === 'ready' && (() => {
+        const openIncidentCount =
+          incidentsState.kind === 'ready'
+            ? incidentsState.items.filter((i) => i.status === 'open').length
+            : 0;
+        const isMuted = activeMute !== null && activeMute.mutedUntil > nowMs;
+        return (
+          <div className="service-detail-header">
+            <div className="service-header-top">
+              <h2 id="detail-heading">{detailState.detail.service.name}</h2>
+              <div className="service-header-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  disabled={sendingHeartbeat}
+                  onClick={() => void handleSendHeartbeat()}
+                >
+                  {sendingHeartbeat ? 'Sending…' : 'Send heartbeat'}
+                </button>
+                {!isMuted && !muteFormOpen && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => {
+                      setMuteFormOpen(true);
+                      setMuteError(null);
+                    }}
+                  >
+                    Mute notifications
+                  </button>
                 )}
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={sendingHeartbeat}
-              onClick={() => void handleSendHeartbeat()}
+
+            <div
+              ref={heartbeatSectionRef}
+              tabIndex={-1}
+              aria-label="Service heartbeat status"
+              className="service-status-strip focus-target"
             >
-              {sendingHeartbeat ? 'Sending…' : 'Send heartbeat'}
-            </button>
-          </div>
+              <span className="status-strip-group">
+                <span className="status-strip-label">Heartbeat</span>
+                <StatusBadge status={detailState.detail.status} />
+                {detailState.detail.latestHeartbeat !== undefined && (
+                  <span
+                    className="service-hb-age tabular"
+                    data-testid="service-heartbeat-age"
+                    title={formatServerTimestamp(detailState.detail.latestHeartbeat.receivedAt)}
+                  >
+                    {detailState.detail.status === 'stale' ? 'last ' : ''}
+                    {formatSampleAge(detailState.detail.latestHeartbeat.receivedAt, nowMs)}
+                  </span>
+                )}
+              </span>
 
-          {heartbeatFeedback !== null && (
-            <p className="feedback-note" role="status">
-              {heartbeatFeedback}
-            </p>
-          )}
+              {incidentsState.kind === 'ready' && (
+                <>
+                  <span className="status-strip-sep" aria-hidden="true">·</span>
+                  <span
+                    className="service-incident-state"
+                    data-testid="service-incident-state"
+                    data-open={openIncidentCount > 0 ? 'true' : 'false'}
+                  >
+                    {openIncidentCount > 0
+                      ? `${String(openIncidentCount)} open ${openIncidentCount === 1 ? 'incident' : 'incidents'}`
+                      : 'No open incidents'}
+                  </span>
+                </>
+              )}
 
-          <dl
-            ref={heartbeatSectionRef}
-            tabIndex={-1}
-            aria-label="Service heartbeat status"
-            className="meta-grid focus-target"
-          >
-            <div>
-              <dt>Service ID</dt>
-              <dd className="mono-id">{detailState.detail.service.id}</dd>
+              {detailState.detail.status !== 'unknown' &&
+                serviceLatestSampleTs !== null && (() => {
+                  const isFresh = nowMs - serviceLatestSampleTs <= LIVE_TELEMETRY_FRESHNESS_MS;
+                  const ageLabel = formatSampleAge(serviceLatestSampleTs, nowMs);
+                  return (
+                    <>
+                      <span className="status-strip-sep" aria-hidden="true">·</span>
+                      <span
+                        className={isFresh ? 'telemetry-confirmed-inline' : 'telemetry-stored-inline'}
+                        data-telemetry-freshness={isFresh ? 'live' : 'stored'}
+                      >
+                        {isFresh
+                          ? `Receiving live measurements — latest service sample ${ageLabel}.`
+                          : `Telemetry received — latest service sample ${ageLabel} (historical).`}
+                      </span>
+                    </>
+                  );
+                })()}
             </div>
-            <div>
-              <dt>Registered</dt>
-              <dd className="tabular">{formatServerTimestamp(detailState.detail.service.createdAt)}</dd>
-            </div>
-            <div>
-              <dt>Latest heartbeat</dt>
-              <dd className="tabular">
-                {detailState.detail.latestHeartbeat !== undefined
-                  ? formatServerTimestamp(detailState.detail.latestHeartbeat.receivedAt)
-                  : 'No heartbeat recorded'}
-              </dd>
-            </div>
-          </dl>
 
-          <div className="maintenance-section" aria-label="Maintenance and alert muting">
-            {activeMute !== null && activeMute.mutedUntil > nowMs ? (
+            <details className="service-details-disclosure" data-testid="service-details-disclosure">
+              <summary className="service-details-summary">Details</summary>
+              <dl className="meta-grid service-details-grid">
+                <div>
+                  <dt>Service ID</dt>
+                  <dd className="mono-id">{detailState.detail.service.id}</dd>
+                </div>
+                <div>
+                  <dt>Registered</dt>
+                  <dd className="tabular">
+                    {formatServerTimestamp(detailState.detail.service.createdAt)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Latest heartbeat</dt>
+                  <dd className="tabular">
+                    {detailState.detail.latestHeartbeat !== undefined
+                      ? formatServerTimestamp(detailState.detail.latestHeartbeat.receivedAt)
+                      : 'No heartbeat recorded'}
+                  </dd>
+                </div>
+                {detailState.detail.service.description !== undefined &&
+                  detailState.detail.service.description.length > 0 && (
+                    <div>
+                      <dt>Description</dt>
+                      <dd>{detailState.detail.service.description}</dd>
+                    </div>
+                  )}
+                {impactState.kind === 'ready' && impactState.impact.upstream.length > 0 && (
+                  <div>
+                    <dt>Depends on</dt>
+                    <dd>
+                      {impactState.impact.upstream.map((node, i) => (
+                        <span key={node.id}>
+                          {i > 0 ? ', ' : ''}
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => onSelectService?.(node.id)}
+                          >
+                            {node.name}
+                          </button>
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+                {impactState.kind === 'ready' && impactState.impact.downstream.length > 0 && (
+                  <div>
+                    <dt>Downstream impact</dt>
+                    <dd>
+                      {impactState.impact.downstream.map((node, i) => (
+                        <span key={node.id}>
+                          {i > 0 ? ', ' : ''}
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => onSelectService?.(node.id)}
+                          >
+                            {node.name}
+                          </button>
+                        </span>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </details>
+
+            {heartbeatFeedback !== null && (
+              <p className="feedback-note" role="status">
+                {heartbeatFeedback}
+              </p>
+            )}
+
+            {isMuted && activeMute !== null && (
               <div className="root-cause-banner" data-testid="active-mute-banner" role="status">
                 <div>
                   <strong>Notifications muted</strong> until{' '}
@@ -1012,297 +1123,465 @@ export function ServiceDetailPanel({
                   {muteSubmitting ? 'Ending…' : 'End mute early'}
                 </button>
               </div>
-            ) : (
-              <div>
-                {!muteFormOpen ? (
+            )}
+
+            {!isMuted && muteFormOpen && (
+              <form
+                className="register-form"
+                aria-label="Maintenance and alert muting"
+                onSubmit={(e) => void handleStartMute(e)}
+                noValidate
+              >
+                <div className="form-field">
+                  <label htmlFor="mute-duration-select">Mute duration</label>
+                  <select
+                    id="mute-duration-select"
+                    value={muteDurationMinutes}
+                    onChange={(e) => setMuteDurationMinutes(e.target.value)}
+                  >
+                    <option value="15">15 minutes</option>
+                    <option value="60">1 hour</option>
+                    <option value="240">4 hours</option>
+                    <option value="1440">24 hours</option>
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="mute-reason-input">Maintenance reason (optional)</label>
+                  <input
+                    id="mute-reason-input"
+                    type="text"
+                    value={muteReason}
+                    onChange={(e) => setMuteReason(e.target.value)}
+                    placeholder="e.g. Planned schema migration"
+                  />
+                </div>
+                {muteError !== null && (
+                  <p role="alert" className="form-error">
+                    {muteError}
+                  </p>
+                )}
+                <div className="form-actions" style={{ gap: '0.5rem' }}>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => {
-                      setMuteFormOpen(true);
-                      setMuteError(null);
-                    }}
+                    className="btn btn-ghost btn-compact"
+                    onClick={() => setMuteFormOpen(false)}
                   >
-                    Mute notifications
+                    Cancel
                   </button>
-                ) : (
-                  <form
-                    className="register-form"
-                    onSubmit={(e) => void handleStartMute(e)}
-                    noValidate
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-compact"
+                    disabled={muteSubmitting}
                   >
-                    <div className="form-field">
-                      <label htmlFor="mute-duration-select">Mute duration</label>
-                      <select
-                        id="mute-duration-select"
-                        value={muteDurationMinutes}
-                        onChange={(e) => setMuteDurationMinutes(e.target.value)}
-                      >
-                        <option value="15">15 minutes</option>
-                        <option value="60">1 hour</option>
-                        <option value="240">4 hours</option>
-                        <option value="1440">24 hours</option>
-                      </select>
-                    </div>
-                    <div className="form-field">
-                      <label htmlFor="mute-reason-input">Maintenance reason (optional)</label>
-                      <input
-                        id="mute-reason-input"
-                        type="text"
-                        value={muteReason}
-                        onChange={(e) => setMuteReason(e.target.value)}
-                        placeholder="e.g. Planned schema migration"
-                      />
-                    </div>
-                    {muteError !== null && (
-                      <p role="alert" className="form-error">
-                        {muteError}
-                      </p>
-                    )}
-                    <div className="form-actions" style={{ gap: '0.5rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-compact"
-                        onClick={() => setMuteFormOpen(false)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        className="btn btn-primary btn-compact"
-                        disabled={muteSubmitting}
-                      >
-                        {muteSubmitting ? 'Muting…' : 'Start mute'}
-                      </button>
-                    </div>
-                  </form>
-                )}
+                    {muteSubmitting ? 'Muting…' : 'Start mute'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {impactState.kind === 'ready' && impactState.impact.affectedUpstream.length > 0 && (
+              <div className="root-cause-banner" role="status">
+                <strong>Potential upstream cause:</strong>{' '}
+                {impactState.impact.affectedUpstream.map((node, index) => (
+                  <span key={node.id}>
+                    {index > 0 ? ', ' : ''}
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => onSelectService?.(node.id)}
+                    >
+                      {node.name}
+                    </button>{' '}
+                    ({node.status}
+                    {node.openIncidentCount > 0
+                      ? `, ${String(node.openIncidentCount)} open incident${node.openIncidentCount === 1 ? '' : 's'}`
+                      : ''}
+                    )
+                  </span>
+                ))}
               </div>
             )}
-          </div>
 
-          {(detailState.detail.status === 'unknown' ||
-            (measurementsState.kind === 'ready' && serviceLatestSampleTs === null)) && (() => {
-            const hasHeartbeat = detailState.detail.status !== 'unknown';
-            const setupCommand = buildHeartbeatSetupCommand(
-              apiBaseUrl,
-              detailState.detail.service.id,
-              authEnabled,
-            );
-            const measurementCommand = buildMeasurementSetupCommand(
-              apiBaseUrl,
-              detailState.detail.service.id,
-              authEnabled,
-            );
-            const powerShellMeasurementCommand = buildPowerShellMeasurementSetupCommand(
-              apiBaseUrl,
-              detailState.detail.service.id,
-              authEnabled,
-            );
-            return (
-              <div className="setup-card" role="region" aria-label="Service setup">
-                <ol className="setup-steps" data-testid="setup-progress" aria-label="Setup checklist">
-                  <li className="setup-step" data-done="true">
-                    ✓ Service registered
-                  </li>
-                  <li className="setup-step" data-done={hasHeartbeat ? 'true' : 'false'}>
-                    {hasHeartbeat ? '✓ First heartbeat received' : '2. Send first heartbeat'}
-                  </li>
-                  <li className="setup-step" data-done="false">
-                    3. Stream first measurement
-                  </li>
-                </ol>
-
-                {!hasHeartbeat ? (
-                  <>
-                    <div className="setup-card-header">
-                      <div>
-                        <strong>Waiting for first heartbeat</strong>
-                        <p className="panel-subtitle">
-                          Send a heartbeat from your service (or click Send heartbeat above) to
-                          activate staleness monitoring, then stream numeric measurements.
-                        </p>
-                        {authEnabled && (
-                          <p className="setup-auth-note">
-                            Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
-                            with a scoped token issued for this service.
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-compact"
-                        onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
-                      >
-                        {copiedCommand ? 'Copied' : 'Copy setup command'}
-                      </button>
-                    </div>
-                    <pre className="setup-code">
-                      <code>{setupCommand}</code>
-                    </pre>
-                  </>
-                ) : (
-                  <>
-                    <div className="setup-card-header">
-                      <div>
-                        <strong>Waiting for first measurement</strong>
-                        <p className="panel-subtitle">
-                          Heartbeats are active. Send a numeric measurement to populate charts and
-                          enable threshold rules.
-                        </p>
-                        {authEnabled && (
-                          <p className="setup-auth-note">
-                            Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
-                            with a scoped token issued for this service.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="setup-command-block">
-                      <div className="setup-command-bar">
-                        <span className="setup-command-label">Shell (bash / sh)</span>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-compact"
-                          onClick={() =>
-                            void handleCopyMeasurementCommand(detailState.detail.service.id)
-                          }
-                        >
-                          {copiedMeasurementCommand ? 'Copied' : 'Copy measurement command'}
-                        </button>
-                      </div>
-                      <pre className="setup-code" data-testid="measurement-cmd-shell">
-                        <code>{measurementCommand}</code>
-                      </pre>
-                    </div>
-
-                    <div className="setup-command-block">
-                      <div className="setup-command-bar">
-                        <span className="setup-command-label">PowerShell</span>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-compact"
-                          onClick={() =>
-                            void handleCopyPowerShellMeasurementCommand(
-                              detailState.detail.service.id,
-                            )
-                          }
-                        >
-                          {copiedPowerShellCommand ? 'Copied' : 'Copy PowerShell command'}
-                        </button>
-                      </div>
-                      <pre className="setup-code" data-testid="measurement-cmd-powershell">
-                        <code>{powerShellMeasurementCommand}</code>
-                      </pre>
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })()}
-
-          {detailState.detail.status !== 'unknown' &&
-            serviceLatestSampleTs !== null && (() => {
-              const isFresh = nowMs - serviceLatestSampleTs <= LIVE_TELEMETRY_FRESHNESS_MS;
-              const ageLabel = formatSampleAge(serviceLatestSampleTs, nowMs);
+            {(detailState.detail.status === 'unknown' ||
+              (measurementsState.kind === 'ready' && serviceLatestSampleTs === null)) && (() => {
+              const hasHeartbeat = detailState.detail.status !== 'unknown';
+              const setupCommand = buildHeartbeatSetupCommand(
+                apiBaseUrl,
+                detailState.detail.service.id,
+                authEnabled,
+              );
+              const measurementCommand = buildMeasurementSetupCommand(
+                apiBaseUrl,
+                detailState.detail.service.id,
+                authEnabled,
+              );
+              const powerShellMeasurementCommand = buildPowerShellMeasurementSetupCommand(
+                apiBaseUrl,
+                detailState.detail.service.id,
+                authEnabled,
+              );
               return (
-                <p
-                  className={isFresh ? 'telemetry-confirmed' : 'telemetry-stored'}
-                  data-telemetry-freshness={isFresh ? 'live' : 'stored'}
-                >
-                  {isFresh
-                    ? `Receiving live measurements — latest service sample ${ageLabel}.`
-                    : `Telemetry received — latest service sample ${ageLabel} (historical).`}
-                </p>
+                <div className="setup-card" role="region" aria-label="Service setup">
+                  <ol className="setup-steps" data-testid="setup-progress" aria-label="Setup checklist">
+                    <li className="setup-step" data-done="true">
+                      ✓ Service registered
+                    </li>
+                    <li className="setup-step" data-done={hasHeartbeat ? 'true' : 'false'}>
+                      {hasHeartbeat ? '✓ First heartbeat received' : '2. Send first heartbeat'}
+                    </li>
+                    <li className="setup-step" data-done="false">
+                      3. Stream first measurement
+                    </li>
+                  </ol>
+
+                  {!hasHeartbeat ? (
+                    <>
+                      <div className="setup-card-header">
+                        <div>
+                          <strong>Waiting for first heartbeat</strong>
+                          <p className="panel-subtitle">
+                            Send a heartbeat from your service (or click Send heartbeat above) to
+                            activate staleness monitoring, then stream numeric measurements.
+                          </p>
+                          {authEnabled && (
+                            <p className="setup-auth-note">
+                              Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
+                              with a scoped token issued for this service.
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
+                        >
+                          {copiedCommand ? 'Copied' : 'Copy setup command'}
+                        </button>
+                      </div>
+                      <pre className="setup-code">
+                        <code>{setupCommand}</code>
+                      </pre>
+                    </>
+                  ) : (
+                    <>
+                      <div className="setup-card-header">
+                        <div>
+                          <strong>Waiting for first measurement</strong>
+                          <p className="panel-subtitle">
+                            Heartbeats are active. Send a numeric measurement to populate charts and
+                            enable threshold rules.
+                          </p>
+                          {authEnabled && (
+                            <p className="setup-auth-note">
+                              Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
+                              with a scoped token issued for this service.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="setup-command-block">
+                        <div className="setup-command-bar">
+                          <span className="setup-command-label">Shell (bash / sh)</span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-compact"
+                            onClick={() =>
+                              void handleCopyMeasurementCommand(detailState.detail.service.id)
+                            }
+                          >
+                            {copiedMeasurementCommand ? 'Copied' : 'Copy measurement command'}
+                          </button>
+                        </div>
+                        <pre className="setup-code" data-testid="measurement-cmd-shell">
+                          <code>{measurementCommand}</code>
+                        </pre>
+                      </div>
+
+                      <div className="setup-command-block">
+                        <div className="setup-command-bar">
+                          <span className="setup-command-label">PowerShell</span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-compact"
+                            onClick={() =>
+                              void handleCopyPowerShellMeasurementCommand(
+                                detailState.detail.service.id,
+                              )
+                            }
+                          >
+                            {copiedPowerShellCommand ? 'Copied' : 'Copy PowerShell command'}
+                          </button>
+                        </div>
+                        <pre className="setup-code" data-testid="measurement-cmd-powershell">
+                          <code>{powerShellMeasurementCommand}</code>
+                        </pre>
+                      </div>
+                    </>
+                  )}
+                </div>
               );
             })()}
+          </div>
+        );
+      })()}
 
-          {impactState.kind === 'ready' && impactState.impact.affectedUpstream.length > 0 && (
-            <div className="root-cause-banner" role="status">
-              <strong>Potential upstream cause:</strong>{' '}
-              {impactState.impact.affectedUpstream.map((node, index) => (
-                <span key={node.id}>
-                  {index > 0 ? ', ' : ''}
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => onSelectService?.(node.id)}
-                  >
-                    {node.name}
-                  </button>{' '}
-                  ({node.status}
-                  {node.openIncidentCount > 0
-                    ? `, ${String(node.openIncidentCount)} open incident${node.openIncidentCount === 1 ? '' : 's'}`
-                    : ''}
-                  )
-                </span>
+      <div
+        ref={metricsSectionRef}
+        tabIndex={-1}
+        aria-label="Service telemetry and charts"
+        className="telemetry-primary-section focus-target"
+      >
+        <div className="telemetry-toolbar">
+          <div className="telemetry-toolbar-left">
+            <h3>Telemetry</h3>
+            <div className="filter-group" role="group" aria-label="Aggregation window">
+              {SUMMARY_WINDOWS.map((win) => (
+                <button
+                  key={win.ms}
+                  type="button"
+                  className="btn btn-filter"
+                  aria-pressed={summaryWindowMs === win.ms}
+                  onClick={() => setSummaryWindowMs(win.ms)}
+                >
+                  {win.label}
+                </button>
               ))}
             </div>
-          )}
+          </div>
 
-          {impactState.kind === 'ready' &&
-            (impactState.impact.upstream.length > 0 || impactState.impact.downstream.length > 0) && (
-              <div className="impact-strip">
-                <div>
-                  <span className="impact-label">Depends on:</span>{' '}
-                  {impactState.impact.upstream.length === 0 ? (
-                    <span className="impact-empty">None</span>
-                  ) : (
-                    impactState.impact.upstream.map((node, i) => (
-                      <span key={node.id}>
-                        {i > 0 ? ', ' : ''}
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() => onSelectService?.(node.id)}
-                        >
-                          {node.name}
-                        </button>
-                      </span>
-                    ))
-                  )}
-                </div>
-                <div>
-                  <span className="impact-label">Downstream impact:</span>{' '}
-                  {impactState.impact.downstream.length === 0 ? (
-                    <span className="impact-empty">None</span>
-                  ) : (
-                    impactState.impact.downstream.map((node, i) => (
-                      <span key={node.id}>
-                        {i > 0 ? ', ' : ''}
-                        <button
-                          type="button"
-                          className="link-button"
-                          onClick={() => onSelectService?.(node.id)}
-                        >
-                          {node.name}
-                        </button>
-                      </span>
-                    ))
-                  )}
-                </div>
+          <div className="telemetry-toolbar-right">
+            <form className="inline-filter-form" onSubmit={handleApplyMetricFilter}>
+              <label htmlFor="metric-filter-input" className="sr-only">
+                Filter by metric name
+              </label>
+              <input
+                id="metric-filter-input"
+                type="text"
+                value={metricInput}
+                onChange={(e) => setMetricInput(e.target.value)}
+                placeholder="Filter metric (e.g. latency_ms)"
+              />
+              <button type="submit" className="btn btn-secondary btn-compact">
+                Apply
+              </button>
+              {appliedMetric !== undefined && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={() => {
+                    setMetricInput('');
+                    setAppliedMetric(undefined);
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </form>
+            {!markerFormOpen && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  setMarkerFormOpen(true);
+                  setMarkerError(null);
+                }}
+              >
+                Record change marker
+              </button>
+            )}
+          </div>
+        </div>
+
+        {markerFormOpen && (
+          <form
+            className="register-form"
+            aria-label="Change markers"
+            onSubmit={(e) => void handleRecordMarker(e)}
+            noValidate
+          >
+            <div className="form-field">
+              <label htmlFor="marker-kind-select">Change type</label>
+              <select
+                id="marker-kind-select"
+                value={markerKind}
+                onChange={(e) => setMarkerKind(e.target.value as ChangeMarkerKind)}
+              >
+                <option value="deployment">Deployment / release</option>
+                <option value="config">Configuration change</option>
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="marker-title-input">Change title</label>
+              <input
+                id="marker-title-input"
+                type="text"
+                value={markerTitle}
+                onChange={(e) => setMarkerTitle(e.target.value)}
+                placeholder="e.g. Deploy checkout v2.4.0"
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="marker-version-input">Version or SHA (optional)</label>
+              <input
+                id="marker-version-input"
+                type="text"
+                value={markerVersion}
+                onChange={(e) => setMarkerVersion(e.target.value)}
+                placeholder="e.g. v2.4.0"
+              />
+            </div>
+            {markerError !== null && (
+              <p role="alert" className="form-error">
+                {markerError}
+              </p>
+            )}
+            <div className="form-actions" style={{ gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-compact"
+                onClick={() => setMarkerFormOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary btn-compact"
+                disabled={markerSubmitting}
+              >
+                {markerSubmitting ? 'Recording…' : 'Save marker'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {missingMetricNotice !== null && (
+          <p className="rule-warning" role="status">
+            {missingMetricNotice}
+          </p>
+        )}
+
+        {measurementsState.kind === 'loading' && (
+          <p className="state-message">Loading measurements…</p>
+        )}
+
+        {measurementsState.kind === 'error' && (
+          <div role="alert" className="error-recovery-box">
+            <p className="state-message">{measurementsState.message}</p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setRetryNonce((n) => n + 1)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {measurementsState.kind === 'ready' && measurementsState.items.length === 0 && (
+          appliedMetric !== undefined ? (
+            <div className="empty-inline-box" data-testid="filtered-empty-measurements">
+              <p className="empty-inline">
+                No measurements match metric filter &ldquo;{appliedMetric}&rdquo;.
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  setMetricInput('');
+                  setAppliedMetric(undefined);
+                }}
+              >
+                Clear metric filter
+              </button>
+            </div>
+          ) : (
+            <p className="empty-inline" data-testid="waiting-for-telemetry">
+              Waiting for telemetry — no measurements recorded for this service yet.
+            </p>
+          )
+        )}
+
+        {measurementsState.kind === 'ready' && measurementsState.items.length > 0 && (
+          <>
+            <MetricChart
+              measurements={measurementsState.items}
+              markers={markers}
+              rules={rulesState.kind === 'ready' ? rulesState.rules : []}
+              incidents={incidentsState.kind === 'ready' ? incidentsState.items : []}
+              rollupWindowMs={summaryWindowMs}
+              nowMs={nowMs}
+              selectedMetric={selectedChartMetric}
+              onSelectMetric={setSelectedChartMetric}
+              onCreateRuleForMetric={handleOpenRuleFromChart}
+            />
+            <div className="raw-samples-disclosure">
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                aria-expanded={rawSamplesOpen}
+                aria-controls="raw-samples-table"
+                onClick={() => setRawSamplesOpen((open) => !open)}
+              >
+                {rawSamplesOpen
+                  ? `Hide raw samples (${String(measurementsState.items.length)})`
+                  : `Show raw samples (${String(measurementsState.items.length)})`}
+              </button>
+              {measurementsState.nextCursor !== undefined && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  disabled={loadingMore}
+                  onClick={() => void handleLoadMoreMeasurements()}
+                >
+                  {loadingMore ? 'Loading more…' : 'Load more measurements'}
+                </button>
+              )}
+            </div>
+            {rawSamplesOpen && (
+              <div id="raw-samples-table" className="table-well">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Metric</th>
+                      <th scope="col" className="num-col">
+                        Value
+                      </th>
+                      <th scope="col">Event time (local / UTC)</th>
+                      <th scope="col">Received (UTC)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {measurementsState.items.map((item) => (
+                      <tr key={item.id}>
+                        <td className="mono-cell">{item.metric}</td>
+                        <td className="num-col tabular">{item.value}</td>
+                        <td className="tabular" title={formatServerTimestamp(item.eventTimestamp)}>
+                          {new Date(item.eventTimestamp).toLocaleTimeString()} (
+                          {formatServerTimestamp(item.eventTimestamp)})
+                        </td>
+                        <td className="tabular">{formatServerTimestamp(item.receivedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
-        </>
-      )}
+
+            {loadMoreError !== null && (
+              <p role="alert" className="state-message">
+                {loadMoreError}
+              </p>
+            )}
+          </>
+        )}
+      </div>
 
       <div className="sub-section">
         <div className="sub-section-header">
-          <h3>Metric rollups</h3>
-          <div className="filter-group" role="group" aria-label="Aggregation window">
-            {SUMMARY_WINDOWS.map((win) => (
-              <button
-                key={win.ms}
-                type="button"
-                className="btn btn-filter"
-                aria-pressed={summaryWindowMs === win.ms}
-                onClick={() => setSummaryWindowMs(win.ms)}
-              >
-                {win.label}
-              </button>
-            ))}
-          </div>
+          <h3>
+            Metric rollups ({SUMMARY_WINDOWS.find((w) => w.ms === summaryWindowMs)?.label ?? '5m'})
+          </h3>
         </div>
 
         {summaryState.kind === 'loading' && <p className="state-message">Loading rollups…</p>}
@@ -1363,7 +1642,7 @@ export function ServiceDetailPanel({
           <h3>Threshold rules</h3>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-compact"
             aria-expanded={ruleFormOpen}
             onClick={() => {
               setRuleFormOpen((open) => !open);
@@ -1542,242 +1821,6 @@ export function ServiceDetailPanel({
               </tbody>
             </table>
           </div>
-        )}
-      </div>
-
-      <div
-        ref={metricsSectionRef}
-        tabIndex={-1}
-        aria-label="Service telemetry and charts"
-        className="sub-section focus-target"
-      >
-        <div className="sub-section-header">
-          <h3>Recent telemetry</h3>
-          <form className="inline-filter-form" onSubmit={handleApplyMetricFilter}>
-            <label htmlFor="metric-filter-input" className="sr-only">
-              Filter by metric name
-            </label>
-            <input
-              id="metric-filter-input"
-              type="text"
-              value={metricInput}
-              onChange={(e) => setMetricInput(e.target.value)}
-              placeholder="Filter metric (e.g. latency_ms)"
-            />
-            <button type="submit" className="btn btn-secondary">
-              Apply
-            </button>
-            {appliedMetric !== undefined && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  setMetricInput('');
-                  setAppliedMetric(undefined);
-                }}
-              >
-                Clear
-              </button>
-            )}
-          </form>
-        </div>
-
-        {missingMetricNotice !== null && (
-          <p className="rule-warning" role="status">
-            {missingMetricNotice}
-          </p>
-        )}
-
-        {measurementsState.kind === 'loading' && (
-          <p className="state-message">Loading measurements…</p>
-        )}
-
-        {measurementsState.kind === 'error' && (
-          <div role="alert" className="error-recovery-box">
-            <p className="state-message">{measurementsState.message}</p>
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact"
-              onClick={() => setRetryNonce((n) => n + 1)}
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {measurementsState.kind === 'ready' && measurementsState.items.length === 0 && (
-          appliedMetric !== undefined ? (
-            <div className="empty-inline-box" data-testid="filtered-empty-measurements">
-              <p className="empty-inline">
-                No measurements match metric filter &ldquo;{appliedMetric}&rdquo;.
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={() => {
-                  setMetricInput('');
-                  setAppliedMetric(undefined);
-                }}
-              >
-                Clear metric filter
-              </button>
-            </div>
-          ) : (
-            <p className="empty-inline" data-testid="waiting-for-telemetry">
-              Waiting for telemetry — no measurements recorded for this service yet.
-            </p>
-          )
-        )}
-
-        <div className="maintenance-section" aria-label="Change markers" style={{ marginTop: '0.5rem' }}>
-          {!markerFormOpen ? (
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact"
-              onClick={() => {
-                setMarkerFormOpen(true);
-                setMarkerError(null);
-              }}
-            >
-              Record change marker
-            </button>
-          ) : (
-            <form
-              className="register-form"
-              onSubmit={(e) => void handleRecordMarker(e)}
-              noValidate
-            >
-              <div className="form-field">
-                <label htmlFor="marker-kind-select">Change type</label>
-                <select
-                  id="marker-kind-select"
-                  value={markerKind}
-                  onChange={(e) => setMarkerKind(e.target.value as ChangeMarkerKind)}
-                >
-                  <option value="deployment">Deployment / release</option>
-                  <option value="config">Configuration change</option>
-                </select>
-              </div>
-              <div className="form-field">
-                <label htmlFor="marker-title-input">Change title</label>
-                <input
-                  id="marker-title-input"
-                  type="text"
-                  value={markerTitle}
-                  onChange={(e) => setMarkerTitle(e.target.value)}
-                  placeholder="e.g. Deploy checkout v2.4.0"
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="marker-version-input">Version or SHA (optional)</label>
-                <input
-                  id="marker-version-input"
-                  type="text"
-                  value={markerVersion}
-                  onChange={(e) => setMarkerVersion(e.target.value)}
-                  placeholder="e.g. v2.4.0"
-                />
-              </div>
-              {markerError !== null && (
-                <p role="alert" className="form-error">
-                  {markerError}
-                </p>
-              )}
-              <div className="form-actions" style={{ gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-compact"
-                  onClick={() => setMarkerFormOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-compact"
-                  disabled={markerSubmitting}
-                >
-                  {markerSubmitting ? 'Recording…' : 'Save marker'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-
-        {measurementsState.kind === 'ready' && measurementsState.items.length > 0 && (
-          <>
-            <MetricChart
-              measurements={measurementsState.items}
-              markers={markers}
-              rules={rulesState.kind === 'ready' ? rulesState.rules : []}
-              incidents={incidentsState.kind === 'ready' ? incidentsState.items : []}
-              rollupWindowMs={summaryWindowMs}
-              nowMs={nowMs}
-              selectedMetric={selectedChartMetric}
-              onSelectMetric={setSelectedChartMetric}
-              onCreateRuleForMetric={handleOpenRuleFromChart}
-            />
-            <div className="raw-samples-disclosure">
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                aria-expanded={rawSamplesOpen}
-                aria-controls="raw-samples-table"
-                onClick={() => setRawSamplesOpen((open) => !open)}
-              >
-                {rawSamplesOpen
-                  ? `Hide raw samples (${String(measurementsState.items.length)})`
-                  : `Show raw samples (${String(measurementsState.items.length)})`}
-              </button>
-            </div>
-            {rawSamplesOpen && (
-              <div id="raw-samples-table" className="table-well">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Metric</th>
-                      <th scope="col" className="num-col">
-                        Value
-                      </th>
-                      <th scope="col">Event time (local / UTC)</th>
-                      <th scope="col">Received (UTC)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {measurementsState.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="mono-cell">{item.metric}</td>
-                        <td className="num-col tabular">{item.value}</td>
-                        <td className="tabular" title={formatServerTimestamp(item.eventTimestamp)}>
-                          {new Date(item.eventTimestamp).toLocaleTimeString()} (
-                          {formatServerTimestamp(item.eventTimestamp)})
-                        </td>
-                        <td className="tabular">{formatServerTimestamp(item.receivedAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {loadMoreError !== null && (
-              <p role="alert" className="state-message">
-                {loadMoreError}
-              </p>
-            )}
-
-            {measurementsState.nextCursor !== undefined && (
-              <div className="pagination-row">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={loadingMore}
-                  onClick={() => void handleLoadMoreMeasurements()}
-                >
-                  {loadingMore ? 'Loading more…' : 'Load more measurements'}
-                </button>
-              </div>
-            )}
-          </>
         )}
       </div>
 

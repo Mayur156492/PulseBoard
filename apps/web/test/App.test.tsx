@@ -2225,4 +2225,115 @@ describe('App', () => {
     expect(reconnecting.textContent).toContain('Live stream reconnecting');
     expect(screen.getByRole('button', { name: 'Refresh now' })).toBeDefined();
   });
+
+  it('shows separate heartbeat age and incident state, collapses metadata in Details, and renders a flat incident detail with one copyable ID', async () => {
+    const now = Date.now();
+    const staleHbTs = toServerTimestamp(now - 180_000);
+    const incId = 'inc_flat_detail_check';
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const openIncident = {
+      id: incId,
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD' as const,
+      status: 'open' as const,
+      openedAt: now - 60_000,
+      resolvedAt: null,
+      evidence: {
+        initiatingRuleId: 'rule_1',
+        initiatingMetric: 'latency_ms',
+        breachedRules: [
+          {
+            ruleId: 'rule_1',
+            metric: 'latency_ms',
+            operator: 'gt' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 2,
+            observedAvg: 260,
+            sampleCount: 3,
+          },
+        ],
+      },
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => ({
+        service: SERVICE_A,
+        latestHeartbeat: { receivedAt: staleHbTs },
+        status: 'stale' as const,
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [openIncident] })),
+      getIncident: vi.fn(async () => openIncident),
+      listMetricRules: vi.fn(async () => ({
+        rules: [
+          {
+            id: 'rule_1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'gt' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 2,
+            createdAt: toServerTimestamp(now - 300_000),
+          },
+        ],
+      })),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 350,
+            eventTimestamp: toServerTimestamp(now - 30_000),
+            receivedAt: toServerTimestamp(now - 30_000),
+          },
+          {
+            id: 'm2',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 140,
+            eventTimestamp: toServerTimestamp(now - 5_000),
+            receivedAt: toServerTimestamp(now - 5_000),
+          },
+        ],
+      })),
+    });
+
+    render(<App client={client} />);
+
+    // 1. Service detail separates heartbeat health (with last age) from incident state
+    expect(await screen.findByTestId('service-heartbeat-age')).toBeDefined();
+    expect(screen.getByTestId('service-heartbeat-age').textContent).toContain('last 3m ago');
+    expect(screen.getByTestId('service-incident-state').textContent).toBe('1 open incident');
+
+    // 2. Service ID and exact timestamps live inside one collapsed Details disclosure
+    const details = screen.getByTestId('service-details-disclosure') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain(SERVICE_A.id);
+
+    // 3. Chart renders with normal latest sample (140 ms) while open incident stays clearly open
+    expect(screen.getByTestId('chart-current-reading').textContent).toContain('140 ms');
+    expect(screen.getByTestId('chart-rule-status').textContent).toBe('Threshold incident open');
+
+    // 4. Open incident from Overview -> flat incident detail has one copyable incident ID
+    fireEvent.click(screen.getByRole('button', { name: 'Investigate' }));
+    const idCode = await screen.findByTestId('incident-id-value');
+    expect(idCode.textContent).toBe(incId);
+    const detailCard = idCode.closest('.incident-detail-card')!;
+    // Incident ID appears exactly once in the detail card (no duplicate metadata grid)
+    expect(detailCard.textContent?.split(incId).length).toBe(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy ID' }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(incId);
+      expect(screen.getByRole('button', { name: 'Copied ID' })).toBeDefined();
+    });
+  });
 });
