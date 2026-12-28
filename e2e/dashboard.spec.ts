@@ -92,12 +92,19 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByText('1 open incident', { exact: true })).toBeVisible();
   await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
 
-  // Verify active issues stay visible above the fold on narrow viewport too
+  // Verify active issues and focused narrow-screen list/detail navigation with focus restoration
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId('active-issues-panel')).toBeVisible();
   await expect(
     page.getByTestId('active-issues-panel').getByRole('button', { name: 'Open incident' }),
   ).toBeVisible();
+  const backBtn = page.getByRole('button', { name: '← Back to services' });
+  if (await backBtn.isVisible()) {
+    await backBtn.click();
+    await expect(page.getByRole('button', { name: /payment-api/ }).last()).toBeFocused();
+    await page.getByRole('button', { name: /payment-api/ }).last().click();
+    await expect(page.getByRole('button', { name: '← Back to services' })).toBeVisible();
+  }
   await page.setViewportSize({ width: 1280, height: 720 });
 
   // Reload to confirm the change marker survives reload and renders on the chart,

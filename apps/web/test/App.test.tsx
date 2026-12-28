@@ -892,7 +892,8 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'orders-api' })).toBeDefined();
     expect(screen.getByText('1 registered service')).toBeDefined();
-    expect(screen.getAllByText(created.id)).toHaveLength(2); // 1 in service list + 1 in detail card
+    expect(document.querySelectorAll('.service-list-item')).toHaveLength(1);
+    expect(screen.getAllByText(created.id)).toHaveLength(1); // shown in detail card only
   });
 
   it('shows auth-aware heartbeat setup command and only marks Copied after clipboard write succeeds', async () => {
@@ -1657,5 +1658,66 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open incident' }));
     expect(await screen.findByRole('heading', { name: 'Incident detail' })).toBeDefined();
+  });
+
+  it('leads service rows with name, health, heartbeat age, and open incidents, and restores focus on narrow back navigation', async () => {
+    const origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('max-width: 960px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    try {
+      const now = Date.now();
+      const client = fakeClient({
+        listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+        getDependencyGraph: vi.fn(async () => ({
+          nodes: [
+            {
+              id: SERVICE_A.id,
+              name: SERVICE_A.name,
+              status: 'healthy' as const,
+              openIncidentCount: 1,
+              lastHeartbeatAt: toServerTimestamp(now - 10_000),
+            },
+            {
+              id: SERVICE_B.id,
+              name: SERVICE_B.name,
+              status: 'unknown' as const,
+              openIncidentCount: 0,
+              lastHeartbeatAt: null,
+            },
+          ],
+          edges: [],
+        })),
+        getServiceDetail: vi.fn(async () => DETAIL_A),
+      });
+
+      render(<App client={client} />);
+
+      // On narrow screen without deep link, starts in list view; rows omit raw service IDs
+      const rowA = await screen.findByRole('button', { name: /payment-api/ });
+      expect(rowA.textContent).toContain('Heartbeat');
+      expect(rowA.textContent).toContain('1 open incident');
+      expect(rowA.textContent).not.toContain(SERVICE_A.id);
+
+      // Opening service enters focused detail view with full service ID + Back to services
+      fireEvent.click(rowA);
+      expect(await screen.findByRole('button', { name: '← Back to services' })).toBeDefined();
+      expect(screen.getByText(SERVICE_A.id)).toBeDefined();
+
+      // Returning to list restores keyboard focus onto the opened service row
+      fireEvent.click(screen.getByRole('button', { name: '← Back to services' }));
+      const rowAAgain = await screen.findByRole('button', { name: /payment-api/ });
+      expect(document.activeElement).toBe(rowAAgain);
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
   });
 });

@@ -122,10 +122,36 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const selectedServiceIdRef = useRef<string | null>(null);
   selectedServiceIdRef.current = selectedServiceId;
   const [statusByServiceId, setStatusByServiceId] = useState<Record<string, ServiceStatus>>({});
+  const [lastHeartbeatAtByServiceId, setLastHeartbeatAtByServiceId] = useState<
+    Record<string, number | null>
+  >({});
   const [openIncidentCountByServiceId, setOpenIncidentCountByServiceId] = useState<
     Record<string, number>
   >({});
   const [openIncidentsList, setOpenIncidentsList] = useState<readonly IncidentResponse[]>([]);
+  const [isNarrowViewport, setIsNarrowViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 960px)').matches
+      : false,
+  );
+  const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(
+    initialUrlState.serviceId !== null,
+  );
+  const [returnFocusServiceId, setReturnFocusServiceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(max-width: 960px)');
+    setIsNarrowViewport(mql.matches);
+    const onChange = (event: MediaQueryListEvent): void => {
+      setIsNarrowViewport(event.matches);
+    };
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange);
+      return () => mql.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset['theme'] = theme;
@@ -234,14 +260,19 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         if (graphResult !== null && graphResult.nodes.length > 0) {
           const nextStatuses: Record<string, ServiceStatus> = {};
           const nextCounts: Record<string, number> = {};
+          const nextHeartbeats: Record<string, number | null> = {};
           for (const node of graphResult.nodes) {
             nextStatuses[node.id] = node.status;
             if (node.openIncidentCount > 0) {
               nextCounts[node.id] = node.openIncidentCount;
             }
+            if (node.lastHeartbeatAt !== undefined) {
+              nextHeartbeats[node.id] = node.lastHeartbeatAt;
+            }
           }
           setStatusByServiceId(nextStatuses);
           setOpenIncidentCountByServiceId(nextCounts);
+          setLastHeartbeatAtByServiceId((prev) => ({ ...prev, ...nextHeartbeats }));
         } else {
           // Fallback when graph nodes are absent (e.g. unit test mocks): ensure
           // every listed service has an explicit status entry.
@@ -306,6 +337,10 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           setStatusByServiceId((prev) => ({
             ...prev,
             [heartbeat.serviceId]: heartbeat.status,
+          }));
+          setLastHeartbeatAtByServiceId((prev) => ({
+            ...prev,
+            [heartbeat.serviceId]: heartbeat.receivedAt,
           }));
           if (selectedServiceIdRef.current === heartbeat.serviceId) {
             setLiveDetailToken((t) => t + 1);
@@ -398,12 +433,21 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     [openIncidentCountByServiceId],
   );
 
-  const handleStatusObserved = useCallback((serviceId: string, status: ServiceStatus) => {
-    setStatusByServiceId((prev) => {
-      if (prev[serviceId] === status) return prev;
-      return { ...prev, [serviceId]: status };
-    });
-  }, []);
+  const handleStatusObserved = useCallback(
+    (serviceId: string, status: ServiceStatus, lastHeartbeatAt?: number | null) => {
+      setStatusByServiceId((prev) => {
+        if (prev[serviceId] === status) return prev;
+        return { ...prev, [serviceId]: status };
+      });
+      if (lastHeartbeatAt !== undefined) {
+        setLastHeartbeatAtByServiceId((prev) => {
+          if (prev[serviceId] === lastHeartbeatAt) return prev;
+          return { ...prev, [serviceId]: lastHeartbeatAt };
+        });
+      }
+    },
+    [],
+  );
 
   const handleServiceCreated = useCallback((service: ServiceRegistrationResponse) => {
     setServicesState((prev) => mergeService(prev, service));
@@ -422,6 +466,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     setSelectedServiceId(serviceId);
     setSelectedMetric(null);
     setEvidenceTarget(null);
+    setMobileDetailOpen(true);
     setActiveView('overview');
   }, []);
 
@@ -435,6 +480,18 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     setInvalidServiceLinkId(null);
     setSelectedServiceId(serviceId);
     setSelectedMetric(null);
+    if (serviceId !== null) {
+      setMobileDetailOpen(true);
+    }
+  }, []);
+
+  const handleBackToServiceList = useCallback(() => {
+    setReturnFocusServiceId(selectedServiceIdRef.current);
+    setMobileDetailOpen(false);
+  }, []);
+
+  const handleFocusServiceHandled = useCallback(() => {
+    setReturnFocusServiceId(null);
   }, []);
 
   const handleRecoverInvalidService = useCallback(() => {
@@ -690,31 +747,42 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 </button>
               </div>
             )}
-            <div className="overview-grid">
-              <ServicesPanel
-                client={client}
-                state={servicesState}
-                selectedServiceId={selectedServiceId}
-                statusByServiceId={statusByServiceId}
-                openIncidentCountByServiceId={openIncidentCountByServiceId}
-                onSelectService={handleSelectServiceFromList}
-                onServiceCreated={handleServiceCreated}
-              />
-              <ServiceDetailPanel
-                client={client}
-                serviceId={selectedServiceId}
-                refreshToken={refreshToken + liveDetailToken}
-                authEnabled={authEnabled}
-                selectedMetric={selectedMetric}
-                onSelectMetric={setSelectedMetric}
-                summaryWindowMs={summaryWindowMs}
-                onSummaryWindowChange={setSummaryWindowMs}
-                evidenceTarget={evidenceTarget}
-                onEvidenceTargetHandled={handleEvidenceTargetHandled}
-                onStatusObserved={handleStatusObserved}
-                onHeartbeatSent={handleRefresh}
-                onSelectService={handleInspectService}
-              />
+            <div
+              className={`overview-grid${isNarrowViewport ? ' overview-grid-narrow' : ''}`}
+              data-narrow-mode={isNarrowViewport ? (mobileDetailOpen ? 'detail' : 'list') : 'split'}
+            >
+              {(!isNarrowViewport || !mobileDetailOpen || selectedServiceId === null) && (
+                <ServicesPanel
+                  client={client}
+                  state={servicesState}
+                  selectedServiceId={selectedServiceId}
+                  statusByServiceId={statusByServiceId}
+                  lastHeartbeatAtByServiceId={lastHeartbeatAtByServiceId}
+                  openIncidentCountByServiceId={openIncidentCountByServiceId}
+                  focusServiceId={returnFocusServiceId}
+                  onFocusServiceHandled={handleFocusServiceHandled}
+                  onSelectService={handleSelectServiceFromList}
+                  onServiceCreated={handleServiceCreated}
+                />
+              )}
+              {(!isNarrowViewport || (mobileDetailOpen && selectedServiceId !== null)) && (
+                <ServiceDetailPanel
+                  client={client}
+                  serviceId={selectedServiceId}
+                  refreshToken={refreshToken + liveDetailToken}
+                  authEnabled={authEnabled}
+                  selectedMetric={selectedMetric}
+                  onSelectMetric={setSelectedMetric}
+                  summaryWindowMs={summaryWindowMs}
+                  onSummaryWindowChange={setSummaryWindowMs}
+                  evidenceTarget={evidenceTarget}
+                  onEvidenceTargetHandled={handleEvidenceTargetHandled}
+                  onStatusObserved={handleStatusObserved}
+                  onHeartbeatSent={handleRefresh}
+                  onSelectService={handleInspectService}
+                  {...(isNarrowViewport ? { onBackToList: handleBackToServiceList } : {})}
+                />
+              )}
             </div>
           </>
         ) : activeView === 'dependencies' ? (

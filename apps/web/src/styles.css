@@ -1322,6 +1322,14 @@ input[aria-invalid="true"] {
   border-radius: var(--radius-md);
 }
 
+.overview-grid-narrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail-back-bar {
+  margin-bottom: 0.75rem;
+}
+
 .graph-hint {
   margin: 0.65rem 0 0;
   font-size: 0.83rem;

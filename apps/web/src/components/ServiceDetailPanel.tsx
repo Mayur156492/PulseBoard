@@ -40,9 +40,14 @@ export interface ServiceDetailPanelProps {
   readonly onSummaryWindowChange?: (windowMs: number) => void;
   readonly evidenceTarget?: ServiceEvidenceTarget | null;
   readonly onEvidenceTargetHandled?: () => void;
-  readonly onStatusObserved: (serviceId: string, status: ServiceStatus) => void;
+  readonly onStatusObserved: (
+    serviceId: string,
+    status: ServiceStatus,
+    lastHeartbeatAt?: number | null,
+  ) => void;
   readonly onHeartbeatSent: () => void;
   readonly onSelectService?: (serviceId: string) => void;
+  readonly onBackToList?: () => void;
 }
 
 export function buildHeartbeatSetupCommand(
@@ -157,6 +162,7 @@ export function ServiceDetailPanel({
   onStatusObserved,
   onHeartbeatSent,
   onSelectService,
+  onBackToList,
 }: ServiceDetailPanelProps) {
   const [detailState, setDetailState] = useState<DetailState>({ kind: 'idle' });
   const [measurementsState, setMeasurementsState] = useState<MeasurementsState>({ kind: 'idle' });
@@ -262,7 +268,7 @@ export function ServiceDetailPanel({
         const detail = await client.getServiceDetail(serviceId, controller.signal);
         if (!active) return;
         setDetailState({ kind: 'ready', detail });
-        onStatusObserved(serviceId, detail.status);
+        onStatusObserved(serviceId, detail.status, detail.latestHeartbeat?.receivedAt ?? null);
       } catch (error) {
         if (!active || controller.signal.aborted) return;
         setDetailState({ kind: 'error', message: describeApiError(error) });
@@ -832,6 +838,17 @@ export function ServiceDetailPanel({
       className="panel detail-panel focus-target"
       aria-labelledby="detail-heading"
     >
+      {onBackToList !== undefined && (
+        <div className="detail-back-bar">
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={onBackToList}
+          >
+            ← Back to services
+          </button>
+        </div>
+      )}
       {detailState.kind === 'loading' && (
         <>
           <h2 id="detail-heading">Service detail</h2>

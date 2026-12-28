@@ -1,11 +1,8 @@
-import {
-  formatServerTimestamp,
-  type ServiceRegistrationResponse,
-  type ServiceStatus,
-} from '@pulseboard/shared';
-import { useState, type FormEvent } from 'react';
+import type { ServiceRegistrationResponse, ServiceStatus } from '@pulseboard/shared';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { formatSampleAge } from './MetricChart.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export type ServicesLoadState =
@@ -18,7 +15,10 @@ export interface ServicesPanelProps {
   readonly state: ServicesLoadState;
   readonly selectedServiceId: string | null;
   readonly statusByServiceId: Readonly<Record<string, ServiceStatus>>;
+  readonly lastHeartbeatAtByServiceId?: Readonly<Record<string, number | null>>;
   readonly openIncidentCountByServiceId: Readonly<Record<string, number>>;
+  readonly focusServiceId?: string | null;
+  readonly onFocusServiceHandled?: () => void;
   readonly onSelectService: (serviceId: string) => void;
   readonly onServiceCreated: (service: ServiceRegistrationResponse) => void;
 }
@@ -28,7 +28,10 @@ export function ServicesPanel({
   state,
   selectedServiceId,
   statusByServiceId,
+  lastHeartbeatAtByServiceId = {},
   openIncidentCountByServiceId,
+  focusServiceId = null,
+  onFocusServiceHandled,
   onSelectService,
   onServiceCreated,
 }: ServicesPanelProps) {
@@ -38,6 +41,24 @@ export function ServicesPanel({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const rowButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (focusServiceId === null) return;
+    const btn = rowButtonRefs.current[focusServiceId];
+    if (btn !== null && btn !== undefined) {
+      btn.focus();
+      onFocusServiceHandled?.();
+    }
+  }, [focusServiceId, onFocusServiceHandled]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -189,6 +210,11 @@ export function ServicesPanel({
                   const isSelected = service.id === selectedServiceId;
                   const knownStatus = statusByServiceId[service.id];
                   const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
+                  const lastHeartbeatAt = lastHeartbeatAtByServiceId[service.id] ?? null;
+                  const heartbeatLabel =
+                    lastHeartbeatAt !== null
+                      ? `Heartbeat ${formatSampleAge(lastHeartbeatAt, nowMs)}`
+                      : 'No heartbeat yet';
                   const rowTone =
                     openIncidents > 0
                       ? 'danger'
@@ -201,6 +227,9 @@ export function ServicesPanel({
                   return (
                     <li key={service.id} className="service-list-item">
                       <button
+                        ref={(el) => {
+                          rowButtonRefs.current[service.id] = el;
+                        }}
                         type="button"
                         className="service-row-btn"
                         data-tone={rowTone}
@@ -211,18 +240,16 @@ export function ServicesPanel({
                           <span className="service-name">{service.name}</span>
                           {knownStatus !== undefined && <StatusBadge status={knownStatus} />}
                         </div>
-                        {service.description !== undefined && service.description.length > 0 && (
-                          <span className="service-description">{service.description}</span>
-                        )}
                         <div className="service-row-meta">
-                          <span className="mono-id">{service.id}</span>
-                          <span>Added {formatServerTimestamp(service.createdAt)}</span>
-                          {openIncidents > 0 && (
+                          <span className="tabular">{heartbeatLabel}</span>
+                          {openIncidents > 0 ? (
                             <span className="incident-pill">
                               {openIncidents === 1
                                 ? '1 open incident'
                                 : `${String(openIncidents)} open incidents`}
                             </span>
+                          ) : (
+                            <span>0 open incidents</span>
                           )}
                         </div>
                       </button>

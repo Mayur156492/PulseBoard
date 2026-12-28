@@ -21,6 +21,7 @@ export interface DependencyGraphNode {
   readonly name: string;
   readonly status: ServiceStatus;
   readonly openIncidentCount: number;
+  readonly lastHeartbeatAt?: ServerTimestamp | null;
 }
 
 export interface DependencyGraphResponse {
@@ -54,11 +55,13 @@ export function isServiceDependencyEdge(value: unknown): value is ServiceDepende
 
 export function isDependencyGraphNode(value: unknown): value is DependencyGraphNode {
   if (!isRecord(value)) return false;
+  const lastHeartbeatAt = value['lastHeartbeatAt'];
   return (
     typeof value['id'] === 'string' &&
     typeof value['name'] === 'string' &&
     isServiceStatus(value['status']) &&
-    isNonNegativeInt(value['openIncidentCount'])
+    isNonNegativeInt(value['openIncidentCount']) &&
+    (lastHeartbeatAt === undefined || lastHeartbeatAt === null || isNonNegativeInt(lastHeartbeatAt))
   );
 }
 

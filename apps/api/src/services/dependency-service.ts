@@ -152,6 +152,7 @@ async function listAllNodes(
     name: row.name,
     status: classifyServiceStatus(row.received_at, nowMs, staleThresholdMs),
     openIncidentCount: Number(row.open_incident_count),
+    lastHeartbeatAt: row.received_at !== null ? toServerTimestamp(row.received_at) : null,
   }));
 }
 
