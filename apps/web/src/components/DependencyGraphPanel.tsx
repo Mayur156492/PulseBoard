@@ -104,6 +104,7 @@ export function DependencyGraphPanel({
   onInspectService,
 }: DependencyGraphPanelProps) {
   const [state, setState] = useState<GraphState>({ kind: 'loading' });
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -296,8 +297,10 @@ export function DependencyGraphPanel({
                     })}
 
                     {Array.from(positions.values()).map(({ node, x, y }) => {
-                      const strokeColor =
-                        node.openIncidentCount > 0
+                      const isSelected = node.id === selectedNodeId;
+                      const strokeColor = isSelected
+                        ? 'var(--accent)'
+                        : node.openIncidentCount > 0
                           ? '#f87171'
                           : node.status === 'stale'
                             ? '#f59e0b'
@@ -308,8 +311,17 @@ export function DependencyGraphPanel({
                         <g
                           key={node.id}
                           className="graph-node"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Inspect dependency context for ${node.name}`}
                           transform={`translate(${String(x)}, ${String(y)})`}
-                          onClick={() => onInspectService(node.id)}
+                          onClick={() => setSelectedNodeId(node.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedNodeId(node.id);
+                            }
+                          }}
                         >
                           <rect
                             width={NODE_WIDTH}
@@ -317,7 +329,7 @@ export function DependencyGraphPanel({
                             rx="8"
                             fill="var(--bg-panel)"
                             stroke={strokeColor}
-                            strokeWidth="1.5"
+                            strokeWidth={isSelected ? '2.5' : '1.5'}
                           />
                           <text x="12" y="24" fill="var(--text-primary)" fontSize="13" fontWeight="600">
                             {node.name.length > 18 ? `${node.name.slice(0, 17)}…` : node.name}
@@ -333,6 +345,89 @@ export function DependencyGraphPanel({
                     })}
                   </svg>
                 </div>
+
+                {(() => {
+                  const selectedNode =
+                    selectedNodeId !== null ? positions.get(selectedNodeId)?.node : undefined;
+                  if (selectedNode === undefined) {
+                    return (
+                      <p className="graph-hint">
+                        Click any service node above to inspect what it depends on and its
+                        affected downstream services.
+                      </p>
+                    );
+                  }
+                  const dependsOn = state.graph.edges
+                    .filter((e) => e.serviceId === selectedNode.id)
+                    .map((e) => positions.get(e.dependsOnServiceId)?.node)
+                    .filter((n): n is DependencyGraphNode => n !== undefined);
+                  const affectedDownstream = state.graph.edges
+                    .filter((e) => e.dependsOnServiceId === selectedNode.id)
+                    .map((e) => positions.get(e.serviceId)?.node)
+                    .filter((n): n is DependencyGraphNode => n !== undefined);
+
+                  return (
+                    <div className="graph-selection-card" aria-label="Selected dependency node">
+                      <div className="panel-header">
+                        <div className="detail-title-row">
+                          <h3>{selectedNode.name}</h3>
+                          <StatusBadge status={selectedNode.status} />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={() => onInspectService(selectedNode.id)}
+                        >
+                          Open service detail
+                        </button>
+                      </div>
+                      <dl className="meta-grid">
+                        <div>
+                          <dt>Depends on</dt>
+                          <dd>
+                            {dependsOn.length === 0 ? (
+                              <span className="impact-empty">No upstream dependencies</span>
+                            ) : (
+                              dependsOn.map((dep, i) => (
+                                <span key={dep.id}>
+                                  {i > 0 ? ', ' : ''}
+                                  <button
+                                    type="button"
+                                    className="link-button"
+                                    onClick={() => setSelectedNodeId(dep.id)}
+                                  >
+                                    {dep.name}
+                                  </button>
+                                </span>
+                              ))
+                            )}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Affected downstream</dt>
+                          <dd>
+                            {affectedDownstream.length === 0 ? (
+                              <span className="impact-empty">No downstream dependents</span>
+                            ) : (
+                              affectedDownstream.map((down, i) => (
+                                <span key={down.id}>
+                                  {i > 0 ? ', ' : ''}
+                                  <button
+                                    type="button"
+                                    className="link-button"
+                                    onClick={() => setSelectedNodeId(down.id)}
+                                  >
+                                    {down.name}
+                                  </button>
+                                </span>
+                              ))
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  );
+                })()}
 
                 <div className="sub-section">
                   <h3>Dependency edges</h3>

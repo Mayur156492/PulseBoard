@@ -1123,6 +1123,74 @@ input[aria-invalid="true"] {
   cursor: pointer;
 }
 
+.chart-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.chart-age-warning {
+  color: var(--status-warn);
+  font-weight: 550;
+}
+
+.setup-card {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.setup-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.setup-code {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.telemetry-confirmed {
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  color: var(--status-ok);
+  font-weight: 550;
+}
+
+.graph-hint {
+  margin: 0.65rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.graph-selection-card {
+  margin-top: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
 /* Incident detail & recovery timeline */
 
 .incident-detail-card {

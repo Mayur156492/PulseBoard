@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from 'react';
 
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
+  readonly rollupWindowMs?: number;
   readonly onCreateRuleForMetric?: (metric: string) => void;
 }
 
@@ -18,11 +19,31 @@ function formatAxisNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
+function formatSampleAge(timestampMs: number): string {
+  const ageSec = Math.max(0, Math.round((Date.now() - timestampMs) / 1000));
+  if (ageSec < 60) return `${String(ageSec)}s ago`;
+  const mins = Math.floor(ageSec / 60);
+  if (mins < 60) return `${String(mins)}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${String(hours)}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${String(days)}d ago`;
+}
+
+function formatRollupWindowLabel(windowMs: number): string {
+  if (windowMs % 3_600_000 === 0) return `${String(windowMs / 3_600_000)}h`;
+  return `${String(Math.round(windowMs / 60_000))}m`;
+}
+
 /**
  * Zero-dependency, accessible SVG time-series chart with gradient area fill,
  * mid-range reference tick, and interactive point inspection.
  */
-export function MetricChart({ measurements, onCreateRuleForMetric }: MetricChartProps) {
+export function MetricChart({
+  measurements,
+  rollupWindowMs,
+  onCreateRuleForMetric,
+}: MetricChartProps) {
   const gradientId = useId();
   const metricNames = useMemo(() => {
     const set = new Set<string>();
@@ -92,6 +113,9 @@ export function MetricChart({ measurements, onCreateRuleForMetric }: MetricChart
     hoveredId !== null ? (points.find((p) => p.sample.id === hoveredId) ?? null) : null;
   const readoutSample = focusedPoint?.sample ?? latest;
   const latestPoint = points[points.length - 1]!;
+  const latestAgeMs = Math.max(0, Date.now() - latest.eventTimestamp);
+  const outsideRollupWindow =
+    rollupWindowMs !== undefined && latestAgeMs > rollupWindowMs;
 
   return (
     <div className="metric-chart-card">
@@ -251,6 +275,19 @@ export function MetricChart({ measurements, onCreateRuleForMetric }: MetricChart
             {formatServerTimestamp(maxTs).slice(11, 19)}
           </text>
         </svg>
+      </div>
+
+      <div className="chart-footer-meta tabular">
+        <span>
+          Range: {formatServerTimestamp(minTs).slice(11, 19)} –{' '}
+          {formatServerTimestamp(maxTs).slice(11, 19)} UTC
+        </span>
+        <span>Last sample: {formatSampleAge(latest.eventTimestamp)}</span>
+        {outsideRollupWindow && rollupWindowMs !== undefined && (
+          <span className="chart-age-warning">
+            Older than active {formatRollupWindowLabel(rollupWindowMs)} rollup window
+          </span>
+        )}
       </div>
     </div>
   );

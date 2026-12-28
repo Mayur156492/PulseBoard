@@ -673,6 +673,13 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dependencies' }));
     expect(await screen.findByRole('heading', { name: 'Service dependencies' })).toBeDefined();
     expect(await screen.findByRole('img', { name: 'Service dependency topology diagram' })).toBeDefined();
+
+    // Selecting a node shows explicit Depends on and Affected downstream context
+    fireEvent.click(screen.getByRole('button', { name: `Inspect dependency context for ${SERVICE_A.name}` }));
+    const selectionCard = await screen.findByLabelText('Selected dependency node');
+    expect(selectionCard.textContent).toContain('Depends on');
+    expect(selectionCard.textContent).toContain(SERVICE_B.name);
+    expect(selectionCard.textContent).toContain('Affected downstream');
   });
 
   it('prompts for operator sign-in when auth is enabled and enters dashboard after valid token', async () => {

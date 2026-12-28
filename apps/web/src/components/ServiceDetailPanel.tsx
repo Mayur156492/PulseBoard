@@ -13,6 +13,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { apiBaseUrl } from '../config.js';
 import { MetricChart } from './MetricChart.js';
 import { StatusBadge } from './StatusBadge.js';
 
@@ -140,6 +141,7 @@ export function ServiceDetailPanel({
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [sendingHeartbeat, setSendingHeartbeat] = useState(false);
   const [heartbeatFeedback, setHeartbeatFeedback] = useState<string | null>(null);
+  const [copiedCommand, setCopiedCommand] = useState(false);
 
   // Reset metric filter and transient feedback when switching services.
   useEffect(() => {
@@ -147,6 +149,7 @@ export function ServiceDetailPanel({
     setAppliedMetric(undefined);
     setLoadMoreError(null);
     setHeartbeatFeedback(null);
+    setCopiedCommand(false);
     setRuleFormOpen(false);
     setRuleFormError(null);
   }, [serviceId]);
@@ -486,6 +489,16 @@ export function ServiceDetailPanel({
     setRuleFormOpen(true);
   };
 
+  const handleCopySetupCommand = async (targetServiceId: string): Promise<void> => {
+    const cmd = `curl -X POST ${apiBaseUrl}/services/${targetServiceId}/heartbeats -H "Content-Type: application/json" -d "{}"`;
+    try {
+      await navigator.clipboard?.writeText(cmd);
+      setCopiedCommand(true);
+    } catch {
+      setCopiedCommand(false);
+    }
+  };
+
   if (serviceId === null) {
     return (
       <section className="panel detail-panel" aria-labelledby="detail-heading">
@@ -562,6 +575,39 @@ export function ServiceDetailPanel({
               </dd>
             </div>
           </dl>
+
+          {detailState.detail.status === 'unknown' && (
+            <div className="setup-card" role="region" aria-label="Service setup">
+              <div className="setup-card-header">
+                <div>
+                  <strong>Waiting for first heartbeat</strong>
+                  <p className="panel-subtitle">
+                    Send a heartbeat from your service (or click Send heartbeat above) to activate
+                    staleness monitoring, then stream numeric measurements.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
+                >
+                  {copiedCommand ? 'Copied command' : 'Copy setup command'}
+                </button>
+              </div>
+              <pre className="setup-code">
+                <code>{`curl -X POST ${apiBaseUrl}/services/${detailState.detail.service.id}/heartbeats -H "Content-Type: application/json" -d "{}"`}</code>
+              </pre>
+            </div>
+          )}
+
+          {detailState.detail.status !== 'unknown' &&
+            measurementsState.kind === 'ready' &&
+            measurementsState.items.length > 0 && (
+              <p className="telemetry-confirmed">
+                Telemetry active — receiving live measurements ({measurementsState.items.length}{' '}
+                recent {measurementsState.items.length === 1 ? 'sample' : 'samples'} loaded).
+              </p>
+            )}
 
           {impactState.kind === 'ready' && impactState.impact.affectedUpstream.length > 0 && (
             <div className="root-cause-banner" role="status">
@@ -944,6 +990,7 @@ export function ServiceDetailPanel({
           <>
             <MetricChart
               measurements={measurementsState.items}
+              rollupWindowMs={summaryWindowMs}
               onCreateRuleForMetric={handleOpenRuleFromChart}
             />
             <div className="table-well">
