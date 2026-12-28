@@ -220,4 +220,40 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByTestId('invalid-link-banner')).toContainText('svc_nonexistent_1234567');
   await page.getByRole('button', { name: 'Return to overview' }).click();
   await expect(page.getByTestId('invalid-link-banner')).toHaveCount(0);
+
+  // 11. Visual consistency & mobile overflow check with long service name and dense samples in both themes
+  const longName = 'enterprise-checkout-payment-authorization-gateway-prod-us-east-1';
+  const longSvcRes = await request.post(`${API_BASE}/services`, {
+    data: { name: longName, description: 'High-throughput regional payment gateway' },
+  });
+  expect(longSvcRes.status()).toBe(201);
+  const longSvc = (await longSvcRes.json()) as { id: string };
+  await request.post(`${API_BASE}/services/${longSvc.id}/heartbeats`, { data: {} });
+  const baseTs = Date.now() - 20_000;
+  for (let i = 0; i < 12; i += 1) {
+    await request.post(`${API_BASE}/services/${longSvc.id}/measurements`, {
+      data: { metric: 'latency_ms', value: 80 + i * 15, timestamp: baseTs + i * 1_500 },
+    });
+  }
+
+  await page.goto(`/?service=${longSvc.id}`);
+  await expect(page.getByRole('heading', { name: longName })).toBeVisible();
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const theme of ['dark', 'light'] as const) {
+      const currentTheme = await page.locator('html').getAttribute('data-theme');
+      if (currentTheme !== theme) {
+        await page.getByRole('button', { name: `Switch to ${theme} theme` }).click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      }
+      const hasPageOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      expect(hasPageOverflow).toBe(false);
+    }
+  }
 });

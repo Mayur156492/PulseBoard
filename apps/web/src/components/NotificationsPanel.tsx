@@ -197,7 +197,7 @@ export function NotificationsPanel({
                 to verify connectivity.
               </p>
             ) : (
-              <div className="table-scroll">
+              <div className="table-well">
                 <table className="data-table" data-testid="notification-deliveries-table">
                   <thead>
                     <tr>
