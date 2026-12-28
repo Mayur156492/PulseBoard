@@ -124,9 +124,17 @@ export function IncidentDetailCard({
       {state.kind === 'loading' && <p className="state-message">Loading incident detail…</p>}
 
       {state.kind === 'error' && (
-        <p role="alert" className="state-message">
-          {state.message}
-        </p>
+        <div role="alert" className="state-message" data-testid="incident-error-recovery">
+          <p>{state.message}</p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            style={{ marginTop: '0.5rem' }}
+            onClick={onClose}
+          >
+            View all incidents
+          </button>
+        </div>
       )}
 
       {state.kind === 'ready' && (

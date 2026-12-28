@@ -20,7 +20,7 @@ import {
   type ServiceTokenCreatedResponse,
   type ServiceTokenListResponse,
 } from '@pulseboard/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../src/App.js';
 import { ApiRequestError, type ApiClient } from '../src/api/client.js';
@@ -209,6 +209,10 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
 }
 
 describe('App', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   it('shows a loading state before the response arrives', () => {
     render(<App client={fakeClient()} />);
 
@@ -1514,5 +1518,106 @@ describe('App', () => {
     );
     const timeline = await screen.findByLabelText('Incident recovery timeline');
     expect(timeline.textContent).toContain('Deployment: Deploy v2.4.0 (v2.4.0)');
+  });
+
+  it('restores service, metric, and time window from URL and supports popstate Back/Forward', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    window.history.replaceState(
+      null,
+      '',
+      `/?service=${SERVICE_B.id}&metric=error_rate&window=1h`,
+    );
+
+    const detailB: ServiceDetailResponse = {
+      service: SERVICE_B,
+      latestHeartbeat: { receivedAt: toServerTimestamp(t0) },
+      status: 'healthy',
+    };
+    const getMetricSummary = vi.fn(async (serviceId: string, query?: { windowMs?: number }) => ({
+      serviceId,
+      windowMs: query?.windowMs ?? 300_000,
+      from: toServerTimestamp(t0 - 3_600_000),
+      to: toServerTimestamp(t0),
+      metrics: [],
+    }));
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(async (id: string) => (id === SERVICE_B.id ? detailB : DETAIL_A)),
+      getMetricSummary,
+      listMeasurements: vi.fn(async (id: string) => ({
+        measurements: [
+          {
+            id: `${id}-m1`,
+            serviceId: id,
+            metric: 'latency_ms',
+            value: 120,
+            eventTimestamp: toServerTimestamp(t0),
+            receivedAt: toServerTimestamp(t0),
+          },
+          {
+            id: `${id}-m2`,
+            serviceId: id,
+            metric: 'error_rate',
+            value: 0.05,
+            eventTimestamp: toServerTimestamp(t0),
+            receivedAt: toServerTimestamp(t0),
+          },
+        ],
+      })),
+    });
+
+    render(<App client={client} />);
+
+    // Restores SERVICE_B, error_rate chart, and 1h rollup window
+    expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for error_rate/ }),
+    ).toBeDefined();
+    await waitFor(() => {
+      expect(getMetricSummary).toHaveBeenCalledWith(
+        SERVICE_B.id,
+        { windowMs: 3_600_000 },
+        expect.any(AbortSignal),
+      );
+    });
+
+    // Simulate browser Back/Forward via popstate to Incidents view
+    act(() => {
+      window.history.pushState(null, '', '/?view=incidents');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(await screen.findByRole('heading', { name: 'Incident history' })).toBeDefined();
+  });
+
+  it('shows a clear recovery path when the URL contains an invalid service or incident ID', async () => {
+    window.history.replaceState(null, '', '/?service=svc_missing_000000000');
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      getIncident: vi.fn(async () => {
+        throw new ApiRequestError('Incident not found', { code: 'NOT_FOUND', status: 404 });
+      }),
+    });
+
+    render(<App client={client} />);
+
+    const banner = await screen.findByTestId('invalid-link-banner');
+    expect(banner.textContent).toContain('svc_missing_000000000');
+    fireEvent.click(screen.getByRole('button', { name: 'Return to overview' }));
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    // Navigate to an invalid incident link via popstate
+    act(() => {
+      window.history.pushState(null, '', '/?view=incidents&incident=inc_missing_000000000');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    const recovery = await screen.findByTestId('incident-error-recovery');
+    expect(recovery.textContent).toContain('Incident not found');
+    fireEvent.click(screen.getByRole('button', { name: 'View all incidents' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('incident-error-recovery')).toBeNull();
+    });
   });
 });

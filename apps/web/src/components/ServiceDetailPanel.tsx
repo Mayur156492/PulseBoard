@@ -34,6 +34,10 @@ export interface ServiceDetailPanelProps {
   readonly serviceId: string | null;
   readonly refreshToken: number;
   readonly authEnabled?: boolean;
+  readonly selectedMetric?: string | null;
+  readonly onSelectMetric?: (metric: string | null) => void;
+  readonly summaryWindowMs?: number;
+  readonly onSummaryWindowChange?: (windowMs: number) => void;
   readonly evidenceTarget?: ServiceEvidenceTarget | null;
   readonly onEvidenceTargetHandled?: () => void;
   readonly onStatusObserved: (serviceId: string, status: ServiceStatus) => void;
@@ -144,6 +148,10 @@ export function ServiceDetailPanel({
   serviceId,
   refreshToken,
   authEnabled = false,
+  selectedMetric: controlledSelectedMetric,
+  onSelectMetric: onControlledSelectMetric,
+  summaryWindowMs: controlledSummaryWindowMs,
+  onSummaryWindowChange,
   evidenceTarget = null,
   onEvidenceTargetHandled,
   onStatusObserved,
@@ -156,10 +164,27 @@ export function ServiceDetailPanel({
   const [summaryState, setSummaryState] = useState<SummaryState>({ kind: 'idle' });
   const [rulesState, setRulesState] = useState<RulesState>({ kind: 'idle' });
   const [impactState, setImpactState] = useState<ImpactState>({ kind: 'idle' });
-  const [summaryWindowMs, setSummaryWindowMs] = useState<number>(300_000);
+  const [uncontrolledSummaryWindowMs, setUncontrolledSummaryWindowMs] = useState<number>(300_000);
+  const summaryWindowMs = controlledSummaryWindowMs ?? uncontrolledSummaryWindowMs;
+  const setSummaryWindowMs = (next: number): void => {
+    if (onSummaryWindowChange !== undefined) {
+      onSummaryWindowChange(next);
+    } else {
+      setUncontrolledSummaryWindowMs(next);
+    }
+  };
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [serviceLatestSampleTs, setServiceLatestSampleTs] = useState<number | null>(null);
-  const [selectedChartMetric, setSelectedChartMetric] = useState<string | null>(null);
+  const [uncontrolledChartMetric, setUncontrolledChartMetric] = useState<string | null>(null);
+  const selectedChartMetric =
+    controlledSelectedMetric !== undefined ? controlledSelectedMetric : uncontrolledChartMetric;
+  const setSelectedChartMetric = (next: string | null): void => {
+    if (onControlledSelectMetric !== undefined) {
+      onControlledSelectMetric(next);
+    } else {
+      setUncontrolledChartMetric(next);
+    }
+  };
   const [missingMetricNotice, setMissingMetricNotice] = useState<string | null>(null);
   const detailPanelRef = useRef<HTMLElement | null>(null);
   const heartbeatSectionRef = useRef<HTMLDListElement | null>(null);
@@ -202,7 +227,9 @@ export function ServiceDetailPanel({
     setHeartbeatFeedback(null);
     setCopiedCommand(false);
     setServiceLatestSampleTs(null);
-    setSelectedChartMetric(null);
+    if (controlledSelectedMetric === undefined) {
+      setUncontrolledChartMetric(null);
+    }
     setMissingMetricNotice(null);
     setRuleFormOpen(false);
     setRuleFormError(null);

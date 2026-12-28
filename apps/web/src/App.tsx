@@ -22,6 +22,12 @@ import {
   type ServiceEvidenceTarget,
 } from './components/ServiceDetailPanel.js';
 import { ServicesPanel, type ServicesLoadState } from './components/ServicesPanel.js';
+import {
+  buildInvestigationUrl,
+  DEFAULT_WINDOW_MS,
+  parseInvestigationUrl,
+  type ActiveView,
+} from './url-state.js';
 
 export interface AppProps {
   /**
@@ -45,7 +51,6 @@ const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
   disconnected: 'Offline',
 };
 
-type ActiveView = 'overview' | 'dependencies' | 'incidents' | 'notifications';
 type ThemeMode = 'dark' | 'light';
 
 function readInitialTheme(): ThemeMode {
@@ -76,7 +81,12 @@ function mergeService(
 }
 
 export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
-  const [activeView, setActiveView] = useState<ActiveView>('overview');
+  const initialUrlState = useMemo(
+    () =>
+      parseInvestigationUrl(typeof window !== 'undefined' ? window.location.search : ''),
+    [],
+  );
+  const [activeView, setActiveView] = useState<ActiveView>(initialUrlState.view);
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [refreshToken, setRefreshToken] = useState(0);
   const [authRequired, setAuthRequired] = useState(false);
@@ -93,7 +103,18 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const prevStreamStatusRef = useRef<RealtimeConnectionStatus | null>(null);
   const [healthState, setHealthState] = useState<HealthState>({ kind: 'loading' });
   const [servicesState, setServicesState] = useState<ServicesLoadState>({ kind: 'loading' });
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
+    initialUrlState.serviceId,
+  );
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(
+    initialUrlState.incidentId,
+  );
+  const [selectedMetric, setSelectedMetric] = useState<string | null>(initialUrlState.metric);
+  const [summaryWindowMs, setSummaryWindowMs] = useState<number>(initialUrlState.windowMs);
+  const [invalidServiceLinkId, setInvalidServiceLinkId] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const applyingPopstateRef = useRef(false);
+  const hasHydratedUrlRef = useRef(false);
   const [evidenceTarget, setEvidenceTarget] = useState<ServiceEvidenceTarget | null>(null);
   const evidenceNonceRef = useRef(0);
   const selectedServiceIdRef = useRef<string | null>(null);
@@ -106,6 +127,56 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   useEffect(() => {
     document.documentElement.dataset['theme'] = theme;
   }, [theme]);
+
+  // Keep browser URL in sync with investigation state (view, service, incident, metric, window)
+  // so links can be copied/shared and Browser Back/Forward work reliably.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.history?.pushState !== 'function') {
+      return;
+    }
+    if (applyingPopstateRef.current) {
+      applyingPopstateRef.current = false;
+      return;
+    }
+    const nextUrl = buildInvestigationUrl(
+      {
+        view: activeView,
+        serviceId: selectedServiceId,
+        incidentId: selectedIncidentId,
+        metric: selectedMetric,
+        windowMs: summaryWindowMs,
+      },
+      window.location.pathname || '/',
+    );
+    const currentUrl = `${window.location.pathname || '/'}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      if (!hasHydratedUrlRef.current) {
+        window.history.replaceState(null, '', nextUrl);
+      } else {
+        window.history.pushState(null, '', nextUrl);
+      }
+    }
+    hasHydratedUrlRef.current = true;
+    setLinkCopied(false);
+  }, [activeView, selectedServiceId, selectedIncidentId, selectedMetric, summaryWindowMs]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = (): void => {
+      applyingPopstateRef.current = true;
+      const parsed = parseInvestigationUrl(window.location.search);
+      setActiveView(parsed.view);
+      setSelectedServiceId(parsed.serviceId);
+      setSelectedIncidentId(parsed.incidentId);
+      setSelectedMetric(parsed.metric);
+      setSummaryWindowMs(parsed.windowMs);
+      setInvalidServiceLinkId(null);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,8 +213,14 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         setServicesState({ kind: 'ready', services: result.services });
         setSelectedServiceId((current) => {
           if (current !== null && result.services.some((s) => s.id === current)) {
+            setInvalidServiceLinkId(null);
             return current;
           }
+          if (current !== null) {
+            setInvalidServiceLinkId(current);
+            return null;
+          }
+          setInvalidServiceLinkId(null);
           return result.services[0]?.id ?? null;
         });
 
@@ -330,9 +407,45 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   }, []);
 
   const handleInspectService = useCallback((serviceId: string) => {
+    setInvalidServiceLinkId(null);
     setSelectedServiceId(serviceId);
+    setSelectedMetric(null);
     setEvidenceTarget(null);
     setActiveView('overview');
+  }, []);
+
+  const handleSelectServiceFromList = useCallback((serviceId: string | null) => {
+    setInvalidServiceLinkId(null);
+    setSelectedServiceId(serviceId);
+    setSelectedMetric(null);
+  }, []);
+
+  const handleRecoverInvalidService = useCallback(() => {
+    setInvalidServiceLinkId(null);
+    setSelectedMetric(null);
+    setSummaryWindowMs(DEFAULT_WINDOW_MS);
+    setActiveView('overview');
+    if (servicesState.kind === 'ready') {
+      setSelectedServiceId(servicesState.services[0]?.id ?? null);
+    } else {
+      setSelectedServiceId(null);
+    }
+  }, [servicesState]);
+
+  const handleCopyInvestigationLink = useCallback(async () => {
+    if (
+      typeof window === 'undefined' ||
+      typeof navigator === 'undefined' ||
+      navigator.clipboard === undefined
+    ) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+    } catch {
+      setLinkCopied(false);
+    }
   }, []);
 
   const handleInspectEvidence = useCallback((request: IncidentEvidenceRequest) => {
@@ -462,6 +575,13 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </div>
           <button
             type="button"
+            className="btn btn-secondary"
+            onClick={() => void handleCopyInvestigationLink()}
+          >
+            {linkCopied ? 'Link copied' : 'Copy link'}
+          </button>
+          <button
+            type="button"
             className="btn btn-secondary theme-toggle-btn"
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
@@ -530,6 +650,21 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               totalOpenIncidents={totalOpenIncidents}
               onOpenIncidentsClick={() => setActiveView('incidents')}
             />
+            {invalidServiceLinkId !== null && (
+              <div className="root-cause-banner" role="alert" data-testid="invalid-link-banner">
+                <span>
+                  Service <code className="mono-id">{invalidServiceLinkId}</code> was not found. The
+                  link may be outdated or invalid.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={handleRecoverInvalidService}
+                >
+                  Return to overview
+                </button>
+              </div>
+            )}
             <div className="overview-grid">
               <ServicesPanel
                 client={client}
@@ -537,7 +672,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 selectedServiceId={selectedServiceId}
                 statusByServiceId={statusByServiceId}
                 openIncidentCountByServiceId={openIncidentCountByServiceId}
-                onSelectService={setSelectedServiceId}
+                onSelectService={handleSelectServiceFromList}
                 onServiceCreated={handleServiceCreated}
               />
               <ServiceDetailPanel
@@ -545,11 +680,15 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 serviceId={selectedServiceId}
                 refreshToken={refreshToken + liveDetailToken}
                 authEnabled={authEnabled}
+                selectedMetric={selectedMetric}
+                onSelectMetric={setSelectedMetric}
+                summaryWindowMs={summaryWindowMs}
+                onSummaryWindowChange={setSummaryWindowMs}
                 evidenceTarget={evidenceTarget}
                 onEvidenceTargetHandled={handleEvidenceTargetHandled}
                 onStatusObserved={handleStatusObserved}
                 onHeartbeatSent={handleRefresh}
-                onSelectService={setSelectedServiceId}
+                onSelectService={handleInspectService}
               />
             </div>
           </>
@@ -564,6 +703,8 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             client={client}
             refreshToken={refreshToken + liveIncidentsToken}
             serviceNameById={serviceNameById}
+            selectedIncidentId={selectedIncidentId}
+            onSelectIncident={setSelectedIncidentId}
             onInspectService={handleInspectService}
             onInspectEvidence={handleInspectEvidence}
           />

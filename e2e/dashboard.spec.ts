@@ -4,6 +4,7 @@ const API_BASE = 'http://127.0.0.1:3100';
 
 test('operator end-to-end workflow: services, live telemetry chart, dependencies, threshold incident, detail timeline, and recovery', async ({
   page,
+  context,
   request,
 }) => {
   const consoleErrors: string[] = [];
@@ -157,4 +158,26 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByText('Notification settings saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Send test notification' }).click();
   await expect(page.getByTestId('notification-deliveries-table')).toContainText('Failed');
+
+  // 10. Shareable investigation URLs: fresh tab restore, Back/Forward, and invalid ID recovery
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`service=${paymentApi!.id}`));
+  const shareUrl = page.url();
+
+  const freshTab = await context.newPage();
+  await freshTab.goto(shareUrl);
+  await expect(freshTab.getByRole('heading', { name: 'payment-api' })).toBeVisible();
+  await freshTab.close();
+
+  // Browser Back returns to Notifications, Forward returns to Overview
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Incident notifications' })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
+
+  // Invalid service ID shows clear recovery banner
+  await page.goto('/?service=svc_nonexistent_1234567');
+  await expect(page.getByTestId('invalid-link-banner')).toContainText('svc_nonexistent_1234567');
+  await page.getByRole('button', { name: 'Return to overview' }).click();
+  await expect(page.getByTestId('invalid-link-banner')).toHaveCount(0);
 });

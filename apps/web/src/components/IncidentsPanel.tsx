@@ -20,6 +20,8 @@ export interface IncidentsPanelProps {
   readonly client: ApiClient;
   readonly refreshToken: number;
   readonly serviceNameById: Readonly<Record<string, string>>;
+  readonly selectedIncidentId?: string | null;
+  readonly onSelectIncident?: (incidentId: string | null) => void;
   readonly onInspectService: (serviceId: string) => void;
   readonly onInspectEvidence?: (target: IncidentEvidenceRequest) => void;
 }
@@ -51,13 +53,24 @@ export function IncidentsPanel({
   client,
   refreshToken,
   serviceNameById,
+  selectedIncidentId: controlledIncidentId,
+  onSelectIncident,
   onInspectService,
   onInspectEvidence,
 }: IncidentsPanelProps) {
   const [filter, setFilter] = useState<IncidentFilter>('all');
   const [serviceFilter, setServiceFilter] = useState<string>('all');
   const [timeWindow, setTimeWindow] = useState<IncidentTimeWindow>('all');
-  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
+  const [uncontrolledIncidentId, setUncontrolledIncidentId] = useState<string | null>(null);
+  const selectedIncidentId =
+    controlledIncidentId !== undefined ? controlledIncidentId : uncontrolledIncidentId;
+  const setSelectedIncidentId = (id: string | null): void => {
+    if (onSelectIncident !== undefined) {
+      onSelectIncident(id);
+    } else {
+      setUncontrolledIncidentId(id);
+    }
+  };
   const [state, setState] = useState<IncidentsState>({ kind: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
@@ -111,17 +124,21 @@ export function IncidentsPanel({
     return state.items.filter((incident) => incident.openedAt >= cutoff);
   }, [state, timeWindow]);
 
-  // Keep selected incident detail synchronized with active filters:
-  // close the detail view when the incident falls outside the filtered list.
+  // Keep selected incident detail synchronized when active filters change:
+  // close the detail view when the incident falls outside the filtered list,
+  // unless no filters are active (allowing deep-linked invalid/older incident IDs
+  // to render their own detail or recovery path).
+  const hasActiveFilter = filter !== 'all' || serviceFilter !== 'all' || timeWindow !== 'all';
   useEffect(() => {
     if (
+      hasActiveFilter &&
       selectedIncidentId !== null &&
       state.kind === 'ready' &&
       !visibleItems.some((item) => item.id === selectedIncidentId)
     ) {
       setSelectedIncidentId(null);
     }
-  }, [selectedIncidentId, state.kind, visibleItems]);
+  }, [hasActiveFilter, selectedIncidentId, state.kind, visibleItems]);
 
   const handleLoadMore = async (): Promise<void> => {
     if (state.kind !== 'ready' || state.nextCursor === undefined || loadingMore) {

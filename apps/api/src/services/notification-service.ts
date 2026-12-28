@@ -289,7 +289,7 @@ export function createNotificationDispatcher(
       timestamp,
       ...(options.dashboardBaseUrl !== undefined
         ? {
-            url: `${options.dashboardBaseUrl.replace(/\/+$/, '')}/?view=incidents&incident=${encodeURIComponent(incident.id)}`,
+            url: `${options.dashboardBaseUrl.replace(/\/+$/, '')}/?view=incidents&incident=${encodeURIComponent(incident.id)}&service=${encodeURIComponent(incident.serviceId)}`,
           }
         : {}),
     };
