@@ -4,6 +4,7 @@ import {
   type ChangeMarkerResponse,
   type IncidentResponse,
   type MeasurementResponse,
+  type MetricRuleOperator,
   type MetricRuleResponse,
 } from '@pulseboard/shared';
 import { useId, useMemo, useState } from 'react';
@@ -32,6 +33,13 @@ const PAD_LEFT = 58;
 const PAD_RIGHT = 20;
 const PAD_TOP = 20;
 const PAD_BOTTOM = 32;
+
+const OPERATOR_SYMBOLS: Readonly<Record<MetricRuleOperator, string>> = {
+  gt: '>',
+  gte: '>=',
+  lt: '<',
+  lte: '<=',
+};
 
 function formatAxisNumber(value: number): string {
   if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}k`;
@@ -349,7 +357,7 @@ export function MetricChart({
           {/* Applicable metric rule threshold lines */}
           {applicableRules.map((rule) => {
             const y = valueToY(rule.threshold);
-            const opSymbol = rule.operator === 'gt' ? '>' : '<';
+            const opSymbol = OPERATOR_SYMBOLS[rule.operator];
             return (
               <g key={rule.id} className="chart-threshold-line">
                 <line
@@ -497,7 +505,7 @@ export function MetricChart({
         <div className="chart-footer-meta" data-testid="chart-thresholds">
           {applicableRules.map((rule) => (
             <span key={rule.id} className="metric-chip">
-              Threshold: avg {rule.operator === 'gt' ? '>' : '<'} {formatAxisNumber(rule.threshold)}
+              Threshold: avg {OPERATOR_SYMBOLS[rule.operator]} {formatAxisNumber(rule.threshold)}
               {unitSuffix}
             </span>
           ))}

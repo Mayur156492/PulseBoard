@@ -1889,4 +1889,67 @@ describe('App', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Inspect service metrics' }));
     expect(await screen.findByLabelText('Service telemetry and charts')).toBeDefined();
   });
+
+  it('renders inclusive threshold operators (>= and <=) accurately on both the chart line and footer', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    const t1 = Date.parse('2026-10-04T11:55:00.000Z');
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMetricRules: vi.fn(async () => ({
+        rules: [
+          {
+            id: 'rul_gte',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'gte' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 1,
+            createdAt: toServerTimestamp(t0),
+          },
+          {
+            id: 'rul_lte',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'lte' as const,
+            threshold: 50,
+            windowMs: 300_000,
+            minSamples: 1,
+            createdAt: toServerTimestamp(t0),
+          },
+        ],
+      })),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm_inc_1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 120,
+            eventTimestamp: toServerTimestamp(t0),
+            receivedAt: toServerTimestamp(t0),
+          },
+          {
+            id: 'm_inc_2',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 210,
+            eventTimestamp: toServerTimestamp(t1),
+            receivedAt: toServerTimestamp(t1),
+          },
+        ],
+      })),
+    });
+
+    render(<App client={client} />);
+
+    // Both SVG threshold lines and footer chips use >= and <=
+    expect(await screen.findByText('Rule >= 200 ms')).toBeDefined();
+    expect(screen.getByText('Rule <= 50 ms')).toBeDefined();
+    const footer = screen.getByTestId('chart-thresholds');
+    expect(footer.textContent).toContain('Threshold: avg >= 200 ms');
+    expect(footer.textContent).toContain('Threshold: avg <= 50 ms');
+  });
 });
