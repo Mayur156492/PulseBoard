@@ -1,6 +1,5 @@
 import {
   formatServerTimestamp,
-  toServerTimestamp,
   type ChangeMarkerKind,
   type ChangeMarkerResponse,
   type IncidentResponse,
@@ -17,6 +16,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
 import { apiBaseUrl } from '../config.js';
+import {
+  describeUpstreamClue,
+  formatExactUtc,
+  formatLocalDateTime,
+} from '../utils/format.js';
 import type { IncidentEvidenceRequest } from './IncidentDetailCard.js';
 import {
   formatSampleAge,
@@ -1184,7 +1188,7 @@ export function ServiceDetailPanel({
                 <strong>Potential upstream cause:</strong>{' '}
                 {impactState.impact.affectedUpstream.map((node, index) => (
                   <span key={node.id}>
-                    {index > 0 ? ', ' : ''}
+                    {index > 0 ? '; ' : ''}
                     <button
                       type="button"
                       className="link-button"
@@ -1192,11 +1196,7 @@ export function ServiceDetailPanel({
                     >
                       {node.name}
                     </button>{' '}
-                    ({node.status}
-                    {node.openIncidentCount > 0
-                      ? `, ${String(node.openIncidentCount)} open incident${node.openIncidentCount === 1 ? '' : 's'}`
-                      : ''}
-                    )
+                    ({describeUpstreamClue(node.status, node.openIncidentCount)})
                   </span>
                 ))}
               </div>
@@ -1853,12 +1853,19 @@ export function ServiceDetailPanel({
                       <StatusBadge status={incident.status} />
                     </td>
                     <td className="mono-cell">{incident.incidentType}</td>
-                    <td className="tabular">
-                      {formatServerTimestamp(toServerTimestamp(incident.openedAt))}
+                    <td className="tabular" title={formatExactUtc(incident.openedAt)}>
+                      {formatLocalDateTime(incident.openedAt)}
                     </td>
-                    <td className="tabular">
+                    <td
+                      className="tabular"
+                      title={
+                        incident.resolvedAt !== null
+                          ? formatExactUtc(incident.resolvedAt)
+                          : undefined
+                      }
+                    >
                       {incident.resolvedAt !== null
-                        ? formatServerTimestamp(toServerTimestamp(incident.resolvedAt))
+                        ? formatLocalDateTime(incident.resolvedAt)
                         : '—'}
                     </td>
                   </tr>

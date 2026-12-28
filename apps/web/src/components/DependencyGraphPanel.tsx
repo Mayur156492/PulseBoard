@@ -5,6 +5,7 @@ import type {
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { describeUpstreamClue } from '../utils/format.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export interface DependencyGraphPanelProps {
@@ -24,8 +25,20 @@ interface PositionedNode {
   readonly y: number;
 }
 
-const NODE_WIDTH = 170;
+const NODE_WIDTH = 176;
 const NODE_HEIGHT = 56;
+
+function shortNodeStatus(node: DependencyGraphNode): string {
+  const hbLabel =
+    node.status === 'healthy'
+      ? 'Healthy'
+      : node.status === 'stale'
+        ? 'Stale heartbeat'
+        : 'Awaiting';
+  return node.openIncidentCount > 0
+    ? `${hbLabel} · ${String(node.openIncidentCount)} open`
+    : hbLabel;
+}
 
 function layoutNodes(graph: DependencyGraphResponse): {
   readonly positions: Map<string, PositionedNode>;
@@ -72,10 +85,10 @@ function layoutNodes(graph: DependencyGraphResponse): {
     columns.set(col, list);
   }
 
-  const colGap = 230;
-  const rowGap = 84;
-  const padX = 24;
-  const padY = 24;
+  const colGap = 236;
+  const rowGap = 80;
+  const padX = 20;
+  const padY = 20;
   const positions = new Map<string, PositionedNode>();
   let maxRows = 1;
 
@@ -93,8 +106,8 @@ function layoutNodes(graph: DependencyGraphResponse): {
   const colCount = Math.max(1, maxDepth + 1);
   return {
     positions,
-    width: Math.max(480, padX * 2 + (colCount - 1) * colGap + NODE_WIDTH),
-    height: Math.max(160, padY * 2 + (maxRows - 1) * rowGap + NODE_HEIGHT),
+    width: Math.max(460, padX * 2 + (colCount - 1) * colGap + NODE_WIDTH),
+    height: Math.max(150, padY * 2 + (maxRows - 1) * rowGap + NODE_HEIGHT),
   };
 }
 
@@ -178,30 +191,36 @@ export function DependencyGraphPanel({
       <div className="panel-header">
         <div>
           <h2 id="dependencies-heading">Service dependencies</h2>
-          <p className="panel-subtitle">
-            Directed dependency topology used to identify upstream root causes and downstream blast
-            radius.
-          </p>
         </div>
+        <span className="dep-direction-legend" data-testid="dependency-direction-legend">
+          Caller → Depends on
+        </span>
       </div>
 
-      {state.kind === 'loading' && <p className="state-message">Loading dependency graph…</p>}
+      {state.kind === 'loading' && <p className="state-message">Loading dependencies…</p>}
 
       {state.kind === 'error' && (
-        <p role="alert" className="state-message">
-          {state.message}
-        </p>
+        <div role="alert" className="error-recovery-box">
+          <p className="state-message">{state.message}</p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => setLocalReload((n) => n + 1)}
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {state.kind === 'ready' && state.graph.nodes.length < 2 && (
         <div className="empty-state">
-          <p>Register at least two services to map dependencies between them.</p>
+          <p>Register at least two services on Overview to map dependencies between them.</p>
         </div>
       )}
 
       {state.kind === 'ready' && state.graph.nodes.length >= 2 && (
         <>
-          <form className="register-form" onSubmit={(e) => void handleAddDependency(e)} noValidate>
+          <form className="register-form dep-add-form" onSubmit={(e) => void handleAddDependency(e)} noValidate>
             <div className="rule-form-grid">
               <div className="form-field">
                 <label htmlFor="dep-source-select">Service</label>
@@ -240,7 +259,7 @@ export function DependencyGraphPanel({
               </p>
             )}
             <div className="form-actions">
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <button type="submit" className="btn btn-primary btn-compact" disabled={submitting}>
                 {submitting ? 'Adding…' : 'Add dependency'}
               </button>
             </div>
@@ -249,6 +268,8 @@ export function DependencyGraphPanel({
           {(() => {
             const { positions, width, height } = layoutNodes(state.graph);
             const nameById = new Map(state.graph.nodes.map((n) => [n.id, n.name]));
+            const selectedNode =
+              selectedNodeId !== null ? positions.get(selectedNodeId)?.node : undefined;
 
             return (
               <>
@@ -271,7 +292,18 @@ export function DependencyGraphPanel({
                         markerHeight="7"
                         orient="auto-start-reverse"
                       >
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+                      </marker>
+                      <marker
+                        id="dep-arrow-active"
+                        viewBox="0 0 10 10"
+                        refX="9"
+                        refY="5"
+                        markerWidth="7"
+                        markerHeight="7"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
                       </marker>
                     </defs>
 
@@ -279,6 +311,10 @@ export function DependencyGraphPanel({
                       const from = positions.get(edge.serviceId);
                       const to = positions.get(edge.dependsOnServiceId);
                       if (from === undefined || to === undefined) return null;
+                      const isConnected =
+                        selectedNodeId !== null &&
+                        (edge.serviceId === selectedNodeId ||
+                          edge.dependsOnServiceId === selectedNodeId);
                       const x1 = from.x + NODE_WIDTH;
                       const y1 = from.y + NODE_HEIGHT / 2;
                       const x2 = to.x;
@@ -289,9 +325,10 @@ export function DependencyGraphPanel({
                           key={`${edge.serviceId}->${edge.dependsOnServiceId}`}
                           d={`M ${String(x1)} ${String(y1)} C ${String(midX)} ${String(y1)}, ${String(midX)} ${String(y2)}, ${String(x2)} ${String(y2)}`}
                           fill="none"
-                          stroke="#64748b"
-                          strokeWidth="1.75"
-                          markerEnd="url(#dep-arrow)"
+                          stroke={isConnected ? 'var(--accent)' : 'var(--text-muted)'}
+                          strokeWidth={isConnected ? '2.25' : '1.5'}
+                          opacity={selectedNodeId !== null && !isConnected ? '0.45' : '1'}
+                          markerEnd={isConnected ? 'url(#dep-arrow-active)' : 'url(#dep-arrow)'}
                         />
                       );
                     })}
@@ -301,18 +338,19 @@ export function DependencyGraphPanel({
                       const strokeColor = isSelected
                         ? 'var(--accent)'
                         : node.openIncidentCount > 0
-                          ? '#f87171'
+                          ? 'var(--status-danger)'
                           : node.status === 'stale'
-                            ? '#f59e0b'
+                            ? 'var(--status-warn)'
                             : node.status === 'healthy'
-                              ? '#34d399'
-                              : '#475569';
+                              ? 'var(--status-ok)'
+                              : 'var(--border-strong)';
                       return (
                         <g
                           key={node.id}
                           className="graph-node"
                           role="button"
                           tabIndex={0}
+                          aria-pressed={isSelected}
                           aria-label={`Inspect dependency context for ${node.name}`}
                           transform={`translate(${String(x)}, ${String(y)})`}
                           onClick={() => setSelectedNodeId(node.id)}
@@ -323,22 +361,20 @@ export function DependencyGraphPanel({
                             }
                           }}
                         >
+                          <title>{`${node.name} — ${describeUpstreamClue(node.status, node.openIncidentCount)}`}</title>
                           <rect
                             width={NODE_WIDTH}
                             height={NODE_HEIGHT}
-                            rx="8"
+                            rx="6"
                             fill="var(--bg-panel)"
                             stroke={strokeColor}
                             strokeWidth={isSelected ? '2.5' : '1.5'}
                           />
-                          <text x="12" y="24" fill="var(--text-primary)" fontSize="13" fontWeight="600">
-                            {node.name.length > 18 ? `${node.name.slice(0, 17)}…` : node.name}
+                          <text x="12" y="24" fill="var(--text-primary)" fontSize="12.5" fontWeight="600">
+                            {node.name.length > 19 ? `${node.name.slice(0, 18)}…` : node.name}
                           </text>
                           <text x="12" y="42" fill="var(--text-secondary)" fontSize="11">
-                            {node.status}
-                            {node.openIncidentCount > 0
-                              ? ` · ${String(node.openIncidentCount)} open`
-                              : ''}
+                            {shortNodeStatus(node)}
                           </text>
                         </g>
                       );
@@ -346,17 +382,12 @@ export function DependencyGraphPanel({
                   </svg>
                 </div>
 
-                {(() => {
-                  const selectedNode =
-                    selectedNodeId !== null ? positions.get(selectedNodeId)?.node : undefined;
-                  if (selectedNode === undefined) {
-                    return (
-                      <p className="graph-hint">
-                        Click any service node above to inspect what it depends on and its
-                        affected downstream services.
-                      </p>
-                    );
-                  }
+                {selectedNode === undefined ? (
+                  <p className="graph-hint">
+                    Select any service node or row below to inspect its upstream dependencies and
+                    affected downstream services.
+                  </p>
+                ) : (() => {
                   const dependsOn = state.graph.edges
                     .filter((e) => e.serviceId === selectedNode.id)
                     .map((e) => positions.get(e.dependsOnServiceId)?.node)
@@ -365,13 +396,24 @@ export function DependencyGraphPanel({
                     .filter((e) => e.dependsOnServiceId === selectedNode.id)
                     .map((e) => positions.get(e.serviceId)?.node)
                     .filter((n): n is DependencyGraphNode => n !== undefined);
+                  const affectedUpstream = dependsOn.filter(
+                    (n) => n.status === 'stale' || n.openIncidentCount > 0,
+                  );
 
                   return (
                     <div className="graph-selection-card" aria-label="Selected dependency node">
-                      <div className="panel-header">
+                      <div className="service-header-top">
                         <div className="detail-title-row">
                           <h3>{selectedNode.name}</h3>
                           <StatusBadge status={selectedNode.status} />
+                          <span
+                            className="service-incident-state"
+                            data-open={selectedNode.openIncidentCount > 0 ? 'true' : 'false'}
+                          >
+                            {selectedNode.openIncidentCount > 0
+                              ? `${String(selectedNode.openIncidentCount)} open ${selectedNode.openIncidentCount === 1 ? 'incident' : 'incidents'}`
+                              : 'No open incidents'}
+                          </span>
                         </div>
                         <button
                           type="button"
@@ -381,12 +423,32 @@ export function DependencyGraphPanel({
                           Open service detail
                         </button>
                       </div>
-                      <dl className="meta-grid">
+
+                      {affectedUpstream.length > 0 && (
+                        <div className="root-cause-banner dep-clue-banner" role="status">
+                          <strong>Upstream clue:</strong>{' '}
+                          {affectedUpstream.map((node, i) => (
+                            <span key={node.id}>
+                              {i > 0 ? '; ' : ''}
+                              <button
+                                type="button"
+                                className="link-button"
+                                onClick={() => setSelectedNodeId(node.id)}
+                              >
+                                {node.name}
+                              </button>{' '}
+                              ({describeUpstreamClue(node.status, node.openIncidentCount)})
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <dl className="meta-grid dep-context-grid">
                         <div>
-                          <dt>Depends on</dt>
+                          <dt>Depends on (upstream)</dt>
                           <dd>
                             {dependsOn.length === 0 ? (
-                              <span className="impact-empty">No upstream dependencies</span>
+                              <span className="impact-empty">None</span>
                             ) : (
                               dependsOn.map((dep, i) => (
                                 <span key={dep.id}>
@@ -397,7 +459,10 @@ export function DependencyGraphPanel({
                                     onClick={() => setSelectedNodeId(dep.id)}
                                   >
                                     {dep.name}
-                                  </button>
+                                  </button>{' '}
+                                  <span className="dep-inline-clue">
+                                    ({describeUpstreamClue(dep.status, dep.openIncidentCount)})
+                                  </span>
                                 </span>
                               ))
                             )}
@@ -407,7 +472,7 @@ export function DependencyGraphPanel({
                           <dt>Affected downstream</dt>
                           <dd>
                             {affectedDownstream.length === 0 ? (
-                              <span className="impact-empty">No downstream dependents</span>
+                              <span className="impact-empty">None</span>
                             ) : (
                               affectedDownstream.map((down, i) => (
                                 <span key={down.id}>
@@ -430,9 +495,9 @@ export function DependencyGraphPanel({
                 })()}
 
                 <div className="sub-section">
-                  <h3>Dependency edges</h3>
+                  <h3>Dependencies</h3>
                   {state.graph.edges.length === 0 ? (
-                    <p className="empty-inline">No dependency edges defined yet.</p>
+                    <p className="empty-inline">No dependencies mapped yet.</p>
                   ) : (
                     <div className="table-well">
                       <table className="data-table">
@@ -440,7 +505,7 @@ export function DependencyGraphPanel({
                           <tr>
                             <th scope="col">Service</th>
                             <th scope="col">Depends on</th>
-                            <th scope="col">Target status</th>
+                            <th scope="col">Upstream state</th>
                             <th scope="col" className="num-col">
                               Action
                             </th>
@@ -449,13 +514,19 @@ export function DependencyGraphPanel({
                         <tbody>
                           {state.graph.edges.map((edge) => {
                             const targetNode = positions.get(edge.dependsOnServiceId)?.node;
+                            const isRowSelected =
+                              selectedNodeId === edge.serviceId ||
+                              selectedNodeId === edge.dependsOnServiceId;
                             return (
-                              <tr key={`${edge.serviceId}->${edge.dependsOnServiceId}`}>
+                              <tr
+                                key={`${edge.serviceId}->${edge.dependsOnServiceId}`}
+                                data-selected={isRowSelected ? 'true' : undefined}
+                              >
                                 <td>
                                   <button
                                     type="button"
                                     className="link-button"
-                                    onClick={() => onInspectService(edge.serviceId)}
+                                    onClick={() => setSelectedNodeId(edge.serviceId)}
                                   >
                                     {nameById.get(edge.serviceId) ?? edge.serviceId}
                                   </button>
@@ -464,7 +535,7 @@ export function DependencyGraphPanel({
                                   <button
                                     type="button"
                                     className="link-button"
-                                    onClick={() => onInspectService(edge.dependsOnServiceId)}
+                                    onClick={() => setSelectedNodeId(edge.dependsOnServiceId)}
                                   >
                                     {nameById.get(edge.dependsOnServiceId) ??
                                       edge.dependsOnServiceId}
@@ -472,13 +543,20 @@ export function DependencyGraphPanel({
                                 </td>
                                 <td>
                                   {targetNode !== undefined && (
-                                    <StatusBadge status={targetNode.status} />
+                                    <span className="dep-state-cell">
+                                      <StatusBadge status={targetNode.status} />
+                                      {targetNode.openIncidentCount > 0 && (
+                                        <span className="incident-pill tabular">
+                                          {targetNode.openIncidentCount} open
+                                        </span>
+                                      )}
+                                    </span>
                                   )}
                                 </td>
                                 <td className="num-col">
                                   <button
                                     type="button"
-                                    className="btn btn-ghost"
+                                    className="btn btn-ghost btn-compact"
                                     onClick={() =>
                                       void handleRemoveDependency(
                                         edge.serviceId,

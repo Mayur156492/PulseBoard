@@ -8,6 +8,11 @@ import {
 import { useEffect, useState } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import {
+  describeUpstreamClue,
+  formatExactUtc,
+  formatLocalDateTime,
+} from '../utils/format.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export interface IncidentEvidenceRequest {
@@ -263,10 +268,10 @@ export function IncidentDetailCard({
 
           {state.impact !== null && state.impact.affectedUpstream.length > 0 && (
             <div className="root-cause-banner" role="status">
-              <strong>Correlated upstream degradation:</strong>{' '}
+              <strong>Upstream clue:</strong>{' '}
               {state.impact.affectedUpstream.map((node, index) => (
                 <span key={node.id}>
-                  {index > 0 ? ', ' : ''}
+                  {index > 0 ? '; ' : ''}
                   <button
                     type="button"
                     className="link-button"
@@ -274,7 +279,7 @@ export function IncidentDetailCard({
                   >
                     {node.name}
                   </button>{' '}
-                  ({node.status})
+                  ({describeUpstreamClue(node.status, node.openIncidentCount)})
                 </span>
               ))}
             </div>
@@ -288,20 +293,23 @@ export function IncidentDetailCard({
                 readonly title: string;
                 readonly step?: string;
                 readonly timeLabel: string;
+                readonly utcTitle: string;
               };
               const entries: TimelineItem[] = [
                 {
                   key: 'opened',
                   timestamp: state.incident.openedAt,
                   title: 'Incident detected and opened',
-                  timeLabel: formatServerTimestamp(toServerTimestamp(state.incident.openedAt)),
+                  timeLabel: formatLocalDateTime(state.incident.openedAt),
+                  utcTitle: formatExactUtc(state.incident.openedAt),
                 },
                 ...state.markers.map((marker) => ({
                   key: `marker-${marker.id}`,
                   timestamp: marker.timestamp,
                   title: `${marker.kind === 'deployment' ? 'Deployment' : 'Config change'}: ${marker.title}${marker.version !== undefined ? ` (${marker.version})` : ''}`,
                   step: 'change-marker',
-                  timeLabel: formatServerTimestamp(marker.timestamp),
+                  timeLabel: formatLocalDateTime(marker.timestamp),
+                  utcTitle: formatExactUtc(marker.timestamp),
                 })),
               ];
               if (state.incident.resolvedAt !== null) {
@@ -310,7 +318,8 @@ export function IncidentDetailCard({
                   timestamp: state.incident.resolvedAt,
                   title: 'Service recovered and incident resolved',
                   step: 'resolved',
-                  timeLabel: formatServerTimestamp(toServerTimestamp(state.incident.resolvedAt)),
+                  timeLabel: formatLocalDateTime(state.incident.resolvedAt),
+                  utcTitle: formatExactUtc(state.incident.resolvedAt),
                 });
               }
               entries.sort((a, b) => a.timestamp - b.timestamp);
@@ -324,7 +333,9 @@ export function IncidentDetailCard({
                       {...(entry.step !== undefined ? { 'data-step': entry.step } : {})}
                     >
                       <span className="timeline-title">{entry.title}</span>
-                      <span className="timeline-time tabular">{entry.timeLabel}</span>
+                      <span className="timeline-time tabular" title={entry.utcTitle}>
+                        {entry.timeLabel}
+                      </span>
                     </li>
                   ))}
                   {state.incident.resolvedAt === null && (

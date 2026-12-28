@@ -5,6 +5,7 @@ import type {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { formatExactUtc, formatLocalDateTime } from '../utils/format.js';
 
 export interface NotificationsPanelProps {
   readonly client: ApiClient;
@@ -18,10 +19,6 @@ const EVENT_LABELS: Record<NotificationEventType, string> = {
   test: 'Test notification',
 };
 
-function formatAttemptTime(ms: number): string {
-  return new Date(ms).toLocaleString();
-}
-
 export function NotificationsPanel({
   client,
   refreshToken,
@@ -32,9 +29,11 @@ export function NotificationsPanel({
   const [webhookUrl, setWebhookUrl] = useState('');
   const [enabled, setEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [testError, setTestError] = useState<string | null>(null);
+  const [testSuccess, setTestSuccess] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<readonly NotificationDeliveryRecord[]>([]);
 
   const loadData = useCallback(
@@ -71,8 +70,8 @@ export function NotificationsPanel({
   const handleSave = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     setSaving(true);
-    setActionError(null);
-    setActionSuccess(null);
+    setSaveError(null);
+    setSaveSuccess(null);
     const trimmed = webhookUrl.trim();
     try {
       const updated = await client.updateNotificationConfig({
@@ -81,9 +80,9 @@ export function NotificationsPanel({
       });
       setWebhookUrl(updated.webhookUrl);
       setEnabled(updated.enabled);
-      setActionSuccess('Notification settings saved.');
+      setSaveSuccess('Notification settings saved.');
     } catch (error) {
-      setActionError(describeApiError(error));
+      setSaveError(describeApiError(error));
     } finally {
       setSaving(false);
     }
@@ -91,121 +90,145 @@ export function NotificationsPanel({
 
   const handleSendTest = async (): Promise<void> => {
     setTesting(true);
-    setActionError(null);
-    setActionSuccess(null);
+    setTestError(null);
+    setTestSuccess(null);
     try {
       const result = await client.sendTestNotification();
       const { delivery } = result;
       setDeliveries((prev) => [delivery, ...prev].slice(0, 50));
       if (delivery.status === 'delivered') {
-        setActionSuccess(
+        setTestSuccess(
           `Test notification delivered (HTTP ${String(delivery.httpStatus ?? 200)}).`,
         );
       } else {
-        setActionError(
+        setTestError(
           `Test notification failed: ${delivery.errorMessage ?? `HTTP ${String(delivery.httpStatus ?? 'error')}`}`,
         );
       }
     } catch (error) {
-      setActionError(describeApiError(error));
+      setTestError(describeApiError(error));
     } finally {
       setTesting(false);
     }
   };
 
   return (
-    <section className="panel" aria-labelledby="notifications-heading" data-testid="notifications-panel">
+    <section className="panel notifications-panel" aria-labelledby="notifications-heading" data-testid="notifications-panel">
       <div className="panel-header">
-        <div>
-          <h2 id="notifications-heading">Incident notifications</h2>
-          <p className="panel-subtitle">
-            Deliver incident opening and recovery alerts to a webhook endpoint. Delivery failures
-            are recorded below without interrupting incident tracking.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => void loadData()}
-          disabled={loading}
-        >
-          Refresh log
-        </button>
+        <h2 id="notifications-heading">Incident notifications</h2>
       </div>
 
       {loading && deliveries.length === 0 ? (
-        <p className="empty-state">Loading notification settings…</p>
+        <p className="state-message">Loading notification settings…</p>
       ) : loadError !== null ? (
-        <p role="alert" className="form-error">
-          {loadError}
-        </p>
+        <div role="alert" className="error-recovery-box">
+          <p className="state-message">{loadError}</p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => void loadData()}
+          >
+            Retry
+          </button>
+        </div>
       ) : (
-        <>
-          <form className="register-form" onSubmit={(e) => void handleSave(e)} noValidate>
-            <div className="form-field">
-              <label htmlFor="webhook-url-input">Webhook URL</label>
-              <input
-                id="webhook-url-input"
-                type="url"
-                value={webhookUrl}
-                onChange={(e) => setWebhookUrl(e.target.value)}
-                placeholder="https://hooks.example.com/pulseboard"
-                autoComplete="off"
-              />
-            </div>
-            <div className="form-field">
-              <label className="checkbox-label" htmlFor="notifications-enabled-checkbox">
+        <div className="notifications-stack">
+          <section className="notif-section" aria-labelledby="webhook-config-heading">
+            <h3 id="webhook-config-heading">Webhook configuration</h3>
+            <form className="notif-form" onSubmit={(e) => void handleSave(e)} noValidate>
+              <div className="form-field">
+                <label htmlFor="webhook-url-input">Webhook URL</label>
                 <input
-                  id="notifications-enabled-checkbox"
-                  type="checkbox"
-                  checked={enabled}
-                  onChange={(e) => setEnabled(e.target.checked)}
+                  id="webhook-url-input"
+                  type="url"
+                  value={webhookUrl}
+                  onChange={(e) => setWebhookUrl(e.target.value)}
+                  placeholder="https://hooks.example.com/pulseboard"
+                  autoComplete="off"
                 />
-                <span>Enable incident webhook delivery</span>
-              </label>
-            </div>
-            {actionError !== null && (
-              <p role="alert" className="form-error">
-                {actionError}
-              </p>
-            )}
-            {actionSuccess !== null && (
-              <p role="status" aria-live="polite" className="form-success">
-                {actionSuccess}
-              </p>
-            )}
-            <div className="form-actions" style={{ gap: '0.5rem' }}>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? 'Saving…' : 'Save settings'}
-              </button>
+              </div>
+              <div className="notif-config-footer">
+                <label className="checkbox-label" htmlFor="notifications-enabled-checkbox">
+                  <input
+                    id="notifications-enabled-checkbox"
+                    type="checkbox"
+                    checked={enabled}
+                    onChange={(e) => setEnabled(e.target.checked)}
+                  />
+                  <span>Enable incident webhook delivery</span>
+                </label>
+                <button type="submit" className="btn btn-primary btn-compact" disabled={saving}>
+                  {saving ? 'Saving…' : 'Save settings'}
+                </button>
+              </div>
+              {saveError !== null && (
+                <p role="alert" className="form-error notif-wrap-text">
+                  {saveError}
+                </p>
+              )}
+              {saveSuccess !== null && (
+                <p role="status" aria-live="polite" className="form-success">
+                  {saveSuccess}
+                </p>
+              )}
+            </form>
+          </section>
+
+          <section className="notif-section notif-test-section" aria-labelledby="webhook-test-heading">
+            <div className="notif-test-row">
+              <div>
+                <h3 id="webhook-test-heading">Test delivery</h3>
+                <p className="panel-subtitle">
+                  Send a test event to the saved webhook destination without affecting incidents.
+                </p>
+              </div>
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-compact"
                 disabled={testing || webhookUrl.trim().length === 0}
                 onClick={() => void handleSendTest()}
               >
                 {testing ? 'Sending test…' : 'Send test notification'}
               </button>
             </div>
-          </form>
+            {testError !== null && (
+              <p role="alert" className="form-error notif-wrap-text">
+                {testError}
+              </p>
+            )}
+            {testSuccess !== null && (
+              <p role="status" aria-live="polite" className="form-success">
+                {testSuccess}
+              </p>
+            )}
+          </section>
 
-          <div className="detail-section" style={{ marginTop: '1.5rem' }}>
-            <h3>Recent deliveries</h3>
+          <section className="sub-section notif-history-section" aria-labelledby="deliveries-heading">
+            <div className="sub-section-header">
+              <h3 id="deliveries-heading">Delivery history</h3>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => void loadData()}
+                disabled={loading}
+              >
+                Refresh log
+              </button>
+            </div>
             {deliveries.length === 0 ? (
-              <p className="empty-state">
-                No webhook deliveries recorded yet. Save a webhook URL and send a test notification
-                to verify connectivity.
+              <p className="empty-inline">
+                No deliveries recorded yet. Save a webhook URL and run a test delivery above.
               </p>
             ) : (
               <div className="table-well">
-                <table className="data-table" data-testid="notification-deliveries-table">
+                <table className="data-table notif-deliveries-table" data-testid="notification-deliveries-table">
                   <thead>
                     <tr>
+                      <th scope="col">Status</th>
                       <th scope="col">Time</th>
                       <th scope="col">Event</th>
                       <th scope="col">Service</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Details</th>
+                      <th scope="col">Result</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,9 +239,6 @@ export function NotificationsPanel({
                           : '—';
                       return (
                         <tr key={d.id}>
-                          <td className="tabular">{formatAttemptTime(d.attemptedAt)}</td>
-                          <td>{EVENT_LABELS[d.eventType]}</td>
-                          <td>{svcLabel}</td>
                           <td>
                             <span
                               className="status-pill"
@@ -227,7 +247,12 @@ export function NotificationsPanel({
                               {d.status === 'delivered' ? 'Delivered' : 'Failed'}
                             </span>
                           </td>
-                          <td>
+                          <td className="tabular" title={formatExactUtc(d.attemptedAt)}>
+                            {formatLocalDateTime(d.attemptedAt)}
+                          </td>
+                          <td>{EVENT_LABELS[d.eventType]}</td>
+                          <td className="notif-wrap-text">{svcLabel}</td>
+                          <td className="notif-wrap-text">
                             {d.status === 'delivered'
                               ? `HTTP ${String(d.httpStatus ?? 200)}`
                               : (d.errorMessage ?? `HTTP ${String(d.httpStatus ?? 'error')}`)}
@@ -239,8 +264,8 @@ export function NotificationsPanel({
                 </table>
               </div>
             )}
-          </div>
-        </>
+          </section>
+        </div>
       )}
     </section>
   );

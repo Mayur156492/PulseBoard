@@ -2336,4 +2336,74 @@ describe('App', () => {
       expect(screen.getByRole('button', { name: 'Copied ID' })).toBeDefined();
     });
   });
+
+  it('distinguishes stale vs active-with-open-incident upstream clues in Dependencies, separates Notifications sections, and removes Incident history filler', async () => {
+    const staleUpstream = {
+      id: 'svc_stale_db',
+      name: 'ledger-db',
+      status: 'stale' as const,
+      openIncidentCount: 1,
+    };
+    const activeIncidentUpstream = {
+      id: SERVICE_B.id,
+      name: SERVICE_B.name,
+      status: 'healthy' as const,
+      openIncidentCount: 1,
+    };
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getDependencyGraph: vi.fn(async () => ({
+        nodes: [
+          { id: SERVICE_A.id, name: SERVICE_A.name, status: 'healthy' as const, openIncidentCount: 0 },
+          activeIncidentUpstream,
+          staleUpstream,
+        ],
+        edges: [
+          {
+            serviceId: SERVICE_A.id,
+            dependsOnServiceId: SERVICE_B.id,
+            createdAt: toServerTimestamp(Date.now()),
+          },
+          {
+            serviceId: SERVICE_A.id,
+            dependsOnServiceId: staleUpstream.id,
+            createdAt: toServerTimestamp(Date.now()),
+          },
+        ],
+      })),
+      getNotificationConfig: vi.fn(async () => ({
+        webhookUrl: 'https://hooks.example.com/alerts',
+        enabled: true,
+        updatedAt: toServerTimestamp(Date.now()),
+      })),
+      listNotificationDeliveries: vi.fn(async () => ({ deliveries: [] })),
+    });
+
+    render(<App client={client} />);
+    await screen.findByRole('button', { name: SERVICE_A.name });
+
+    // 1. Dependencies: direction legend + distinct upstream clues
+    fireEvent.click(screen.getByRole('button', { name: 'Dependencies' }));
+    expect(await screen.findByTestId('dependency-direction-legend')).toBeDefined();
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Inspect dependency context for ${SERVICE_A.name}`,
+      }),
+    );
+    const selectionCard = await screen.findByLabelText('Selected dependency node');
+    expect(selectionCard.textContent).toContain('Upstream clue:');
+    expect(selectionCard.textContent).toContain('heartbeat active, 1 open incident');
+    expect(selectionCard.textContent).toContain('stale heartbeat, 1 open incident');
+
+    // 2. Notifications: separate configuration, test delivery, and delivery history sections
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    expect(await screen.findByRole('heading', { name: 'Webhook configuration' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Test delivery' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Delivery history' })).toBeDefined();
+
+    // 3. Incidents: filler subtitle removed
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    expect(await screen.findByRole('heading', { name: 'Incident history' })).toBeDefined();
+    expect(screen.queryByText(/tracked by the backend/i)).toBeNull();
+  });
 });

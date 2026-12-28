@@ -1,12 +1,8 @@
-import {
-  formatServerTimestamp,
-  toServerTimestamp,
-  type IncidentResponse,
-  type IncidentStatus,
-} from '@pulseboard/shared';
+import type { IncidentResponse, IncidentStatus } from '@pulseboard/shared';
 import { useEffect, useMemo, useState } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { formatExactUtc, formatLocalDateTime } from '../utils/format.js';
 import {
   IncidentDetailCard,
   type IncidentEvidenceRequest,
@@ -74,6 +70,7 @@ export function IncidentsPanel({
   const [state, setState] = useState<IncidentsState>({ kind: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   const serviceOptions = useMemo(
     () =>
@@ -115,7 +112,7 @@ export function IncidentsPanel({
       active = false;
       controller.abort();
     };
-  }, [client, filter, serviceFilter, refreshToken]);
+  }, [client, filter, serviceFilter, refreshToken, retryNonce]);
 
   const visibleItems = useMemo(() => {
     if (state.kind !== 'ready') return [];
@@ -174,9 +171,6 @@ export function IncidentsPanel({
       <div className="panel-header">
         <div>
           <h2 id="incidents-heading">Incident history</h2>
-          <p className="panel-subtitle">
-            Deterministic stale-service and metric-threshold incidents tracked by the backend.
-          </p>
         </div>
 
         <div className="incidents-toolbar">
@@ -237,9 +231,16 @@ export function IncidentsPanel({
       {state.kind === 'loading' && <p className="state-message">Loading incidents…</p>}
 
       {state.kind === 'error' && (
-        <p role="alert" className="state-message">
-          {state.message}
-        </p>
+        <div role="alert" className="error-recovery-box">
+          <p className="state-message">{state.message}</p>
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            onClick={() => setRetryNonce((n) => n + 1)}
+          >
+            Retry
+          </button>
+        </div>
       )}
 
       {state.kind === 'ready' && visibleItems.length === 0 && (
@@ -249,6 +250,20 @@ export function IncidentsPanel({
               ? 'No incidents recorded.'
               : 'No incidents match the active filters.'}
           </p>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              style={{ marginTop: '0.6rem' }}
+              onClick={() => {
+                setFilter('all');
+                setServiceFilter('all');
+                setTimeWindow('all');
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
 
@@ -293,12 +308,19 @@ export function IncidentsPanel({
                           {svcName}
                         </button>
                       </td>
-                      <td className="tabular">
-                        {formatServerTimestamp(toServerTimestamp(incident.openedAt))}
+                      <td className="tabular" title={formatExactUtc(incident.openedAt)}>
+                        {formatLocalDateTime(incident.openedAt)}
                       </td>
-                      <td className="tabular">
+                      <td
+                        className="tabular"
+                        title={
+                          incident.resolvedAt !== null
+                            ? formatExactUtc(incident.resolvedAt)
+                            : undefined
+                        }
+                      >
                         {incident.resolvedAt !== null
-                          ? formatServerTimestamp(toServerTimestamp(incident.resolvedAt))
+                          ? formatLocalDateTime(incident.resolvedAt)
                           : '—'}
                       </td>
                       <td className="mono-id">
