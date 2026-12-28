@@ -682,6 +682,29 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           refreshing={isRefreshing}
         />
 
+        {(streamStatus === 'reconnecting' || streamStatus === 'disconnected') && (
+          <div
+            className="stream-recovery-banner"
+            role="status"
+            aria-live="polite"
+            data-testid="stream-reconnecting-banner"
+          >
+            <span>
+              {streamStatus === 'reconnecting'
+                ? 'Live stream reconnecting — data may be slightly behind until the connection recovers.'
+                : 'Live stream offline — automatic updates are paused.'}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+            >
+              Refresh now
+            </button>
+          </div>
+        )}
+
         {authRequired ? (
           <section className="panel" aria-labelledby="signin-heading">
             <h2 id="signin-heading">Operator sign in</h2>
@@ -768,6 +791,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                   onFocusServiceHandled={handleFocusServiceHandled}
                   onSelectService={handleSelectServiceFromList}
                   onServiceCreated={handleServiceCreated}
+                  onRetry={handleRefresh}
                 />
               )}
               {(!isNarrowViewport || (mobileDetailOpen && selectedServiceId !== null)) && (

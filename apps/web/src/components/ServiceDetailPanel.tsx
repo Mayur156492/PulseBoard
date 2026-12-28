@@ -62,6 +62,18 @@ export function buildHeartbeatSetupCommand(
   return `curl -X POST ${url} -H "Content-Type: application/json" -d "{}"`;
 }
 
+export function buildMeasurementSetupCommand(
+  baseUrl: string,
+  serviceId: string,
+  authEnabled: boolean,
+): string {
+  const url = `${baseUrl}/services/${serviceId}/measurements`;
+  if (authEnabled) {
+    return `curl -X POST ${url} -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" -d "{\\"metric\\":\\"latency_ms\\",\\"value\\":120}"`;
+  }
+  return `curl -X POST ${url} -H "Content-Type: application/json" -d "{\\"metric\\":\\"latency_ms\\",\\"value\\":120}"`;
+}
+
 type DetailState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'loading' }
@@ -211,6 +223,8 @@ export function ServiceDetailPanel({
   const [sendingHeartbeat, setSendingHeartbeat] = useState(false);
   const [heartbeatFeedback, setHeartbeatFeedback] = useState<string | null>(null);
   const [copiedCommand, setCopiedCommand] = useState(false);
+  const [copiedMeasurementCommand, setCopiedMeasurementCommand] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [activeMute, setActiveMute] = useState<ServiceMuteRecord | null>(null);
   const [muteFormOpen, setMuteFormOpen] = useState(false);
   const [muteDurationMinutes, setMuteDurationMinutes] = useState('60');
@@ -233,6 +247,7 @@ export function ServiceDetailPanel({
     setLoadMoreError(null);
     setHeartbeatFeedback(null);
     setCopiedCommand(false);
+    setCopiedMeasurementCommand(false);
     setServiceLatestSampleTs(null);
     if (controlledSelectedMetric === undefined) {
       setUncontrolledChartMetric(null);
@@ -322,7 +337,7 @@ export function ServiceDetailPanel({
       active = false;
       controller.abort();
     };
-  }, [client, serviceId, refreshToken, onStatusObserved]);
+  }, [client, serviceId, refreshToken, retryNonce, onStatusObserved]);
 
   // Fetch measurements for the selected service + metric filter.
   useEffect(() => {
@@ -391,7 +406,7 @@ export function ServiceDetailPanel({
       active = false;
       controller.abort();
     };
-  }, [client, serviceId, appliedMetric, refreshToken]);
+  }, [client, serviceId, appliedMetric, refreshToken, retryNonce]);
 
   // Fetch metric rollups for the selected service + window.
   useEffect(() => {
@@ -753,6 +768,24 @@ export function ServiceDetailPanel({
     }
   };
 
+  const handleCopyMeasurementCommand = async (id: string): Promise<void> => {
+    const cmd = buildMeasurementSetupCommand(apiBaseUrl, id, authEnabled);
+    if (
+      typeof navigator === 'undefined' ||
+      navigator.clipboard === undefined ||
+      typeof navigator.clipboard.writeText !== 'function'
+    ) {
+      setCopiedMeasurementCommand(false);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedMeasurementCommand(true);
+    } catch {
+      setCopiedMeasurementCommand(false);
+    }
+  };
+
   const handleStartMute = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (serviceId === null || muteSubmitting) return;
@@ -861,9 +894,16 @@ export function ServiceDetailPanel({
       {detailState.kind === 'error' && (
         <>
           <h2 id="detail-heading">Service detail</h2>
-          <p role="alert" className="state-message">
-            {detailState.message}
-          </p>
+          <div role="alert" className="error-recovery-box">
+            <p className="state-message">{detailState.message}</p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setRetryNonce((n) => n + 1)}
+            >
+              Retry
+            </button>
+          </div>
         </>
       )}
 
@@ -1009,39 +1049,92 @@ export function ServiceDetailPanel({
             )}
           </div>
 
-          {detailState.detail.status === 'unknown' && (() => {
+          {(detailState.detail.status === 'unknown' ||
+            (measurementsState.kind === 'ready' && serviceLatestSampleTs === null)) && (() => {
+            const hasHeartbeat = detailState.detail.status !== 'unknown';
             const setupCommand = buildHeartbeatSetupCommand(
+              apiBaseUrl,
+              detailState.detail.service.id,
+              authEnabled,
+            );
+            const measurementCommand = buildMeasurementSetupCommand(
               apiBaseUrl,
               detailState.detail.service.id,
               authEnabled,
             );
             return (
               <div className="setup-card" role="region" aria-label="Service setup">
-                <div className="setup-card-header">
-                  <div>
-                    <strong>Waiting for first heartbeat</strong>
-                    <p className="panel-subtitle">
-                      Send a heartbeat from your service (or click Send heartbeat above) to activate
-                      staleness monitoring, then stream numeric measurements.
-                    </p>
-                    {authEnabled && (
-                      <p className="setup-auth-note">
-                        Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code> with a
-                        scoped token issued for this service.
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact"
-                    onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
-                  >
-                    {copiedCommand ? 'Copied' : 'Copy setup command'}
-                  </button>
-                </div>
-                <pre className="setup-code">
-                  <code>{setupCommand}</code>
-                </pre>
+                <ol className="setup-steps" data-testid="setup-progress" aria-label="Setup checklist">
+                  <li className="setup-step" data-done="true">
+                    ✓ Service registered
+                  </li>
+                  <li className="setup-step" data-done={hasHeartbeat ? 'true' : 'false'}>
+                    {hasHeartbeat ? '✓ First heartbeat received' : '2. Send first heartbeat'}
+                  </li>
+                  <li className="setup-step" data-done="false">
+                    3. Stream first measurement
+                  </li>
+                </ol>
+
+                {!hasHeartbeat ? (
+                  <>
+                    <div className="setup-card-header">
+                      <div>
+                        <strong>Waiting for first heartbeat</strong>
+                        <p className="panel-subtitle">
+                          Send a heartbeat from your service (or click Send heartbeat above) to
+                          activate staleness monitoring, then stream numeric measurements.
+                        </p>
+                        {authEnabled && (
+                          <p className="setup-auth-note">
+                            Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
+                            with a scoped token issued for this service.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
+                      >
+                        {copiedCommand ? 'Copied' : 'Copy setup command'}
+                      </button>
+                    </div>
+                    <pre className="setup-code">
+                      <code>{setupCommand}</code>
+                    </pre>
+                  </>
+                ) : (
+                  <>
+                    <div className="setup-card-header">
+                      <div>
+                        <strong>Waiting for first measurement</strong>
+                        <p className="panel-subtitle">
+                          Heartbeats are active. Send a numeric measurement to populate charts and
+                          enable threshold rules.
+                        </p>
+                        {authEnabled && (
+                          <p className="setup-auth-note">
+                            Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code>{' '}
+                            with a scoped token issued for this service.
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact"
+                        onClick={() =>
+                          void handleCopyMeasurementCommand(detailState.detail.service.id)
+                        }
+                      >
+                        {copiedMeasurementCommand ? 'Copied' : 'Copy measurement command'}
+                      </button>
+                    </div>
+                    <pre className="setup-code">
+                      <code>{measurementCommand}</code>
+                    </pre>
+                  </>
+                )}
               </div>
             );
           })()}
@@ -1057,7 +1150,7 @@ export function ServiceDetailPanel({
                 >
                   {isFresh
                     ? `Receiving live measurements — latest service sample ${ageLabel}.`
-                    : `Telemetry received — latest service sample ${ageLabel}.`}
+                    : `Telemetry received — latest service sample ${ageLabel} (historical).`}
                 </p>
               );
             })()}
@@ -1437,17 +1530,40 @@ export function ServiceDetailPanel({
         )}
 
         {measurementsState.kind === 'error' && (
-          <p role="alert" className="state-message">
-            {measurementsState.message}
-          </p>
+          <div role="alert" className="error-recovery-box">
+            <p className="state-message">{measurementsState.message}</p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => setRetryNonce((n) => n + 1)}
+            >
+              Retry
+            </button>
+          </div>
         )}
 
         {measurementsState.kind === 'ready' && measurementsState.items.length === 0 && (
-          <p className="empty-inline">
-            {appliedMetric !== undefined
-              ? `No measurements recorded for metric "${appliedMetric}".`
-              : 'No telemetry measurements recorded for this service yet.'}
-          </p>
+          appliedMetric !== undefined ? (
+            <div className="empty-inline-box" data-testid="filtered-empty-measurements">
+              <p className="empty-inline">
+                No measurements match metric filter &ldquo;{appliedMetric}&rdquo;.
+              </p>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  setMetricInput('');
+                  setAppliedMetric(undefined);
+                }}
+              >
+                Clear metric filter
+              </button>
+            </div>
+          ) : (
+            <p className="empty-inline" data-testid="waiting-for-telemetry">
+              Waiting for telemetry — no measurements recorded for this service yet.
+            </p>
+          )
         )}
 
         <div className="maintenance-section" aria-label="Change markers" style={{ marginTop: '0.5rem' }}>

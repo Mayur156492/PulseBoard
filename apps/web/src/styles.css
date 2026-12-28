@@ -1358,6 +1358,55 @@ input[aria-invalid="true"] {
   border-radius: var(--radius-md);
 }
 
+.setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0 0 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.setup-step {
+  color: var(--text-secondary);
+}
+
+.setup-step[data-done="true"] {
+  color: var(--status-ok);
+}
+
+.error-recovery-box,
+.empty-inline-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin: 0.5rem 0;
+}
+
+.stream-recovery-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.95rem;
+  background: var(--status-warn-bg);
+  border: 1px solid var(--status-warn-border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+
 .setup-card-header {
   display: flex;
   flex-wrap: wrap;

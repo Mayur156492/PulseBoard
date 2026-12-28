@@ -21,6 +21,7 @@ export interface ServicesPanelProps {
   readonly onFocusServiceHandled?: () => void;
   readonly onSelectService: (serviceId: string) => void;
   readonly onServiceCreated: (service: ServiceRegistrationResponse) => void;
+  readonly onRetry?: () => void;
 }
 
 export function ServicesPanel({
@@ -34,6 +35,7 @@ export function ServicesPanel({
   onFocusServiceHandled,
   onSelectService,
   onServiceCreated,
+  onRetry,
 }: ServicesPanelProps) {
   const [formOpen, setFormOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -158,9 +160,14 @@ export function ServicesPanel({
       {state.kind === 'loading' && <p className="state-message">Loading services…</p>}
 
       {state.kind === 'error' && (
-        <p role="alert" className="state-message">
-          {state.message}
-        </p>
+        <div role="alert" className="error-recovery-box">
+          <p className="state-message">{state.message}</p>
+          {onRetry !== undefined && (
+            <button type="button" className="btn btn-secondary btn-compact" onClick={onRetry}>
+              Retry
+            </button>
+          )}
+        </div>
       )}
 
       {state.kind === 'ready' && state.services.length === 0 && (
@@ -170,6 +177,19 @@ export function ServicesPanel({
             Register a service to start collecting heartbeats, telemetry, and stale-service
             incidents.
           </p>
+          {!formOpen && (
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              style={{ marginTop: '0.65rem' }}
+              onClick={() => {
+                setFormOpen(true);
+                setFormError(null);
+              }}
+            >
+              Register your first service
+            </button>
+          )}
         </div>
       )}
 
@@ -203,7 +223,16 @@ export function ServicesPanel({
             )}
 
             {filteredServices.length === 0 ? (
-              <p className="empty-inline">No services match &ldquo;{searchQuery}&rdquo;.</p>
+              <div className="empty-inline-box">
+                <p className="empty-inline">No services match &ldquo;{searchQuery}&rdquo;.</p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact"
+                  onClick={() => setSearchQuery('')}
+                >
+                  Clear search
+                </button>
+              </div>
             ) : (
               <ul className="service-list">
                 {filteredServices.map((service) => {

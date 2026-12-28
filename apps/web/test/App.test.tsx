@@ -2047,4 +2047,72 @@ describe('App', () => {
       expect(document.activeElement).toBe(screen.getByLabelText('Service telemetry and charts'));
     });
   });
+
+  it('shows setup progression, distinguishes filtered empty telemetry from never-sent telemetry, displays reconnecting banner, and offers Retry on failed requests', async () => {
+    let handlers: RealtimeHandlers | undefined;
+    let shouldFailMeasurements = true;
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => ({
+        service: SERVICE_A,
+        latestHeartbeat: { receivedAt: toServerTimestamp(Date.now()) },
+        status: 'healthy' as const,
+      })),
+      listMeasurements: vi.fn(async (_serviceId, query) => {
+        if (shouldFailMeasurements) {
+          throw new ApiRequestError('Temporary telemetry outage', {
+            code: 'INTERNAL_ERROR',
+            status: 500,
+          });
+        }
+        if (query?.metric === 'missing_metric') {
+          return { measurements: [] };
+        }
+        return { measurements: [] };
+      }),
+    });
+
+    render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: vi.fn() };
+        }}
+      />,
+    );
+
+    // 1. Failed telemetry request exposes Retry button and recovers when clicked
+    expect(await screen.findByText('Temporary telemetry outage')).toBeDefined();
+    shouldFailMeasurements = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    // 2. Heartbeat received, waiting for first measurement -> shows step checklist + measurement command + waiting state
+    const checklist = await screen.findByTestId('setup-progress');
+    expect(checklist.textContent).toContain('✓ First heartbeat received');
+    expect(checklist.textContent).toContain('3. Stream first measurement');
+    expect(screen.getByTestId('waiting-for-telemetry').textContent).toContain(
+      'Waiting for telemetry',
+    );
+    expect(screen.getByRole('button', { name: 'Copy measurement command' })).toBeDefined();
+
+    // 3. Filtering to a metric with no results shows distinguishable filtered-empty state with Clear metric filter
+    fireEvent.change(screen.getByLabelText('Filter by metric name'), {
+      target: { value: 'missing_metric' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    const filteredEmpty = await screen.findByTestId('filtered-empty-measurements');
+    expect(filteredEmpty.textContent).toContain('missing_metric');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear metric filter' }));
+    expect(await screen.findByTestId('waiting-for-telemetry')).toBeDefined();
+
+    // 4. Reconnecting stream status displays clear recovery banner with Refresh now action
+    act(() => {
+      handlers?.onStatusChange('reconnecting');
+    });
+    const reconnecting = await screen.findByTestId('stream-reconnecting-banner');
+    expect(reconnecting.textContent).toContain('Live stream reconnecting');
+    expect(screen.getByRole('button', { name: 'Refresh now' })).toBeDefined();
+  });
 });

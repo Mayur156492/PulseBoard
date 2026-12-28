@@ -53,9 +53,12 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByText('2 registered services')).toBeVisible();
   expect(consoleErrors.filter((e) => e.includes('same key'))).toEqual([]);
 
-  // Send a heartbeat from the UI
+  // Send a heartbeat from the UI and verify setup checklist advances to waiting for first measurement
+  await expect(page.getByTestId('setup-progress')).toContainText('2. Send first heartbeat');
   await page.getByRole('button', { name: 'Send heartbeat' }).click();
   await expect(page.getByRole('status')).toContainText('Heartbeat recorded');
+  await expect(page.getByTestId('setup-progress')).toContainText('✓ First heartbeat received');
+  await expect(page.getByTestId('waiting-for-telemetry')).toBeVisible();
 
   // Resolve payment-api ID from API to post live measurements
   const listRes = await request.get(`${API_BASE}/services`);
