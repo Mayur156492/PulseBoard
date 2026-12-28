@@ -79,6 +79,38 @@ const OPERATOR_SYMBOLS: Record<MetricRuleOperator, string> = {
   lte: '<=',
 };
 
+const OPERATOR_PHRASES: Record<MetricRuleOperator, string> = {
+  gt: 'above',
+  gte: 'at or above',
+  lt: 'below',
+  lte: 'at or below',
+};
+
+function formatWindowPhrase(windowMs: number): string {
+  if (windowMs % 3_600_000 === 0) {
+    const hours = windowMs / 3_600_000;
+    return hours === 1 ? '1 hour' : `${String(hours)} hours`;
+  }
+  if (windowMs % 60_000 === 0) {
+    const mins = windowMs / 60_000;
+    return mins === 1 ? '1 minute' : `${String(mins)} minutes`;
+  }
+  const secs = Math.round(windowMs / 1000);
+  return secs === 1 ? '1 second' : `${String(secs)} seconds`;
+}
+
+function describeRulePlainEnglish(
+  metric: string,
+  operator: MetricRuleOperator,
+  threshold: number,
+  windowMs: number,
+  minSamples: number,
+): string {
+  const sampleText =
+    minSamples === 1 ? 'at least 1 sample' : `at least ${String(minSamples)} samples`;
+  return `Average ${metric} ${OPERATOR_PHRASES[operator]} ${String(threshold)} over ${formatWindowPhrase(windowMs)}, with ${sampleText}.`;
+}
+
 export function ServiceDetailPanel({
   client,
   serviceId,
@@ -417,6 +449,43 @@ export function ServiceDetailPanel({
     }
   };
 
+  const observedMetrics = (() => {
+    const names = new Set<string>();
+    if (summaryState.kind === 'ready') {
+      for (const m of summaryState.metrics) names.add(m.metric);
+    }
+    if (measurementsState.kind === 'ready') {
+      for (const m of measurementsState.items) names.add(m.metric);
+    }
+    return [...names].sort();
+  })();
+
+  const trimmedRuleMetric = ruleMetric.trim();
+  const isUnseenRuleMetric =
+    trimmedRuleMetric.length > 0 && !observedMetrics.includes(trimmedRuleMetric);
+  const parsedThresholdPreview = Number(ruleThreshold);
+  const parsedMinSamplesPreview = Number(ruleMinSamples);
+  const plainEnglishPreview =
+    trimmedRuleMetric.length > 0 &&
+    ruleThreshold.trim().length > 0 &&
+    Number.isFinite(parsedThresholdPreview) &&
+    Number.isInteger(parsedMinSamplesPreview) &&
+    parsedMinSamplesPreview >= 1
+      ? describeRulePlainEnglish(
+          trimmedRuleMetric,
+          ruleOperator,
+          parsedThresholdPreview,
+          summaryWindowMs,
+          parsedMinSamplesPreview,
+        )
+      : null;
+
+  const handleOpenRuleFromChart = (metric: string): void => {
+    setRuleMetric(metric);
+    setRuleFormError(null);
+    setRuleFormOpen(true);
+  };
+
   if (serviceId === null) {
     return (
       <section className="panel detail-panel" aria-labelledby="detail-heading">
@@ -658,10 +727,18 @@ export function ServiceDetailPanel({
                 <input
                   id="rule-metric-input"
                   type="text"
+                  list="observed-metrics-list"
                   value={ruleMetric}
                   onChange={(e) => setRuleMetric(e.target.value)}
-                  placeholder="latency_ms"
+                  placeholder={observedMetrics[0] ?? 'latency_ms'}
                 />
+                {observedMetrics.length > 0 && (
+                  <datalist id="observed-metrics-list">
+                    {observedMetrics.map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                )}
               </div>
               <div className="form-field">
                 <label htmlFor="rule-operator-select">Condition</label>
@@ -699,6 +776,37 @@ export function ServiceDetailPanel({
                 />
               </div>
             </div>
+
+            {observedMetrics.length > 0 && (
+              <div className="metric-suggestions">
+                <span className="suggestion-label">Observed metrics:</span>
+                {observedMetrics.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className="btn btn-filter"
+                    aria-pressed={trimmedRuleMetric === m}
+                    onClick={() => setRuleMetric(m)}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {isUnseenRuleMetric && (
+              <p className="rule-warning" role="status">
+                &ldquo;{trimmedRuleMetric}&rdquo; has not been seen in recent telemetry for this
+                service. Check spelling so the rule matches incoming measurements.
+              </p>
+            )}
+
+            {plainEnglishPreview !== null && (
+              <p className="rule-preview">
+                <strong>Effective rule:</strong> {plainEnglishPreview}
+              </p>
+            )}
+
             {ruleFormError !== null && (
               <p role="alert" className="form-error">
                 {ruleFormError}
@@ -740,25 +848,42 @@ export function ServiceDetailPanel({
                 </tr>
               </thead>
               <tbody>
-                {rulesState.rules.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="mono-cell">{rule.metric}</td>
-                    <td className="mono-cell tabular">
-                      avg {OPERATOR_SYMBOLS[rule.operator]} {rule.threshold}
-                    </td>
-                    <td className="num-col tabular">{Math.round(rule.windowMs / 1000)}s</td>
-                    <td className="num-col tabular">{rule.minSamples}</td>
-                    <td className="num-col">
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={() => void handleDeleteRule(rule.id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {rulesState.rules.map((rule) => {
+                  const hasObservedData = observedMetrics.includes(rule.metric);
+                  return (
+                    <tr key={rule.id}>
+                      <td>
+                        <div className="mono-cell">{rule.metric}</div>
+                        <div className="rule-plain-desc">
+                          {describeRulePlainEnglish(
+                            rule.metric,
+                            rule.operator,
+                            rule.threshold,
+                            rule.windowMs,
+                            rule.minSamples,
+                          )}
+                        </div>
+                        {observedMetrics.length > 0 && !hasObservedData && (
+                          <div className="rule-unmatched-note">No matching telemetry observed</div>
+                        )}
+                      </td>
+                      <td className="mono-cell tabular">
+                        avg {OPERATOR_SYMBOLS[rule.operator]} {rule.threshold}
+                      </td>
+                      <td className="num-col tabular">{Math.round(rule.windowMs / 1000)}s</td>
+                      <td className="num-col tabular">{rule.minSamples}</td>
+                      <td className="num-col">
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          onClick={() => void handleDeleteRule(rule.id)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -817,7 +942,10 @@ export function ServiceDetailPanel({
 
         {measurementsState.kind === 'ready' && measurementsState.items.length > 0 && (
           <>
-            <MetricChart measurements={measurementsState.items} />
+            <MetricChart
+              measurements={measurementsState.items}
+              onCreateRuleForMetric={handleOpenRuleFromChart}
+            />
             <div className="table-well">
               <table className="data-table">
                 <thead>

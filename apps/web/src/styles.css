@@ -984,6 +984,64 @@ input[aria-invalid="true"] {
   margin-bottom: 0.6rem;
 }
 
+.metric-chart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-compact {
+  min-height: 1.9rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.metric-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.suggestion-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.rule-warning {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  background: var(--status-warn-bg);
+  border-left: 3px solid var(--status-warn);
+  border-radius: var(--radius-sm);
+  font-size: 0.83rem;
+  color: var(--text-primary);
+}
+
+.rule-preview {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.rule-preview strong {
+  color: var(--text-primary);
+}
+
+.rule-plain-desc {
+  margin-top: 0.15rem;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.rule-unmatched-note {
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  color: var(--status-warn);
+  font-weight: 550;
+}
+
 .metric-chart-meta {
   display: flex;
   flex-wrap: wrap;

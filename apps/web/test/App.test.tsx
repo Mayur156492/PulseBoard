@@ -591,9 +591,15 @@ describe('App', () => {
     expect(screen.getByText('110')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+    fireEvent.change(screen.getByLabelText('Metric'), { target: { value: 'latency-ms' } });
+    expect(screen.getByText(/has not been seen in recent telemetry/)).toBeDefined();
+
     fireEvent.change(screen.getByLabelText('Metric'), { target: { value: 'latency_ms' } });
     fireEvent.change(screen.getByLabelText('Threshold'), { target: { value: '250' } });
     fireEvent.change(screen.getByLabelText('Min samples'), { target: { value: '2' } });
+    expect(
+      screen.getByText(/Average latency_ms above 250 over 5 minutes, with at least 2 samples/),
+    ).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Save rule' }));
 
     await waitFor(() => {

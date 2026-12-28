@@ -3,6 +3,7 @@ import { useId, useMemo, useState } from 'react';
 
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
+  readonly onCreateRuleForMetric?: (metric: string) => void;
 }
 
 const CHART_WIDTH = 640;
@@ -21,7 +22,7 @@ function formatAxisNumber(value: number): string {
  * Zero-dependency, accessible SVG time-series chart with gradient area fill,
  * mid-range reference tick, and interactive point inspection.
  */
-export function MetricChart({ measurements }: MetricChartProps) {
+export function MetricChart({ measurements, onCreateRuleForMetric }: MetricChartProps) {
   const gradientId = useId();
   const metricNames = useMemo(() => {
     const set = new Set<string>();
@@ -108,24 +109,35 @@ export function MetricChart({ measurements }: MetricChartProps) {
           </span>
         </div>
 
-        {metricNames.length > 1 && (
-          <div className="filter-group" role="group" aria-label="Select chart metric">
-            {metricNames.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="btn btn-filter"
-                aria-pressed={activeMetric === name}
-                onClick={() => {
-                  setSelectedMetric(name);
-                  setHoveredId(null);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="metric-chart-actions">
+          {metricNames.length > 1 && (
+            <div className="filter-group" role="group" aria-label="Select chart metric">
+              {metricNames.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="btn btn-filter"
+                  aria-pressed={activeMetric === name}
+                  onClick={() => {
+                    setSelectedMetric(name);
+                    setHoveredId(null);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          {onCreateRuleForMetric !== undefined && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => onCreateRuleForMetric(activeMetric)}
+            >
+              Create rule for {activeMetric}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="chart-well">
