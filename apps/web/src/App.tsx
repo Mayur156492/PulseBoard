@@ -1,4 +1,5 @@
 import type {
+  IncidentResponse,
   ServerRealtimeMessage,
   ServiceRegistrationResponse,
   ServiceStatus,
@@ -11,6 +12,7 @@ import type {
   RealtimeConnectionStatus,
   RealtimeHandlers,
 } from './api/realtime.js';
+import { ActiveIssuesBanner } from './components/ActiveIssuesBanner.js';
 import { DependencyGraphPanel } from './components/DependencyGraphPanel.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
 import type { IncidentEvidenceRequest } from './components/IncidentDetailCard.js';
@@ -123,6 +125,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [openIncidentCountByServiceId, setOpenIncidentCountByServiceId] = useState<
     Record<string, number>
   >({});
+  const [openIncidentsList, setOpenIncidentsList] = useState<readonly IncidentResponse[]>([]);
 
   useEffect(() => {
     document.documentElement.dataset['theme'] = theme;
@@ -205,12 +208,16 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         }
         setAuthRequired(false);
 
-        const [result, graphResult] = await Promise.all([
+        const [result, graphResult, openIncidentsResult] = await Promise.all([
           client.listServices(controller.signal),
           client.getDependencyGraph(controller.signal).catch(() => null),
+          client.listIncidents({ status: 'open', limit: 25 }, controller.signal).catch(() => null),
         ]);
         if (!active) return;
         setServicesState({ kind: 'ready', services: result.services });
+        if (openIncidentsResult !== null) {
+          setOpenIncidentsList(openIncidentsResult.incidents);
+        }
         setSelectedServiceId((current) => {
           if (current !== null && result.services.some((s) => s.id === current)) {
             setInvalidServiceLinkId(null);
@@ -322,6 +329,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             ...prev,
             [incident.serviceId]: (prev[incident.serviceId] ?? 0) + 1,
           }));
+          setOpenIncidentsList((prev) =>
+            prev.some((i) => i.id === incident.id) ? prev : [incident, ...prev],
+          );
           setLiveIncidentsToken((t) => t + 1);
           if (selectedServiceIdRef.current === incident.serviceId) {
             setLiveDetailToken((t) => t + 1);
@@ -337,6 +347,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               [incident.serviceId]: Math.max(0, current - 1),
             };
           });
+          setOpenIncidentsList((prev) => prev.filter((i) => i.id !== incident.id));
           setLiveIncidentsToken((t) => t + 1);
           if (selectedServiceIdRef.current === incident.serviceId) {
             setLiveDetailToken((t) => t + 1);
@@ -412,6 +423,12 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     setSelectedMetric(null);
     setEvidenceTarget(null);
     setActiveView('overview');
+  }, []);
+
+  const handleOpenIncidentFromOverview = useCallback((incidentId: string, serviceId: string) => {
+    setSelectedServiceId(serviceId);
+    setSelectedIncidentId(incidentId);
+    setActiveView('incidents');
   }, []);
 
   const handleSelectServiceFromList = useCallback((serviceId: string | null) => {
@@ -644,6 +661,14 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </section>
         ) : activeView === 'overview' ? (
           <>
+            <ActiveIssuesBanner
+              openIncidents={openIncidentsList}
+              services={servicesState.kind === 'ready' ? servicesState.services : []}
+              statusByServiceId={statusByServiceId}
+              serviceNameById={serviceNameById}
+              onOpenIncident={handleOpenIncidentFromOverview}
+              onInspectService={handleInspectService}
+            />
             <OverviewMetricsStrip
               services={servicesState.kind === 'ready' ? servicesState.services : []}
               statusByServiceId={statusByServiceId}

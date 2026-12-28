@@ -16,9 +16,10 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
 
   await page.goto('/');
 
-  // 1. Verify API health, live WebSocket badge, and theme toggle
+  // 1. Verify API health, live WebSocket badge, calm empty state, and theme toggle
   await expect(page.getByTestId('health-state')).toContainText('API status: ok');
   await expect(page.getByTestId('stream-status')).toHaveText('Live');
+  await expect(page.getByTestId('calm-system-state')).toContainText('All systems calm');
 
   const initialTheme = await page.locator('html').getAttribute('data-theme');
   const nextTheme = initialTheme === 'dark' ? 'light' : 'dark';
@@ -88,11 +89,22 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
     page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
   ).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
-  await expect(page.getByText('1 open incident')).toBeVisible();
+  await expect(page.getByText('1 open incident', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
 
-  // Reload to confirm the change marker survives reload and renders on the chart
+  // Verify active issues stay visible above the fold on narrow viewport too
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('active-issues-panel')).toBeVisible();
+  await expect(
+    page.getByTestId('active-issues-panel').getByRole('button', { name: 'Open incident' }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // Reload to confirm the change marker survives reload and renders on the chart,
+  // and active issues appear above the fold with direct Open incident action
   await page.reload();
-  await page.getByRole('button', { name: /payment-api/ }).click();
+  await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
+  await page.getByRole('button', { name: /payment-api/ }).first().click();
   await expect(page.getByTestId('chart-change-markers')).toContainText('Release v2.4.0');
 
   // 5. Map dependency payment-api -> postgres-db in Dependencies tab

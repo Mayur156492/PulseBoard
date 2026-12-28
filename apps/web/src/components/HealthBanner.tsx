@@ -14,9 +14,13 @@ export interface HealthBannerProps {
 }
 
 export function HealthBanner({ state, onRefresh, refreshing }: HealthBannerProps) {
+  const hasDegradedCheck =
+    state.kind === 'ready' &&
+    (state.report.status !== 'ok' || state.report.checks.some((c) => c.status !== 'ok'));
+
   return (
     <section
-      className="health-banner"
+      className="health-banner health-banner-compact"
       aria-label="API health"
       aria-live="polite"
       aria-busy={state.kind === 'loading'}
@@ -35,29 +39,37 @@ export function HealthBanner({ state, onRefresh, refreshing }: HealthBannerProps
         )}
 
         {state.kind === 'ready' && (
-          <div data-testid="health-state" className="health-ready">
+          <div data-testid="health-state" className="health-ready-compact">
             <div className="health-summary-row">
               <StatusBadge status={state.report.status} />
-              <p className="health-summary">
-                API status: <strong>{state.report.status}</strong> (version {state.report.version},
-                checked {formatServerTimestamp(state.report.checkedAt)})
-              </p>
+              <span className="health-summary">
+                API status: <strong>{state.report.status}</strong>
+              </span>
+              <details className="health-details" open={hasDegradedCheck}>
+                <summary className="health-details-toggle">System details</summary>
+                <div className="health-details-body">
+                  <p className="health-meta tabular">
+                    version {state.report.version}, checked{' '}
+                    {formatServerTimestamp(state.report.checkedAt)}
+                  </p>
+                  <ul className="health-checks">
+                    {state.report.checks.map((check) => (
+                      <li key={check.name}>
+                        {check.name}: {check.status}
+                        {check.message === undefined ? '' : ` — ${check.message}`}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
             </div>
-            <ul className="health-checks">
-              {state.report.checks.map((check) => (
-                <li key={check.name}>
-                  {check.name}: {check.status}
-                  {check.message === undefined ? '' : ` — ${check.message}`}
-                </li>
-              ))}
-            </ul>
           </div>
         )}
       </div>
 
       <button
         type="button"
-        className="btn btn-secondary"
+        className="btn btn-secondary btn-compact"
         onClick={onRefresh}
         disabled={refreshing}
       >

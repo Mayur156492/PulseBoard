@@ -312,10 +312,128 @@ body {
 }
 
 .workspace {
-  margin-top: 1.35rem;
+  margin-top: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
+}
+
+/* Compact API health status control */
+.health-banner-compact {
+  padding: 0.55rem 0.9rem;
+}
+
+.health-ready-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.health-details {
+  display: inline-block;
+  margin-left: 0.5rem;
+}
+
+.health-details-toggle {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  list-style: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.health-details-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.health-details-body {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.health-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Above-the-fold active issues & calm state */
+.calm-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--status-ok);
+  border-radius: var(--radius-md);
+}
+
+.calm-banner-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.active-issues-panel {
+  padding: 0.9rem 1.1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--status-danger);
+  border-left: 4px solid var(--status-danger);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.active-issues-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.active-issues-list {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.active-issue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.active-issue-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.active-issue-service {
+  font-weight: 600;
+}
+
+.active-issue-kind {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.active-issue-elapsed {
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 /* Operational KPI strip */

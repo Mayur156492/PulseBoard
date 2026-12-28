@@ -1620,4 +1620,42 @@ describe('App', () => {
       expect(screen.queryByTestId('incident-error-recovery')).toBeNull();
     });
   });
+
+  it('shows a calm-system state when healthy and surfaces active issues above the fold to open incidents directly', async () => {
+    // 1. Calm system
+    const calmClient = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getDependencyGraph: vi.fn(async () => ({
+        nodes: [{ id: SERVICE_A.id, name: SERVICE_A.name, status: 'healthy' as const, openIncidentCount: 0 }],
+        edges: [],
+      })),
+      getServiceDetail: vi.fn(async () => ({
+        service: SERVICE_A,
+        latestHeartbeat: { receivedAt: toServerTimestamp(Date.now()) },
+        status: 'healthy' as const,
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [] })),
+    });
+
+    const { unmount } = render(<App client={calmClient} />);
+    expect(await screen.findByTestId('calm-system-state')).toBeDefined();
+    expect(screen.getByTestId('calm-system-state').textContent).toContain('All systems calm');
+    unmount();
+
+    // 2. Active incident above the fold -> click Open incident
+    const activeClient = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listIncidents: vi.fn(async () => ({ incidents: [INCIDENT_OPEN] })),
+      getIncident: vi.fn(async () => INCIDENT_OPEN),
+    });
+
+    render(<App client={activeClient} />);
+    const panel = await screen.findByTestId('active-issues-panel');
+    expect(panel.textContent).toContain('payment-api');
+    expect(panel.textContent).toContain('1 open incident');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open incident' }));
+    expect(await screen.findByRole('heading', { name: 'Incident detail' })).toBeDefined();
+  });
 });
