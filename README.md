@@ -75,6 +75,7 @@ Open **http://localhost:5173** in your browser.
 | `npm run typecheck` | TypeScript strict type-checking across all workspaces |
 | `npm run lint` | ESLint across the monorepo |
 | `npm run test` | Vitest suites across `@pulseboard/shared`, `@pulseboard/api`, and `@pulseboard/web` |
+| `npm run test:e2e` | Playwright headless Chromium browser E2E suite (`e2e/dashboard.spec.ts`) |
 | `npm run build` | Builds shared library, API (`dist/`), and Vite production web bundle |
 
 ---

@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+
+const API_BASE = 'http://127.0.0.1:3100';
+
+test('operator end-to-end workflow: services, live telemetry chart, dependencies, threshold incident, detail timeline, and recovery', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+
+  // 1. Verify API health, live WebSocket badge, and theme toggle
+  await expect(page.getByTestId('health-state')).toContainText('API status: ok');
+  await expect(page.getByTestId('stream-status')).toHaveText('Live');
+
+  const initialTheme = await page.locator('html').getAttribute('data-theme');
+  const nextTheme = initialTheme === 'dark' ? 'light' : 'dark';
+  await page.getByRole('button', { name: `Switch to ${nextTheme} theme` }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', nextTheme);
+  await page.getByRole('button', { name: `Switch to ${initialTheme ?? 'dark'} theme` }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', initialTheme ?? 'dark');
+
+  // 2. Register two services via the UI
+  await page.getByRole('button', { name: 'Register service' }).click();
+  await page.getByLabel('Service name').fill('postgres-db');
+  await page.getByLabel('Description (optional)').fill('Primary relational store');
+  await page.getByRole('button', { name: 'Create service' }).click();
+  await expect(page.getByRole('heading', { name: 'postgres-db' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Register service' }).click();
+  await page.getByLabel('Service name').fill('payment-api');
+  await page.getByLabel('Description (optional)').fill('Checkout API');
+  await page.getByRole('button', { name: 'Create service' }).click();
+  await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
+
+  // Send a heartbeat from the UI
+  await page.getByRole('button', { name: 'Send heartbeat' }).click();
+  await expect(page.getByRole('status')).toContainText('Heartbeat recorded');
+
+  // Resolve payment-api ID from API to post live measurements
+  const listRes = await request.get(`${API_BASE}/services`);
+  expect(listRes.ok()).toBe(true);
+  const { services } = (await listRes.json()) as {
+    services: Array<{ id: string; name: string }>;
+  };
+  const paymentApi = services.find((s) => s.name === 'payment-api');
+  expect(paymentApi).toBeDefined();
+
+  // 3. Configure a threshold rule via the UI (latency_ms > 200, minSamples = 1)
+  await page.getByRole('button', { name: 'Add rule' }).click();
+  await page.getByLabel('Metric', { exact: true }).fill('latency_ms');
+  await page.getByLabel('Threshold').fill('200');
+  await page.getByLabel('Min samples').fill('1');
+  await page.getByRole('button', { name: 'Save rule' }).click();
+  await expect(page.getByText('avg > 200')).toBeVisible();
+
+  // 4. Ingest a breaching latency measurement -> live chart + rollup + incident open without manual refresh
+  const spikeRes = await request.post(`${API_BASE}/services/${paymentApi!.id}/measurements`, {
+    data: { metric: 'latency_ms', value: 350 },
+  });
+  expect(spikeRes.status()).toBe(201);
+
+  await expect(
+    page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
+  ).toBeVisible();
+  await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
+  await expect(page.getByText('1 open incident')).toBeVisible();
+
+  // 5. Map dependency payment-api -> postgres-db in Dependencies tab
+  await page.getByRole('button', { name: 'Dependencies' }).click();
+  await expect(page.getByRole('heading', { name: 'Service dependencies' })).toBeVisible();
+  await page.getByLabel('Service', { exact: true }).selectOption({ label: 'payment-api' });
+  await page.getByLabel('Depends on').selectOption({ label: 'postgres-db' });
+  await page.getByRole('button', { name: 'Add dependency' }).click();
+  await expect(
+    page.getByRole('img', { name: 'Service dependency topology diagram' }),
+  ).toBeVisible();
+
+  // 6. Inspect incident detail & recovery timeline in Incidents tab
+  await page.getByRole('button', { name: /Incidents/ }).click();
+  await expect(page.getByRole('heading', { name: 'Incident history' })).toBeVisible();
+
+  const incRes = await request.get(`${API_BASE}/incidents?status=open`);
+  const { incidents } = (await incRes.json()) as { incidents: Array<{ id: string }> };
+  expect(incidents.length).toBe(1);
+  const incidentId = incidents[0]!.id;
+
+  await page.getByRole('button', { name: incidentId }).click();
+  await expect(page.getByRole('heading', { name: 'Incident detail' })).toBeVisible();
+  await expect(page.getByLabel('Incident recovery timeline')).toContainText(
+    'Awaiting service recovery',
+  );
+
+  // 7. Send low-latency recovery measurements so window average drops below 200 -> incident resolves live
+  for (let i = 0; i < 4; i += 1) {
+    const recRes = await request.post(`${API_BASE}/services/${paymentApi!.id}/measurements`, {
+      data: { metric: 'latency_ms', value: 20 },
+    });
+    expect(recRes.status()).toBe(201);
+  }
+
+  await expect(page.getByLabel('Incident recovery timeline')).toContainText(
+    'Service recovered and incident resolved',
+  );
+});

@@ -16,6 +16,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/coverage/**',
+      'playwright-report/**',
+      'test-results/**',
       '.agents/**',
       '**/*.tsbuildinfo',
     ],
@@ -44,7 +46,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/shared/**/*.ts', 'apps/api/**/*.ts'],
+    files: ['packages/shared/**/*.ts', 'apps/api/**/*.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
     languageOptions: {
       globals: { ...globals.node },
     },
