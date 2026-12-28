@@ -323,7 +323,8 @@ describe('App', () => {
     render(<App client={client} />);
 
     expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
-    expect(await screen.findByText('latency_ms')).toBeDefined();
+    expect(await screen.findByRole('img', { name: /Time-series chart for latency_ms/ })).toBeDefined();
+    expect(screen.getAllByText('latency_ms').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('142.5')).toBeDefined();
     expect(screen.getByText('SERVICE_STALE')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Load more measurements' })).toBeDefined();
@@ -423,7 +424,7 @@ describe('App', () => {
     render(<App client={client} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Load more measurements' }));
-    expect(await screen.findByText('error_rate')).toBeDefined();
+    expect((await screen.findAllByText('error_rate')).length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Send heartbeat' }));
     await waitFor(() => {

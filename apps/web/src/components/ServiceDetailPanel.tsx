@@ -13,6 +13,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { MetricChart } from './MetricChart.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export interface ServiceDetailPanelProps {
@@ -816,6 +817,7 @@ export function ServiceDetailPanel({
 
         {measurementsState.kind === 'ready' && measurementsState.items.length > 0 && (
           <>
+            <MetricChart measurements={measurementsState.items} />
             <div className="table-well">
               <table className="data-table">
                 <thead>
