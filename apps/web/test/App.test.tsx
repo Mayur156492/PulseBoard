@@ -375,7 +375,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
     expect(await screen.findByRole('img', { name: /Time-series chart for latency_ms/ })).toBeDefined();
     expect(screen.getAllByText('latency_ms').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('142.5')).toBeDefined();
+    expect(screen.getAllByText(/142\.5/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('SERVICE_STALE')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Load more measurements' })).toBeDefined();
   });
@@ -1719,5 +1719,80 @@ describe('App', () => {
     } finally {
       window.matchMedia = origMatchMedia;
     }
+  });
+
+  it('shows inferred metric units, rule thresholds, incident markers, and an expandable raw samples table', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    const tInc = Date.parse('2026-10-04T11:55:00.000Z');
+    const tEnd = Date.parse('2026-10-04T11:58:00.000Z');
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMetricRules: vi.fn(async () => ({
+        rules: [
+          {
+            id: 'rul_lat',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'gt' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 1,
+            createdAt: toServerTimestamp(t0),
+          },
+        ],
+      })),
+      listIncidents: vi.fn(async () => ({
+        incidents: [
+          {
+            id: 'inc_chart_1',
+            serviceId: SERVICE_A.id,
+            incidentType: 'METRIC_THRESHOLD' as const,
+            status: 'open' as const,
+            openedAt: tInc,
+            resolvedAt: null,
+          },
+        ],
+      })),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm_1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 120,
+            eventTimestamp: toServerTimestamp(t0),
+            receivedAt: toServerTimestamp(t0),
+          },
+          {
+            id: 'm_2',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 340,
+            eventTimestamp: toServerTimestamp(tEnd),
+            receivedAt: toServerTimestamp(tEnd),
+          },
+        ],
+      })),
+    });
+
+    render(<App client={client} />);
+
+    // Chart displays inferred ms unit, applicable threshold, and incident marker
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for latency_ms \(ms\)/ }),
+    ).toBeDefined();
+    expect(screen.getByTestId('chart-thresholds').textContent).toContain('Threshold: avg > 200 ms');
+    expect(screen.getByTestId('chart-incident-markers').textContent).toContain('Incident opened');
+
+    // Raw samples table is collapsed by default and expands via button toggle
+    const toggle = screen.getByRole('button', { name: 'Show raw samples (2)' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.getElementById('raw-samples-table')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Hide raw samples (2)' }).getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById('raw-samples-table')).not.toBeNull();
   });
 });

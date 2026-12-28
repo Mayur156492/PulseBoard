@@ -224,6 +224,7 @@ export function ServiceDetailPanel({
   const [markerVersion, setMarkerVersion] = useState('');
   const [markerSubmitting, setMarkerSubmitting] = useState(false);
   const [markerError, setMarkerError] = useState<string | null>(null);
+  const [rawSamplesOpen, setRawSamplesOpen] = useState(false);
 
   // Reset metric filter and transient feedback when switching services.
   useEffect(() => {
@@ -248,6 +249,7 @@ export function ServiceDetailPanel({
     setMarkerTitle('');
     setMarkerVersion('');
     setMarkerError(null);
+    setRawSamplesOpen(false);
   }, [serviceId]);
 
   // Fetch service detail and service-scoped incidents.
@@ -1527,36 +1529,56 @@ export function ServiceDetailPanel({
             <MetricChart
               measurements={measurementsState.items}
               markers={markers}
+              rules={rulesState.kind === 'ready' ? rulesState.rules : []}
+              incidents={incidentsState.kind === 'ready' ? incidentsState.items : []}
               rollupWindowMs={summaryWindowMs}
               nowMs={nowMs}
               selectedMetric={selectedChartMetric}
               onSelectMetric={setSelectedChartMetric}
               onCreateRuleForMetric={handleOpenRuleFromChart}
             />
-            <div className="table-well">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Metric</th>
-                    <th scope="col" className="num-col">
-                      Value
-                    </th>
-                    <th scope="col">Event time</th>
-                    <th scope="col">Received</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {measurementsState.items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="mono-cell">{item.metric}</td>
-                      <td className="num-col tabular">{item.value}</td>
-                      <td className="tabular">{formatServerTimestamp(item.eventTimestamp)}</td>
-                      <td className="tabular">{formatServerTimestamp(item.receivedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="raw-samples-disclosure">
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                aria-expanded={rawSamplesOpen}
+                aria-controls="raw-samples-table"
+                onClick={() => setRawSamplesOpen((open) => !open)}
+              >
+                {rawSamplesOpen
+                  ? `Hide raw samples (${String(measurementsState.items.length)})`
+                  : `Show raw samples (${String(measurementsState.items.length)})`}
+              </button>
             </div>
+            {rawSamplesOpen && (
+              <div id="raw-samples-table" className="table-well">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Metric</th>
+                      <th scope="col" className="num-col">
+                        Value
+                      </th>
+                      <th scope="col">Event time (local / UTC)</th>
+                      <th scope="col">Received (UTC)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {measurementsState.items.map((item) => (
+                      <tr key={item.id}>
+                        <td className="mono-cell">{item.metric}</td>
+                        <td className="num-col tabular">{item.value}</td>
+                        <td className="tabular" title={formatServerTimestamp(item.eventTimestamp)}>
+                          {new Date(item.eventTimestamp).toLocaleTimeString()} (
+                          {formatServerTimestamp(item.eventTimestamp)})
+                        </td>
+                        <td className="tabular">{formatServerTimestamp(item.receivedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             {loadMoreError !== null && (
               <p role="alert" className="state-message">

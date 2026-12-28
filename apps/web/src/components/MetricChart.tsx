@@ -1,7 +1,10 @@
 import {
   formatServerTimestamp,
+  toServerTimestamp,
   type ChangeMarkerResponse,
+  type IncidentResponse,
   type MeasurementResponse,
+  type MetricRuleResponse,
 } from '@pulseboard/shared';
 import { useId, useMemo, useState } from 'react';
 
@@ -14,6 +17,8 @@ export const LIVE_TELEMETRY_FRESHNESS_MS = 60_000;
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
   readonly markers?: readonly ChangeMarkerResponse[];
+  readonly rules?: readonly MetricRuleResponse[];
+  readonly incidents?: readonly IncidentResponse[];
   readonly rollupWindowMs?: number;
   readonly nowMs?: number;
   readonly selectedMetric?: string | null;
@@ -22,15 +27,41 @@ export interface MetricChartProps {
 }
 
 const CHART_WIDTH = 640;
-const CHART_HEIGHT = 196;
-const PAD_LEFT = 54;
-const PAD_RIGHT = 18;
-const PAD_TOP = 18;
-const PAD_BOTTOM = 30;
+const CHART_HEIGHT = 212;
+const PAD_LEFT = 58;
+const PAD_RIGHT = 20;
+const PAD_TOP = 20;
+const PAD_BOTTOM = 32;
 
 function formatAxisNumber(value: number): string {
   if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}k`;
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/** Infers a concise display unit from common metric naming conventions. */
+export function inferMetricUnit(metric: string): string | null {
+  const lower = metric.toLowerCase();
+  if (lower.endsWith('_ms') || lower.includes('latency') || lower.endsWith('ms')) return 'ms';
+  if (lower.endsWith('_pct') || lower.endsWith('_percent') || lower.includes('percent')) return '%';
+  if (lower.endsWith('_bytes') || lower.endsWith('_b')) return 'B';
+  if (lower.endsWith('_kb')) return 'KB';
+  if (lower.endsWith('_mb')) return 'MB';
+  if (lower.endsWith('_gb')) return 'GB';
+  if (lower.endsWith('_sec') || lower.endsWith('_seconds') || lower.endsWith('_s')) return 's';
+  if (lower.endsWith('_rps') || lower.includes('req_per_sec')) return 'req/s';
+  return null;
+}
+
+function formatLocalTime(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function formatUtcShort(timestampMs: number): string {
+  return `${formatServerTimestamp(toServerTimestamp(timestampMs)).slice(11, 19)} UTC`;
 }
 
 export function formatSampleAge(timestampMs: number, nowMs: number = Date.now()): string {
@@ -50,12 +81,14 @@ function formatRollupWindowLabel(windowMs: number): string {
 }
 
 /**
- * Zero-dependency, accessible SVG time-series chart with gradient area fill,
- * mid-range reference tick, and interactive point inspection.
+ * Zero-dependency, keyboard-accessible SVG time-series chart with unit inference,
+ * applicable rule thresholds, change & incident markers, and readable local + UTC times.
  */
 export function MetricChart({
   measurements,
   markers = [],
+  rules = [],
+  incidents = [],
   rollupWindowMs,
   nowMs,
   selectedMetric: controlledSelectedMetric,
@@ -103,7 +136,11 @@ export function MetricChart({
     return null;
   }
 
-  const values = series.map((p) => p.value);
+  const unit = inferMetricUnit(activeMetric);
+  const unitSuffix = unit !== null ? ` ${unit}` : '';
+  const applicableRules = rules.filter((r) => r.metric === activeMetric);
+
+  const values = [...series.map((p) => p.value), ...applicableRules.map((r) => r.threshold)];
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
   const midVal = (minVal + maxVal) / 2;
@@ -116,6 +153,16 @@ export function MetricChart({
   const plotWidth = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
   const plotHeight = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
+  const valueToY = (value: number): number => {
+    const yRatio = maxVal === minVal ? 0.5 : (value - minVal) / valueSpan;
+    return PAD_TOP + (1 - yRatio) * plotHeight;
+  };
+
+  const tsToX = (ts: number): number => {
+    const xRatio = maxTs === minTs ? 0.5 : (ts - minTs) / tsSpan;
+    return PAD_LEFT + xRatio * plotWidth;
+  };
+
   const points = series.map((sample, index) => {
     const xRatio =
       series.length === 1
@@ -123,9 +170,8 @@ export function MetricChart({
         : maxTs === minTs
           ? index / (series.length - 1)
           : (sample.eventTimestamp - minTs) / tsSpan;
-    const yRatio = maxVal === minVal ? 0.5 : (sample.value - minVal) / valueSpan;
     const x = PAD_LEFT + xRatio * plotWidth;
-    const y = PAD_TOP + (1 - yRatio) * plotHeight;
+    const y = valueToY(sample.value);
     return { x, y, sample };
   });
 
@@ -150,23 +196,60 @@ export function MetricChart({
 
   const visibleMarkers = markers
     .filter((m) => m.timestamp >= minTs && m.timestamp <= maxTs)
-    .map((marker) => {
-      const xRatio = maxTs === minTs ? 0.5 : (marker.timestamp - minTs) / tsSpan;
-      const x = PAD_LEFT + xRatio * plotWidth;
-      return { marker, x };
-    });
+    .map((marker) => ({ marker, x: tsToX(marker.timestamp) }));
+
+  const visibleIncidentEvents = incidents.flatMap((incident) => {
+    const events: Array<{
+      readonly key: string;
+      readonly kind: 'opened' | 'resolved';
+      readonly timestamp: number;
+      readonly label: string;
+      readonly x: number;
+    }> = [];
+    if (incident.openedAt >= minTs && incident.openedAt <= maxTs) {
+      events.push({
+        key: `${incident.id}-open`,
+        kind: 'opened',
+        timestamp: incident.openedAt,
+        label: `Incident opened (${incident.incidentType})`,
+        x: tsToX(incident.openedAt),
+      });
+    }
+    if (
+      incident.resolvedAt !== null &&
+      incident.resolvedAt >= minTs &&
+      incident.resolvedAt <= maxTs
+    ) {
+      events.push({
+        key: `${incident.id}-resolved`,
+        kind: 'resolved',
+        timestamp: incident.resolvedAt,
+        label: `Incident resolved (${incident.incidentType})`,
+        x: tsToX(incident.resolvedAt),
+      });
+    }
+    return events;
+  });
 
   return (
     <div className="metric-chart-card">
       <div className="metric-chart-header">
         <div className="metric-chart-meta">
           <span className="metric-chip mono-cell">{activeMetric}</span>
+          {unit !== null && <span className="metric-unit-badge">{unit}</span>}
           <span className="metric-chart-stat tabular">
-            {focusedPoint !== null ? 'Selected' : 'Latest'}:{' '}
-            <strong>{formatAxisNumber(readoutSample.value)}</strong>
-            <span className="metric-chart-time">
+            {focusedPoint !== null ? 'Selected' : 'Current'}:{' '}
+            <strong>
+              {formatAxisNumber(readoutSample.value)}
+              {unitSuffix}
+            </strong>
+            <span
+              className="metric-chart-time"
+              title={formatServerTimestamp(readoutSample.eventTimestamp)}
+            >
               {' '}
-              at {formatServerTimestamp(readoutSample.eventTimestamp).slice(11, 19)} UTC
+              at {formatLocalTime(readoutSample.eventTimestamp)} (
+              {formatUtcShort(readoutSample.eventTimestamp)})
             </span>
             <span className="metric-chart-count"> ({series.length} pts)</span>
           </span>
@@ -207,7 +290,7 @@ export function MetricChart({
           className="metric-svg"
           viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
           role="img"
-          aria-label={`Time-series chart for ${activeMetric}: ${String(series.length)} points, min ${formatAxisNumber(minVal)}, max ${formatAxisNumber(maxVal)}, latest ${formatAxisNumber(latest.value)}`}
+          aria-label={`Time-series chart for ${activeMetric}${unit !== null ? ` (${unit})` : ''}: ${String(series.length)} points, min ${formatAxisNumber(minVal)}${unitSuffix}, max ${formatAxisNumber(maxVal)}${unitSuffix}, latest ${formatAxisNumber(latest.value)}${unitSuffix}`}
           onMouseLeave={() => setHoveredId(null)}
         >
           <defs>
@@ -263,9 +346,61 @@ export function MetricChart({
             {formatAxisNumber(minVal)}
           </text>
 
+          {/* Applicable metric rule threshold lines */}
+          {applicableRules.map((rule) => {
+            const y = valueToY(rule.threshold);
+            const opSymbol = rule.operator === 'gt' ? '>' : '<';
+            return (
+              <g key={rule.id} className="chart-threshold-line">
+                <line
+                  x1={PAD_LEFT}
+                  y1={y}
+                  x2={CHART_WIDTH - PAD_RIGHT}
+                  y2={y}
+                  stroke="var(--status-danger)"
+                  strokeWidth="1.5"
+                  strokeDasharray="6 4"
+                />
+                <text
+                  x={CHART_WIDTH - PAD_RIGHT - 2}
+                  y={Math.max(PAD_TOP + 10, y - 4)}
+                  textAnchor="end"
+                  fill="var(--status-danger)"
+                  fontSize="10"
+                  fontWeight="600"
+                >
+                  {`Rule ${opSymbol} ${formatAxisNumber(rule.threshold)}${unitSuffix}`}
+                </text>
+              </g>
+            );
+          })}
+
           {/* Gradient area fill & series line */}
           {areaPath.length > 0 && <path d={areaPath} fill={`url(#${gradientId})`} />}
           {points.length > 1 && <path d={linePath} className="chart-line" />}
+
+          {/* Incident open / resolved markers within visible time range */}
+          {visibleIncidentEvents.map((evt) => (
+            <g key={evt.key} className="chart-incident-marker">
+              <line
+                x1={evt.x}
+                y1={PAD_TOP}
+                x2={evt.x}
+                y2={PAD_TOP + plotHeight}
+                stroke={evt.kind === 'opened' ? 'var(--status-danger)' : 'var(--status-ok)'}
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+              <circle
+                cx={evt.x}
+                cy={PAD_TOP + plotHeight}
+                r="4"
+                fill={evt.kind === 'opened' ? 'var(--status-danger)' : 'var(--status-ok)'}
+              >
+                <title>{`${evt.label} at ${formatServerTimestamp(toServerTimestamp(evt.timestamp))}`}</title>
+              </circle>
+            </g>
+          ))}
 
           {/* Deployment and configuration change markers within the visible time range */}
           {visibleMarkers.map(({ marker, x }) => (
@@ -275,13 +410,13 @@ export function MetricChart({
                 y1={PAD_TOP}
                 x2={x}
                 y2={PAD_TOP + plotHeight}
-                stroke="var(--warn)"
+                stroke="var(--status-warn)"
                 strokeWidth="1.5"
                 strokeDasharray="4 3"
               />
               <polygon
                 points={`${x.toFixed(1)},${String(PAD_TOP - 4)} ${(x + 4.5).toFixed(1)},${String(PAD_TOP + 1)} ${x.toFixed(1)},${String(PAD_TOP + 6)} ${(x - 4.5).toFixed(1)},${String(PAD_TOP + 1)}`}
-                fill="var(--warn)"
+                fill="var(--status-warn)"
               >
                 <title>
                   {`${marker.kind === 'deployment' ? 'Deployment' : 'Config change'}: ${marker.title}${marker.version !== undefined ? ` (${marker.version})` : ''} at ${formatServerTimestamp(marker.timestamp)}`}
@@ -290,7 +425,7 @@ export function MetricChart({
             </g>
           ))}
 
-          {/* Vertical crosshair on hovered point */}
+          {/* Vertical crosshair on hovered/focused point */}
           {focusedPoint !== null && (
             <line
               x1={focusedPoint.x}
@@ -304,7 +439,7 @@ export function MetricChart({
           {/* Subtle halo on latest sample */}
           <circle cx={latestPoint.x} cy={latestPoint.y} r="7" className="chart-latest-halo" />
 
-          {/* Data points */}
+          {/* Data points (keyboard focusable) */}
           {points.map(({ x, y, sample }) => {
             const isHovered = hoveredId === sample.id;
             return (
@@ -313,19 +448,23 @@ export function MetricChart({
                 cx={x}
                 cy={y}
                 r={isHovered ? 5 : 3.4}
+                tabIndex={0}
                 className="chart-point"
                 onMouseEnter={() => setHoveredId(sample.id)}
+                onFocus={() => setHoveredId(sample.id)}
+                onBlur={() => setHoveredId(null)}
               >
                 <title>
-                  {`${sample.metric}: ${String(sample.value)} at ${formatServerTimestamp(sample.eventTimestamp)}`}
+                  {`${sample.metric}: ${String(sample.value)}${unitSuffix} at ${formatLocalTime(sample.eventTimestamp)} (${formatServerTimestamp(sample.eventTimestamp)})`}
                 </title>
               </circle>
             );
           })}
 
-          {/* X-axis start / end timestamps */}
+          {/* X-axis start / end timestamps (local time, UTC on title) */}
           <text x={PAD_LEFT} y={CHART_HEIGHT - 8} textAnchor="start" className="chart-axis-label">
-            {formatServerTimestamp(minTs).slice(11, 19)}
+            <title>{formatServerTimestamp(minTs)}</title>
+            {formatLocalTime(minTs)}
           </text>
           <text
             x={CHART_WIDTH - PAD_RIGHT}
@@ -333,15 +472,16 @@ export function MetricChart({
             textAnchor="end"
             className="chart-axis-label"
           >
-            {formatServerTimestamp(maxTs).slice(11, 19)}
+            <title>{formatServerTimestamp(maxTs)}</title>
+            {formatLocalTime(maxTs)}
           </text>
         </svg>
       </div>
 
       <div className="chart-footer-meta tabular">
-        <span>
-          Range: {formatServerTimestamp(minTs).slice(11, 19)} –{' '}
-          {formatServerTimestamp(maxTs).slice(11, 19)} UTC
+        <span title={`${formatServerTimestamp(minTs)} – ${formatServerTimestamp(maxTs)}`}>
+          Range: {formatLocalTime(minTs)} – {formatLocalTime(maxTs)} ({formatUtcShort(minTs)} –{' '}
+          {formatUtcShort(maxTs)})
         </span>
         <span>
           Last {activeMetric} sample: {formatSampleAge(latest.eventTimestamp, referenceNow)}
@@ -353,13 +493,34 @@ export function MetricChart({
         )}
       </div>
 
+      {applicableRules.length > 0 && (
+        <div className="chart-footer-meta" data-testid="chart-thresholds">
+          {applicableRules.map((rule) => (
+            <span key={rule.id} className="metric-chip">
+              Threshold: avg {rule.operator === 'gt' ? '>' : '<'} {formatAxisNumber(rule.threshold)}
+              {unitSuffix}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {visibleIncidentEvents.length > 0 && (
+        <div className="chart-footer-meta" data-testid="chart-incident-markers">
+          {visibleIncidentEvents.map((evt) => (
+            <span key={evt.key} className="metric-chip">
+              {evt.label} · {formatLocalTime(evt.timestamp)} ({formatUtcShort(evt.timestamp)})
+            </span>
+          ))}
+        </div>
+      )}
+
       {visibleMarkers.length > 0 && (
         <div className="chart-footer-meta" data-testid="chart-change-markers">
           {visibleMarkers.map(({ marker }) => (
             <span key={marker.id} className="metric-chip">
               {marker.kind === 'deployment' ? 'Deploy' : 'Config'}: {marker.title}
               {marker.version !== undefined ? ` (${marker.version})` : ''} ·{' '}
-              {formatServerTimestamp(marker.timestamp).slice(11, 19)} UTC
+              {formatLocalTime(marker.timestamp)} ({formatUtcShort(marker.timestamp)})
             </span>
           ))}
         </div>

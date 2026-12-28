@@ -88,6 +88,8 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(
     page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
   ).toBeVisible();
+  await expect(page.getByTestId('chart-thresholds')).toContainText('Threshold: avg > 200 ms');
+  await expect(page.getByRole('button', { name: /Show raw samples/ })).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
   await expect(page.getByText('1 open incident', { exact: true })).toBeVisible();
   await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
