@@ -1795,4 +1795,98 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Hide raw samples (2)' }).getAttribute('aria-expanded')).toBe('true');
     expect(document.getElementById('raw-samples-table')).not.toBeNull();
   });
+
+  it('uses persisted threshold incident evidence to preselect the breached metric and falls back cleanly for legacy incidents', async () => {
+    const now = Date.now();
+    const incidentWithEvidence: IncidentResponse = {
+      id: 'inc_ev_11111111111111',
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'open',
+      openedAt: now - 5_000,
+      resolvedAt: null,
+      evidence: {
+        initiatingRuleId: 'rul_err',
+        initiatingMetric: 'error_rate',
+        breachedRules: [
+          {
+            ruleId: 'rul_err',
+            metric: 'error_rate',
+            operator: 'gt',
+            threshold: 0.05,
+            observedAvg: 0.22,
+            sampleCount: 3,
+            windowMs: 300_000,
+          },
+          {
+            ruleId: 'rul_lat',
+            metric: 'latency_ms',
+            operator: 'gt',
+            threshold: 200,
+            observedAvg: 380,
+            sampleCount: 3,
+            windowMs: 300_000,
+          },
+        ],
+      },
+    };
+    const legacyIncident: IncidentResponse = {
+      id: 'inc_leg_2222222222222',
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'resolved',
+      openedAt: now - 60_000,
+      resolvedAt: now - 30_000,
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 380,
+            eventTimestamp: toServerTimestamp(now - 2_000),
+            receivedAt: toServerTimestamp(now - 2_000),
+          },
+          {
+            id: 'm2',
+            serviceId: SERVICE_A.id,
+            metric: 'error_rate',
+            value: 0.22,
+            eventTimestamp: toServerTimestamp(now - 1_000),
+            receivedAt: toServerTimestamp(now - 1_000),
+          },
+        ],
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [incidentWithEvidence, legacyIncident] })),
+      getIncident: vi.fn(async (id: string) =>
+        id === incidentWithEvidence.id ? incidentWithEvidence : legacyIncident,
+      ),
+    });
+
+    render(<App client={client} />);
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+
+    // Open incident with persisted multi-rule evidence
+    fireEvent.click(await screen.findByRole('button', { name: incidentWithEvidence.id }));
+    const summary = await screen.findByTestId('incident-evidence-summary');
+    expect(summary.textContent).toContain('error_rate avg 0.22 > 0.05');
+    expect(summary.textContent).toContain('latency_ms avg 380 > 200');
+
+    // Clicking "Inspect service metrics" preselects initiatingMetric (error_rate)
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect service metrics' }));
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for error_rate/ }),
+    ).toBeDefined();
+
+    // Open legacy incident without evidence -> falls back to service telemetry view cleanly
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(await screen.findByRole('button', { name: legacyIncident.id }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect service metrics' }));
+    expect(await screen.findByLabelText('Service telemetry and charts')).toBeDefined();
+  });
 });

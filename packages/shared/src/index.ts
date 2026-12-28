@@ -48,9 +48,13 @@ export {
   type MeasurementCursor,
 } from './measurement-contracts.js';
 export {
+  isBreachedRuleEvidence,
+  isIncidentEvidence,
   isIncidentResponse,
   isIncidentListResponse,
   isResolvedIncident,
+  type BreachedRuleEvidence,
+  type IncidentEvidence,
   type IncidentResponse,
   type ResolvedIncidentResponse,
   type IncidentListQuery,

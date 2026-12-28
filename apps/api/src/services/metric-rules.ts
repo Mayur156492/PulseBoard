@@ -1,6 +1,8 @@
 import {
   isMetricRuleOperator,
   toServerTimestamp,
+  type BreachedRuleEvidence,
+  type IncidentEvidence,
   type MetricAggregate,
   type MetricRuleCreateRequest,
   type MetricRuleListResponse,
@@ -222,7 +224,7 @@ export async function evaluateServiceMetricRules(
   const { rules } = await listMetricRules(database, serviceId);
   if (rules.length === 0) return;
 
-  let anyBreached = false;
+  const breachedRules: BreachedRuleEvidence[] = [];
   let anyNormal = false;
 
   for (const rule of rules) {
@@ -232,13 +234,22 @@ export async function evaluateServiceMetricRules(
     });
     const aggregate = summary.metrics[0] ?? null;
     const verdict = evaluateRuleThreshold(rule, aggregate);
-    if (verdict === 'breached') {
-      anyBreached = true;
+    if (verdict === 'breached' && aggregate !== null) {
+      breachedRules.push({
+        ruleId: rule.id,
+        metric: rule.metric,
+        operator: rule.operator,
+        threshold: rule.threshold,
+        observedAvg: aggregate.avg,
+        sampleCount: aggregate.count,
+        windowMs: rule.windowMs,
+      });
     } else if (verdict === 'normal') {
       anyNormal = true;
     }
   }
 
+  const anyBreached = breachedRules.length > 0;
   const openIncident = await findOpenIncidentByServiceId(
     database,
     serviceId,
@@ -248,12 +259,19 @@ export async function evaluateServiceMetricRules(
   if (anyBreached && openIncident === null) {
     const incidentId = await createIncidentId(database, serviceId);
     const openedAt = Math.max(0, Math.trunc(nowMs));
+    const initiating = breachedRules[0]!;
+    const evidence: IncidentEvidence = {
+      initiatingRuleId: initiating.ruleId,
+      initiatingMetric: initiating.metric,
+      breachedRules,
+    };
     await createIncident(database, {
       id: incidentId,
       incidentType: 'METRIC_THRESHOLD',
       serviceId,
       status: 'open',
       openedAt,
+      evidence,
     });
     eventHub?.publish({
       type: 'incident.opened',
@@ -265,6 +283,7 @@ export async function evaluateServiceMetricRules(
         status: 'open',
         openedAt,
         resolvedAt: null,
+        evidence,
       },
     });
     return;

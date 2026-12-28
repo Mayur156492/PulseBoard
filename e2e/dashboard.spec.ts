@@ -144,6 +144,7 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
 
   await page.getByRole('button', { name: incidentId }).click();
   await expect(page.getByRole('heading', { name: 'Incident detail' })).toBeVisible();
+  await expect(page.getByTestId('incident-evidence-summary')).toContainText('latency_ms avg');
   await expect(page.getByLabel('Incident recovery timeline')).toContainText(
     'Deployment: Release v2.4.0 (v2.4.0)',
   );

@@ -271,4 +271,89 @@ describe('metric summary, threshold rules, and METRIC_THRESHOLD incidents (API)'
     });
     expect(delAgain.statusCode).toBe(404);
   });
+
+  it('persists initiating and all breached rules when multiple threshold rules breach simultaneously, while legacy incidents without evidence remain readable', async () => {
+    const svcRes = await app.inject({
+      method: 'POST',
+      url: '/services',
+      payload: { name: 'multi-breach-api' },
+    });
+    const serviceId = (svcRes.json() as { id: string }).id;
+
+    // Create two rules with minSamples = 2, seed 1 high sample each (no breach yet),
+    // then add a 2nd sample for error_rate and latency_ms simultaneously by seeding
+    // both before creating rules with a single shared evaluation.
+    const ruleLatency = (
+      await app.inject({
+        method: 'POST',
+        url: `/services/${serviceId}/rules`,
+        payload: { metric: 'latency_ms', operator: 'gt', threshold: 200, windowMs: 60_000, minSamples: 1 },
+      })
+    ).json() as { id: string };
+
+    const ruleError = (
+      await app.inject({
+        method: 'POST',
+        url: `/services/${serviceId}/rules`,
+        payload: { metric: 'error_rate', operator: 'gt', threshold: 0.05, windowMs: 60_000, minSamples: 1 },
+      })
+    ).json() as { id: string };
+
+    // Insert both breaching measurements before the shared evaluation runs
+    await temp.database.execute(
+      `INSERT INTO measurements (id, service_id, metric, value, event_timestamp, received_at)
+       VALUES (?, ?, 'latency_ms', 420, ?, ?), (?, ?, 'error_rate', 0.25, ?, ?)`,
+      ['msr_multi_lat_1', serviceId, now, now, 'msr_multi_err_1', serviceId, now, now],
+    );
+
+    // Trigger a single evaluation where both rules breach simultaneously
+    now += 1_000;
+    await app.inject({
+      method: 'POST',
+      url: `/services/${serviceId}/measurements`,
+      payload: { metric: 'latency_ms', value: 460 },
+    });
+
+    const listRes = await app.inject({
+      method: 'GET',
+      url: `/incidents?serviceId=${serviceId}&status=open`,
+    });
+    expect(listRes.statusCode).toBe(200);
+    const incidents = (
+      listRes.json() as {
+        incidents: Array<{
+          id: string;
+          evidence?: {
+            initiatingRuleId: string;
+            initiatingMetric: string;
+            breachedRules: Array<{ ruleId: string; metric: string; observedAvg: number }>;
+          };
+        }>;
+      }
+    ).incidents;
+    expect(incidents).toHaveLength(1);
+    const inc = incidents[0]!;
+    expect(inc.evidence).toBeDefined();
+    expect(inc.evidence?.initiatingMetric).toBe('error_rate');
+    expect(inc.evidence?.initiatingRuleId).toBe(ruleError.id);
+    expect(inc.evidence?.breachedRules.map((b) => b.ruleId)).toEqual([
+      ruleError.id,
+      ruleLatency.id,
+    ]);
+
+    const detailRes = await app.inject({ method: 'GET', url: `/incidents/${inc.id}` });
+    expect(detailRes.statusCode).toBe(200);
+    expect((detailRes.json() as { evidence?: unknown }).evidence).toEqual(inc.evidence);
+
+    const legacyId = 'inc_legacy00000000001';
+    await temp.database.execute(
+      `INSERT INTO incidents (id, incident_type, service_id, status, opened_at, resolved_at, evidence_json)
+       VALUES (?, 'METRIC_THRESHOLD', ?, 'resolved', ?, ?, NULL)`,
+      [legacyId, serviceId, now - 5000, now - 2000],
+    );
+    const legacyRes = await app.inject({ method: 'GET', url: `/incidents/${legacyId}` });
+    expect(legacyRes.statusCode).toBe(200);
+    expect((legacyRes.json() as { id: string; evidence?: unknown }).id).toBe(legacyId);
+    expect((legacyRes.json() as { evidence?: unknown }).evidence).toBeUndefined();
+  });
 });

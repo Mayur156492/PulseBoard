@@ -5,6 +5,8 @@
  * schema. They do not own persistence or HTTP details.
  */
 
+import { isMetricRuleOperator, type MetricRuleOperator } from './metric-contracts.js';
+
 /** Lifecycle status of an incident. */
 export type IncidentStatus = 'open' | 'resolved';
 
@@ -17,10 +19,39 @@ export type IncidentStatus = 'open' | 'resolved';
 export type IncidentType = 'SERVICE_STALE' | 'METRIC_THRESHOLD';
 
 /**
+ * Snapshot of a single metric threshold rule that breached when opening a
+ * `METRIC_THRESHOLD` incident.
+ */
+export interface BreachedRuleEvidence {
+  readonly ruleId: string;
+  readonly metric: string;
+  readonly operator: MetricRuleOperator;
+  readonly threshold: number;
+  readonly observedAvg: number;
+  readonly sampleCount: number;
+  readonly windowMs: number;
+}
+
+/**
+ * Persisted evidence for a `METRIC_THRESHOLD` incident.
+ *
+ * When multiple rules breach during the same evaluation, `breachedRules`
+ * preserves every breached rule in deterministic order (`metric ASC, ruleId ASC`),
+ * and `initiatingRuleId` / `initiatingMetric` identify the primary rule for
+ * incident-to-chart navigation.
+ */
+export interface IncidentEvidence {
+  readonly initiatingRuleId: string;
+  readonly initiatingMetric: string;
+  readonly breachedRules: readonly BreachedRuleEvidence[];
+}
+
+/**
  * Public incident representation.
  *
- * Exactly six fields are exposed. `resolvedAt` is null while the incident is
- * open and holds the resolution timestamp once the incident is resolved.
+ * `resolvedAt` is null while the incident is open and holds the resolution
+ * timestamp once resolved. `evidence` is present on newly opened
+ * `METRIC_THRESHOLD` incidents and omitted on `SERVICE_STALE` or legacy rows.
  */
 export interface IncidentResponse {
   readonly id: string;
@@ -29,6 +60,7 @@ export interface IncidentResponse {
   readonly status: IncidentStatus;
   readonly openedAt: number;
   readonly resolvedAt: number | null;
+  readonly evidence?: IncidentEvidence;
 }
 
 export interface ResolvedIncidentResponse {
@@ -84,6 +116,31 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
+export function isBreachedRuleEvidence(value: unknown): value is BreachedRuleEvidence {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value['ruleId'] === 'string' &&
+    typeof value['metric'] === 'string' &&
+    isMetricRuleOperator(value['operator']) &&
+    typeof value['threshold'] === 'number' &&
+    Number.isFinite(value['threshold']) &&
+    typeof value['observedAvg'] === 'number' &&
+    Number.isFinite(value['observedAvg']) &&
+    isNonNegativeInt(value['sampleCount']) &&
+    isNonNegativeInt(value['windowMs'])
+  );
+}
+
+export function isIncidentEvidence(value: unknown): value is IncidentEvidence {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value['initiatingRuleId'] === 'string' &&
+    typeof value['initiatingMetric'] === 'string' &&
+    Array.isArray(value['breachedRules']) &&
+    value['breachedRules'].every(isBreachedRuleEvidence)
+  );
+}
+
 export function isIncidentResponse(value: unknown): value is IncidentResponse {
   if (!isRecord(value)) return false;
   if (typeof value['id'] !== 'string' || typeof value['serviceId'] !== 'string') return false;
@@ -94,6 +151,8 @@ export function isIncidentResponse(value: unknown): value is IncidentResponse {
   if (!isNonNegativeInt(value['openedAt'])) return false;
   const resolvedAt = value['resolvedAt'];
   if (resolvedAt !== null && !isNonNegativeInt(resolvedAt)) return false;
+  const evidence = value['evidence'];
+  if (evidence !== undefined && !isIncidentEvidence(evidence)) return false;
   return true;
 }
 

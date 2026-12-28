@@ -1,11 +1,13 @@
 import type { Database } from '../ports.js';
-import { toServerTimestamp } from '@pulseboard/shared';
-import type {
-  IncidentListQuery,
-  IncidentListResponse,
-  IncidentResponse,
+import {
+  isIncidentEvidence,
+  isValidIncidentId,
+  toServerTimestamp,
+  type IncidentEvidence,
+  type IncidentListQuery,
+  type IncidentListResponse,
+  type IncidentResponse,
 } from '@pulseboard/shared';
-import { isValidIncidentId } from '@pulseboard/shared';
 import { AppError } from '../errors.js';
 
 const MAX_LIMIT = 100;
@@ -293,6 +295,29 @@ function normalizeListQuery(
   return { serviceId, status, limit, cursorId, cursorOpenedAt };
 }
 
+function parseEvidenceJson(raw: string | null | undefined): IncidentEvidence | undefined {
+  if (raw === null || raw === undefined || raw.length === 0) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isIncidentEvidence(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function mapIncidentRowToResponse(row: IncidentRow): IncidentResponse {
+  const evidence = parseEvidenceJson(row.evidence_json);
+  return {
+    id: row.id,
+    serviceId: row.service_id,
+    incidentType: row.incident_type as IncidentType,
+    status: row.status,
+    openedAt: toServerTimestamp(row.opened_at),
+    resolvedAt: row.resolved_at === null ? null : toServerTimestamp(row.resolved_at),
+    ...(evidence !== undefined ? { evidence } : {}),
+  };
+}
+
 export async function listIncidentsForService(
   database: Database,
   query: IncidentListQuery,
@@ -310,14 +335,7 @@ export async function listIncidentsForService(
       cursorOpenedAt: cursorOpenedAt ?? undefined,
     });
 
-  const incidents: IncidentResponse[] = rows.map((row) => ({
-    id: row.id,
-    serviceId: row.service_id,
-    incidentType: row.incident_type as IncidentType,
-    status: row.status,
-    openedAt: toServerTimestamp(row.opened_at),
-    resolvedAt: row.resolved_at === null ? null : toServerTimestamp(row.resolved_at),
-  }));
+  const incidents: IncidentResponse[] = rows.map(mapIncidentRowToResponse);
 
   let nextCursor: string | undefined;
   if (hasMore && nextBoundary !== undefined) {
@@ -343,14 +361,7 @@ export async function findIncidentById(
     return null;
   }
 
-  return {
-    id: row.id,
-    serviceId: row.service_id,
-    incidentType: row.incident_type as IncidentType,
-    status: row.status,
-    openedAt: toServerTimestamp(row.opened_at),
-    resolvedAt: row.resolved_at === null ? null : toServerTimestamp(row.resolved_at),
-  };
+  return mapIncidentRowToResponse(row);
 }
 
 // ---------------------------------------------------------------------------
@@ -366,6 +377,7 @@ export interface IncidentRow {
   readonly status: 'open' | 'resolved';
   readonly opened_at: number;
   readonly resolved_at: number | null;
+  readonly evidence_json?: string | null;
 }
 
 const INCIDENT_ORDER_BY = `
@@ -382,7 +394,7 @@ export async function listIncidentsFirstPage(
   },
 ): Promise<{ rows: IncidentRow[]; hasMore: boolean; nextBoundary?: IncidentRow }> {
   let sql = `
-    SELECT id, service_id, incident_type, status, opened_at, resolved_at
+    SELECT id, service_id, incident_type, status, opened_at, resolved_at, evidence_json
       FROM incidents
      WHERE 1=1`;
   const params: unknown[] = [];
@@ -427,7 +439,7 @@ export async function listIncidentsSubsequentPage(
   },
 ): Promise<{ rows: IncidentRow[]; hasMore: boolean; nextBoundary?: IncidentRow }> {
   let sql = `
-    SELECT id, service_id, incident_type, status, opened_at, resolved_at
+    SELECT id, service_id, incident_type, status, opened_at, resolved_at, evidence_json
       FROM incidents
      WHERE 1=1`;
   const params: unknown[] = [];
@@ -501,7 +513,7 @@ export async function findIncidentRowById(
   incidentId: string,
 ): Promise<IncidentRow | null> {
   const rows = await database.query<IncidentRow>(
-    `SELECT id, service_id, incident_type, status, opened_at, resolved_at
+    `SELECT id, service_id, incident_type, status, opened_at, resolved_at, evidence_json
        FROM incidents
       WHERE id = ?`,
     [incidentId],
@@ -516,7 +528,7 @@ export async function findOpenIncidentByServiceId(
   incidentType: IncidentType = 'SERVICE_STALE',
 ): Promise<IncidentRow | null> {
   const rows = await database.query<IncidentRow>(
-    `SELECT id, service_id, incident_type, status, opened_at, resolved_at
+    `SELECT id, service_id, incident_type, status, opened_at, resolved_at, evidence_json
        FROM incidents
       WHERE service_id = ? AND incident_type = ? AND status = 'open'`,
     [serviceId, incidentType],
@@ -533,17 +545,21 @@ export async function createIncident(
     readonly serviceId: string;
     readonly status: 'open' | 'resolved';
     readonly openedAt: number;
+    readonly evidence?: IncidentEvidence;
   },
 ): Promise<void> {
+  const evidenceJson =
+    incident.evidence !== undefined ? JSON.stringify(incident.evidence) : null;
   await database.execute(
-    `INSERT INTO incidents (id, incident_type, service_id, status, opened_at)
-       VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO incidents (id, incident_type, service_id, status, opened_at, evidence_json)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     [
       incident.id,
       incident.incidentType,
       incident.serviceId,
       incident.status,
       incident.openedAt,
+      evidenceJson,
     ],
   );
 }

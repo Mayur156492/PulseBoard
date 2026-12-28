@@ -63,6 +63,38 @@ export function registerIncidentRoutes(
                     status: { type: 'string' },
                     openedAt: { type: 'integer' },
                     resolvedAt: { type: ['integer', 'null'] },
+                    evidence: {
+                      type: 'object',
+                      properties: {
+                        initiatingRuleId: { type: 'string' },
+                        initiatingMetric: { type: 'string' },
+                        breachedRules: {
+                          type: 'array',
+                          items: {
+                            type: 'object',
+                            properties: {
+                              ruleId: { type: 'string' },
+                              metric: { type: 'string' },
+                              operator: { type: 'string' },
+                              threshold: { type: 'number' },
+                              observedAvg: { type: 'number' },
+                              sampleCount: { type: 'integer' },
+                              windowMs: { type: 'integer' },
+                            },
+                            required: [
+                              'ruleId',
+                              'metric',
+                              'operator',
+                              'threshold',
+                              'observedAvg',
+                              'sampleCount',
+                              'windowMs',
+                            ],
+                          },
+                        },
+                      },
+                      required: ['initiatingRuleId', 'initiatingMetric', 'breachedRules'],
+                    },
                   },
                   required: [
                     'id',
@@ -127,6 +159,38 @@ export function registerIncidentRoutes(
               status: { type: 'string' },
               openedAt: { type: 'integer' },
               resolvedAt: { type: ['integer', 'null'] },
+              evidence: {
+                type: 'object',
+                properties: {
+                  initiatingRuleId: { type: 'string' },
+                  initiatingMetric: { type: 'string' },
+                  breachedRules: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        ruleId: { type: 'string' },
+                        metric: { type: 'string' },
+                        operator: { type: 'string' },
+                        threshold: { type: 'number' },
+                        observedAvg: { type: 'number' },
+                        sampleCount: { type: 'integer' },
+                        windowMs: { type: 'integer' },
+                      },
+                      required: [
+                        'ruleId',
+                        'metric',
+                        'operator',
+                        'threshold',
+                        'observedAvg',
+                        'sampleCount',
+                        'windowMs',
+                      ],
+                    },
+                  },
+                },
+                required: ['initiatingRuleId', 'initiatingMetric', 'breachedRules'],
+              },
             },
             required: [
               'id',
@@ -159,6 +223,7 @@ export function registerIncidentRoutes(
         status: incident.status,
         openedAt: incident.openedAt,
         resolvedAt: incident.resolvedAt,
+        ...(incident.evidence !== undefined ? { evidence: incident.evidence } : {}),
       };
 
       return reply.code(200).send(response);
