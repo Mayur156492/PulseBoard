@@ -33,6 +33,7 @@ export function ServicesPanel({
   onServiceCreated,
 }: ServicesPanelProps) {
   const [formOpen, setFormOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -151,45 +152,88 @@ export function ServicesPanel({
         </div>
       )}
 
-      {state.kind === 'ready' && state.services.length > 0 && (
-        <ul className="service-list">
-          {state.services.map((service) => {
-            const isSelected = service.id === selectedServiceId;
-            const knownStatus = statusByServiceId[service.id];
-            const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
+      {state.kind === 'ready' && state.services.length > 0 && (() => {
+        const needle = searchQuery.trim().toLowerCase();
+        const filteredServices =
+          needle.length === 0
+            ? state.services
+            : state.services.filter(
+                (s) =>
+                  s.name.toLowerCase().includes(needle) ||
+                  s.id.toLowerCase().includes(needle) ||
+                  (s.description?.toLowerCase().includes(needle) ?? false),
+              );
 
-            return (
-              <li key={service.id} className="service-list-item">
-                <button
-                  type="button"
-                  className="service-row-btn"
-                  aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => onSelectService(service.id)}
-                >
-                  <div className="service-row-top">
-                    <span className="service-name">{service.name}</span>
-                    {knownStatus !== undefined && <StatusBadge status={knownStatus} />}
-                  </div>
-                  {service.description !== undefined && service.description.length > 0 && (
-                    <span className="service-description">{service.description}</span>
-                  )}
-                  <div className="service-row-meta">
-                    <span className="mono-id">{service.id}</span>
-                    <span>Added {formatServerTimestamp(service.createdAt)}</span>
-                    {openIncidents > 0 && (
-                      <span className="incident-pill">
-                        {openIncidents === 1
-                          ? '1 open incident'
-                          : `${String(openIncidents)} open incidents`}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        return (
+          <>
+            {state.services.length > 1 && (
+              <div className="service-search-wrap">
+                <label htmlFor="service-search-input" className="sr-only">
+                  Filter services
+                </label>
+                <input
+                  id="service-search-input"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter services by name or ID…"
+                />
+              </div>
+            )}
+
+            {filteredServices.length === 0 ? (
+              <p className="empty-inline">No services match &ldquo;{searchQuery}&rdquo;.</p>
+            ) : (
+              <ul className="service-list">
+                {filteredServices.map((service) => {
+                  const isSelected = service.id === selectedServiceId;
+                  const knownStatus = statusByServiceId[service.id];
+                  const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
+                  const rowTone =
+                    openIncidents > 0
+                      ? 'danger'
+                      : knownStatus === 'stale'
+                        ? 'warn'
+                        : knownStatus === 'healthy'
+                          ? 'ok'
+                          : 'neutral';
+
+                  return (
+                    <li key={service.id} className="service-list-item">
+                      <button
+                        type="button"
+                        className="service-row-btn"
+                        data-tone={rowTone}
+                        aria-current={isSelected ? 'true' : undefined}
+                        onClick={() => onSelectService(service.id)}
+                      >
+                        <div className="service-row-top">
+                          <span className="service-name">{service.name}</span>
+                          {knownStatus !== undefined && <StatusBadge status={knownStatus} />}
+                        </div>
+                        {service.description !== undefined && service.description.length > 0 && (
+                          <span className="service-description">{service.description}</span>
+                        )}
+                        <div className="service-row-meta">
+                          <span className="mono-id">{service.id}</span>
+                          <span>Added {formatServerTimestamp(service.createdAt)}</span>
+                          {openIncidents > 0 && (
+                            <span className="incident-pill">
+                              {openIncidents === 1
+                                ? '1 open incident'
+                                : `${String(openIncidents)} open incidents`}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        );
+      })()}
     </section>
   );
 }

@@ -1,16 +1,16 @@
 import { formatServerTimestamp, type MeasurementResponse } from '@pulseboard/shared';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
 }
 
 const CHART_WIDTH = 640;
-const CHART_HEIGHT = 180;
-const PAD_LEFT = 52;
-const PAD_RIGHT = 16;
-const PAD_TOP = 16;
-const PAD_BOTTOM = 28;
+const CHART_HEIGHT = 196;
+const PAD_LEFT = 54;
+const PAD_RIGHT = 18;
+const PAD_TOP = 18;
+const PAD_BOTTOM = 30;
 
 function formatAxisNumber(value: number): string {
   if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}k`;
@@ -18,10 +18,11 @@ function formatAxisNumber(value: number): string {
 }
 
 /**
- * Zero-dependency, accessible SVG time-series chart for live & historical
- * service measurements.
+ * Zero-dependency, accessible SVG time-series chart with gradient area fill,
+ * mid-range reference tick, and interactive point inspection.
  */
 export function MetricChart({ measurements }: MetricChartProps) {
+  const gradientId = useId();
   const metricNames = useMemo(() => {
     const set = new Set<string>();
     for (const m of measurements) {
@@ -31,6 +32,8 @@ export function MetricChart({ measurements }: MetricChartProps) {
   }, [measurements]);
 
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
   const activeMetric =
     selectedMetric !== null && metricNames.includes(selectedMetric)
       ? selectedMetric
@@ -51,6 +54,7 @@ export function MetricChart({ measurements }: MetricChartProps) {
   const values = series.map((p) => p.value);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
+  const midVal = (minVal + maxVal) / 2;
   const valueSpan = maxVal - minVal === 0 ? 1 : maxVal - minVal;
 
   const minTs = series[0]!.eventTimestamp;
@@ -83,14 +87,24 @@ export function MetricChart({ measurements }: MetricChartProps) {
       : '';
 
   const latest = series[series.length - 1]!;
+  const focusedPoint =
+    hoveredId !== null ? (points.find((p) => p.sample.id === hoveredId) ?? null) : null;
+  const readoutSample = focusedPoint?.sample ?? latest;
+  const latestPoint = points[points.length - 1]!;
 
   return (
     <div className="metric-chart-card">
       <div className="metric-chart-header">
         <div className="metric-chart-meta">
-          <span className="mono-cell">{activeMetric}</span>
+          <span className="metric-chip mono-cell">{activeMetric}</span>
           <span className="metric-chart-stat tabular">
-            Latest: <strong>{formatAxisNumber(latest.value)}</strong> ({series.length} pts)
+            {focusedPoint !== null ? 'Selected' : 'Latest'}:{' '}
+            <strong>{formatAxisNumber(readoutSample.value)}</strong>
+            <span className="metric-chart-time">
+              {' '}
+              at {formatServerTimestamp(readoutSample.eventTimestamp).slice(11, 19)} UTC
+            </span>
+            <span className="metric-chart-count"> ({series.length} pts)</span>
           </span>
         </div>
 
@@ -102,7 +116,10 @@ export function MetricChart({ measurements }: MetricChartProps) {
                 type="button"
                 className="btn btn-filter"
                 aria-pressed={activeMetric === name}
-                onClick={() => setSelectedMetric(name)}
+                onClick={() => {
+                  setSelectedMetric(name);
+                  setHoveredId(null);
+                }}
               >
                 {name}
               </button>
@@ -117,7 +134,15 @@ export function MetricChart({ measurements }: MetricChartProps) {
           viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
           role="img"
           aria-label={`Time-series chart for ${activeMetric}: ${String(series.length)} points, min ${formatAxisNumber(minVal)}, max ${formatAxisNumber(maxVal)}, latest ${formatAxisNumber(latest.value)}`}
+          onMouseLeave={() => setHoveredId(null)}
         >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+
           {/* Horizontal grid lines */}
           <line
             x1={PAD_LEFT}
@@ -145,6 +170,16 @@ export function MetricChart({ measurements }: MetricChartProps) {
           <text x={PAD_LEFT - 8} y={PAD_TOP + 4} textAnchor="end" className="chart-axis-label">
             {formatAxisNumber(maxVal)}
           </text>
+          {maxVal !== minVal && (
+            <text
+              x={PAD_LEFT - 8}
+              y={PAD_TOP + plotHeight / 2 + 4}
+              textAnchor="end"
+              className="chart-axis-label"
+            >
+              {formatAxisNumber(midVal)}
+            </text>
+          )}
           <text
             x={PAD_LEFT - 8}
             y={PAD_TOP + plotHeight + 4}
@@ -154,26 +189,50 @@ export function MetricChart({ measurements }: MetricChartProps) {
             {formatAxisNumber(minVal)}
           </text>
 
-          {/* Area fill & series line */}
-          {areaPath.length > 0 && <path d={areaPath} className="chart-area" />}
+          {/* Gradient area fill & series line */}
+          {areaPath.length > 0 && <path d={areaPath} fill={`url(#${gradientId})`} />}
           {points.length > 1 && <path d={linePath} className="chart-line" />}
 
+          {/* Vertical crosshair on hovered point */}
+          {focusedPoint !== null && (
+            <line
+              x1={focusedPoint.x}
+              y1={PAD_TOP}
+              x2={focusedPoint.x}
+              y2={PAD_TOP + plotHeight}
+              className="chart-crosshair"
+            />
+          )}
+
+          {/* Subtle halo on latest sample */}
+          <circle cx={latestPoint.x} cy={latestPoint.y} r="7" className="chart-latest-halo" />
+
           {/* Data points */}
-          {points.map(({ x, y, sample }) => (
-            <circle key={sample.id} cx={x} cy={y} r="3.2" className="chart-point">
-              <title>
-                {`${sample.metric}: ${String(sample.value)} at ${formatServerTimestamp(sample.eventTimestamp)}`}
-              </title>
-            </circle>
-          ))}
+          {points.map(({ x, y, sample }) => {
+            const isHovered = hoveredId === sample.id;
+            return (
+              <circle
+                key={sample.id}
+                cx={x}
+                cy={y}
+                r={isHovered ? 5 : 3.4}
+                className="chart-point"
+                onMouseEnter={() => setHoveredId(sample.id)}
+              >
+                <title>
+                  {`${sample.metric}: ${String(sample.value)} at ${formatServerTimestamp(sample.eventTimestamp)}`}
+                </title>
+              </circle>
+            );
+          })}
 
           {/* X-axis start / end timestamps */}
-          <text x={PAD_LEFT} y={CHART_HEIGHT - 6} textAnchor="start" className="chart-axis-label">
+          <text x={PAD_LEFT} y={CHART_HEIGHT - 8} textAnchor="start" className="chart-axis-label">
             {formatServerTimestamp(minTs).slice(11, 19)}
           </text>
           <text
             x={CHART_WIDTH - PAD_RIGHT}
-            y={CHART_HEIGHT - 6}
+            y={CHART_HEIGHT - 8}
             textAnchor="end"
             className="chart-axis-label"
           >

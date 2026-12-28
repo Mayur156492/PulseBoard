@@ -14,6 +14,7 @@ import type {
 import { DependencyGraphPanel } from './components/DependencyGraphPanel.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
 import { IncidentsPanel } from './components/IncidentsPanel.js';
+import { OverviewMetricsStrip } from './components/OverviewMetricsStrip.js';
 import { ServiceDetailPanel } from './components/ServiceDetailPanel.js';
 import { ServicesPanel, type ServicesLoadState } from './components/ServicesPanel.js';
 
@@ -330,6 +331,18 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
       <header className="top-bar">
         <div className="brand-block">
           <div className="brand-title-row">
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="2" width="20" height="20" rx="6" stroke="currentColor" strokeWidth="1.75" opacity="0.35" />
+                <path
+                  d="M4.5 12.5H8.5L10.5 7.5L13.5 16.5L15.5 12.5H19.5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
             <h1>PulseBoard</h1>
             {streamStatus !== null && (
               <span
@@ -347,38 +360,40 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         </div>
 
         <nav className="primary-nav" aria-label="Primary">
+          <div className="nav-segmented">
+            <button
+              type="button"
+              className="nav-tab"
+              aria-pressed={activeView === 'overview'}
+              onClick={() => setActiveView('overview')}
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-pressed={activeView === 'dependencies'}
+              onClick={() => setActiveView('dependencies')}
+            >
+              Dependencies
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-pressed={activeView === 'incidents'}
+              onClick={() => setActiveView('incidents')}
+            >
+              <span>Incidents</span>
+              {totalOpenIncidents > 0 && (
+                <span className="nav-count tabular" aria-label={`${String(totalOpenIncidents)} open`}>
+                  {totalOpenIncidents}
+                </span>
+              )}
+            </button>
+          </div>
           <button
             type="button"
-            className="nav-tab"
-            aria-pressed={activeView === 'overview'}
-            onClick={() => setActiveView('overview')}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-pressed={activeView === 'dependencies'}
-            onClick={() => setActiveView('dependencies')}
-          >
-            Dependencies
-          </button>
-          <button
-            type="button"
-            className="nav-tab"
-            aria-pressed={activeView === 'incidents'}
-            onClick={() => setActiveView('incidents')}
-          >
-            <span>Incidents</span>
-            {totalOpenIncidents > 0 && (
-              <span className="nav-count tabular" aria-label={`${String(totalOpenIncidents)} open`}>
-                {totalOpenIncidents}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary theme-toggle-btn"
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
           >
@@ -439,25 +454,33 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             </form>
           </section>
         ) : activeView === 'overview' ? (
-          <div className="overview-grid">
-            <ServicesPanel
-              client={client}
-              state={servicesState}
-              selectedServiceId={selectedServiceId}
+          <>
+            <OverviewMetricsStrip
+              totalServices={servicesState.kind === 'ready' ? servicesState.services.length : 0}
               statusByServiceId={statusByServiceId}
-              openIncidentCountByServiceId={openIncidentCountByServiceId}
-              onSelectService={setSelectedServiceId}
-              onServiceCreated={handleServiceCreated}
+              totalOpenIncidents={totalOpenIncidents}
+              onOpenIncidentsClick={() => setActiveView('incidents')}
             />
-            <ServiceDetailPanel
-              client={client}
-              serviceId={selectedServiceId}
-              refreshToken={refreshToken + liveDetailToken}
-              onStatusObserved={handleStatusObserved}
-              onHeartbeatSent={handleRefresh}
-              onSelectService={setSelectedServiceId}
-            />
-          </div>
+            <div className="overview-grid">
+              <ServicesPanel
+                client={client}
+                state={servicesState}
+                selectedServiceId={selectedServiceId}
+                statusByServiceId={statusByServiceId}
+                openIncidentCountByServiceId={openIncidentCountByServiceId}
+                onSelectService={setSelectedServiceId}
+                onServiceCreated={handleServiceCreated}
+              />
+              <ServiceDetailPanel
+                client={client}
+                serviceId={selectedServiceId}
+                refreshToken={refreshToken + liveDetailToken}
+                onStatusObserved={handleStatusObserved}
+                onHeartbeatSent={handleRefresh}
+                onSelectService={setSelectedServiceId}
+              />
+            </div>
+          </>
         ) : activeView === 'dependencies' ? (
           <DependencyGraphPanel
             client={client}
