@@ -1952,4 +1952,99 @@ describe('App', () => {
     expect(footer.textContent).toContain('Threshold: avg >= 200 ms');
     expect(footer.textContent).toContain('Threshold: avg <= 50 ms');
   });
+
+  it('guides an operator from Overview active issue to incident detail evidence to chart breach and recovery', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    const tSpike = Date.parse('2026-10-04T11:55:00.000Z');
+    const tRecover = Date.parse('2026-10-04T11:58:00.000Z');
+
+    const breachIncident: IncidentResponse = {
+      id: 'inc_pay_lat_000000001',
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'open',
+      openedAt: tSpike,
+      resolvedAt: null,
+      evidence: {
+        initiatingRuleId: 'rul_pay_lat',
+        initiatingMetric: 'latency_ms',
+        breachedRules: [
+          {
+            ruleId: 'rul_pay_lat',
+            metric: 'latency_ms',
+            operator: 'gt',
+            threshold: 200,
+            observedAvg: 350,
+            sampleCount: 1,
+            windowMs: 300_000,
+          },
+        ],
+      },
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMetricRules: vi.fn(async () => ({
+        rules: [
+          {
+            id: 'rul_pay_lat',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'gt' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 1,
+            createdAt: toServerTimestamp(t0),
+          },
+        ],
+      })),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm_spike',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 350,
+            eventTimestamp: toServerTimestamp(tSpike),
+            receivedAt: toServerTimestamp(tSpike),
+          },
+          {
+            id: 'm_rec',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 45,
+            eventTimestamp: toServerTimestamp(tRecover),
+            receivedAt: toServerTimestamp(tRecover),
+          },
+        ],
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [breachIncident] })),
+      getIncident: vi.fn(async () => breachIncident),
+    });
+
+    render(<App client={client} />);
+
+    // 1. Overview leads with payment-api + triggering metric evidence + primary Open incident button
+    const activePanel = await screen.findByTestId('active-issues-panel');
+    expect(activePanel.textContent).toContain('payment-api');
+    expect(activePanel.textContent).toContain('latency_ms avg 350 > 200');
+    fireEvent.click(screen.getByRole('button', { name: 'Open incident' }));
+
+    // 2. Incident detail leads with headline summary and recorded evidence
+    const headline = await screen.findByTestId('incident-headline-summary');
+    expect(headline.textContent).toContain('payment-api — Metric threshold breached');
+    expect(screen.getByTestId('incident-evidence-summary').textContent).toContain(
+      'latency_ms avg 350 > 200',
+    );
+
+    // 3. Inspect service metrics navigates to chart, preserves metric in URL, moves focus, and shows recovery status
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect service metrics' }));
+    expect(await screen.findByTestId('chart-rule-status')).toBeDefined();
+    expect(screen.getByTestId('chart-rule-status').textContent).toBe('Recovered within threshold');
+    expect(window.location.search).toContain('metric=latency_ms');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Service telemetry and charts'));
+    });
+  });
 });

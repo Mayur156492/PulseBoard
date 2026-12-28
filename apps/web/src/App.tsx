@@ -524,7 +524,12 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
 
   const handleInspectEvidence = useCallback((request: IncidentEvidenceRequest) => {
     evidenceNonceRef.current += 1;
+    setInvalidServiceLinkId(null);
     setSelectedServiceId(request.serviceId);
+    if (request.metric !== undefined) {
+      setSelectedMetric(request.metric);
+    }
+    setMobileDetailOpen(true);
     setEvidenceTarget({ ...request, nonce: evidenceNonceRef.current });
     setActiveView('overview');
   }, []);

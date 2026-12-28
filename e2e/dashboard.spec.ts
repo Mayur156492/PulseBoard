@@ -95,11 +95,13 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(
     page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
   ).toBeVisible();
+  await expect(page.getByTestId('chart-rule-status')).toHaveText('Breaching threshold');
   await expect(page.getByTestId('chart-thresholds')).toContainText('Threshold: avg > 200 ms');
   await expect(page.getByRole('button', { name: /Show raw samples/ })).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
   await expect(page.getByText('1 open incident', { exact: true })).toBeVisible();
   await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
+  await expect(page.getByTestId('active-issues-panel')).toContainText('latency_ms avg 350 > 200');
 
   // Verify active issues and focused narrow-screen list/detail navigation with focus restoration
   await page.setViewportSize({ width: 390, height: 844 });
@@ -164,10 +166,12 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
     'Service recovered and incident resolved',
   );
 
-  // 8. Jump from incident detail directly to the service's metrics section and verify focus
+  // 8. Jump from incident detail directly to the service's metrics section, verify focus, URL metric context, and chart recovery status
   await page.getByRole('button', { name: 'Inspect service metrics' }).click();
   await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
   await expect(page.getByLabel('Service telemetry and charts')).toBeFocused();
+  await expect(page).toHaveURL(/metric=latency_ms/);
+  await expect(page.getByTestId('chart-rule-status')).toHaveText('Recovered within threshold');
 
   // 8b. Mute notifications for payment-api during maintenance and end mute early
   await page.getByRole('button', { name: 'Mute notifications' }).click();

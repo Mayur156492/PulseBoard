@@ -1445,6 +1445,52 @@ input[aria-invalid="true"] {
   border-radius: var(--radius-md);
 }
 
+.incident-lead-summary {
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.incident-lead-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.incident-lead-title {
+  font-size: 0.96rem;
+  color: var(--text-primary);
+}
+
+.incident-lead-when {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.incident-evidence-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chart-point-breach {
+  fill: var(--status-danger);
+  stroke: var(--bg-panel);
+  stroke-width: 1.5;
+}
+
+.active-issue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .incident-evidence {
   margin: 0;
   font-size: 0.87rem;

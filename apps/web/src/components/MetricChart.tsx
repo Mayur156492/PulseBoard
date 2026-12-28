@@ -41,6 +41,19 @@ const OPERATOR_SYMBOLS: Readonly<Record<MetricRuleOperator, string>> = {
   lte: '<=',
 };
 
+function isValueBreachingRule(value: number, rule: MetricRuleResponse): boolean {
+  switch (rule.operator) {
+    case 'gt':
+      return value > rule.threshold;
+    case 'gte':
+      return value >= rule.threshold;
+    case 'lt':
+      return value < rule.threshold;
+    case 'lte':
+      return value <= rule.threshold;
+  }
+}
+
 function formatAxisNumber(value: number): string {
   if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}k`;
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
@@ -202,6 +215,21 @@ export function MetricChart({
   const outsideRollupWindow =
     rollupWindowMs !== undefined && latestAgeMs > rollupWindowMs;
 
+  const latestBreaching =
+    applicableRules.length > 0 &&
+    applicableRules.some((r) => isValueBreachingRule(latest.value, r));
+  const anyEarlierBreaching =
+    applicableRules.length > 0 &&
+    series.some((s) => applicableRules.some((r) => isValueBreachingRule(s.value, r)));
+  const chartRuleState: 'breaching' | 'recovered' | 'normal' | null =
+    applicableRules.length === 0
+      ? null
+      : latestBreaching
+        ? 'breaching'
+        : anyEarlierBreaching
+          ? 'recovered'
+          : 'normal';
+
   const visibleMarkers = markers
     .filter((m) => m.timestamp >= minTs && m.timestamp <= maxTs)
     .map((marker) => ({ marker, x: tsToX(marker.timestamp) }));
@@ -245,6 +273,19 @@ export function MetricChart({
         <div className="metric-chart-meta">
           <span className="metric-chip mono-cell">{activeMetric}</span>
           {unit !== null && <span className="metric-unit-badge">{unit}</span>}
+          {chartRuleState !== null && (
+            <span
+              className="status-pill"
+              data-testid="chart-rule-status"
+              data-status={chartRuleState === 'breaching' ? 'stale' : 'healthy'}
+            >
+              {chartRuleState === 'breaching'
+                ? 'Breaching threshold'
+                : chartRuleState === 'recovered'
+                  ? 'Recovered within threshold'
+                  : 'Within threshold'}
+            </span>
+          )}
           <span className="metric-chart-stat tabular">
             {focusedPoint !== null ? 'Selected' : 'Current'}:{' '}
             <strong>
@@ -447,23 +488,26 @@ export function MetricChart({
           {/* Subtle halo on latest sample */}
           <circle cx={latestPoint.x} cy={latestPoint.y} r="7" className="chart-latest-halo" />
 
-          {/* Data points (keyboard focusable) */}
+          {/* Data points (keyboard focusable, highlighting breaching values) */}
           {points.map(({ x, y, sample }) => {
             const isHovered = hoveredId === sample.id;
+            const isBreachPoint = applicableRules.some((r) =>
+              isValueBreachingRule(sample.value, r),
+            );
             return (
               <circle
                 key={sample.id}
                 cx={x}
                 cy={y}
-                r={isHovered ? 5 : 3.4}
+                r={isHovered ? 5.5 : isBreachPoint ? 4.4 : 3.4}
                 tabIndex={0}
-                className="chart-point"
+                className={isBreachPoint ? 'chart-point chart-point-breach' : 'chart-point'}
                 onMouseEnter={() => setHoveredId(sample.id)}
                 onFocus={() => setHoveredId(sample.id)}
                 onBlur={() => setHoveredId(null)}
               >
                 <title>
-                  {`${sample.metric}: ${String(sample.value)}${unitSuffix} at ${formatLocalTime(sample.eventTimestamp)} (${formatServerTimestamp(sample.eventTimestamp)})`}
+                  {`${sample.metric}: ${String(sample.value)}${unitSuffix}${isBreachPoint ? ' (breaching threshold)' : ''} at ${formatLocalTime(sample.eventTimestamp)} (${formatServerTimestamp(sample.eventTimestamp)})`}
                 </title>
               </circle>
             );

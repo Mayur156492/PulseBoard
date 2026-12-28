@@ -156,13 +156,84 @@ export function IncidentDetailCard({
 
       {state.kind === 'ready' && (
         <>
-          <dl className="meta-grid">
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <StatusBadge status={state.incident.status} />
-              </dd>
+          <div className="incident-lead-summary" data-testid="incident-headline-summary">
+            <div className="incident-lead-top">
+              <StatusBadge status={state.incident.status} />
+              <strong className="incident-lead-title">
+                {serviceNameById[state.incident.serviceId] ?? state.incident.serviceId} —{' '}
+                {state.incident.incidentType === 'SERVICE_STALE'
+                  ? 'Stale heartbeat'
+                  : 'Metric threshold breached'}
+              </strong>
+              <span
+                className="incident-lead-when tabular"
+                title={formatServerTimestamp(toServerTimestamp(state.incident.openedAt))}
+              >
+                Opened {new Date(state.incident.openedAt).toLocaleString()}
+                {state.incident.resolvedAt !== null
+                  ? ` · Resolved in ${formatDuration(state.incident.openedAt, state.incident.resolvedAt)}`
+                  : ` · Ongoing (${formatDuration(state.incident.openedAt, Date.now())} elapsed)`}
+              </span>
             </div>
+
+            <div className="incident-detail-actions">
+              <p className="incident-evidence" data-testid="incident-evidence-summary">
+                {describeIncidentEvidence(state.incident)}
+              </p>
+              <div className="incident-evidence-buttons">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-compact"
+                  onClick={() => {
+                    const section =
+                      state.incident.incidentType === 'SERVICE_STALE' ? 'heartbeat' : 'metrics';
+                    const evidenceMetric = state.incident.evidence?.initiatingMetric;
+                    const maybeLegacyMetric = (state.incident as { readonly metric?: unknown }).metric;
+                    const metric =
+                      evidenceMetric !== undefined && evidenceMetric.trim().length > 0
+                        ? evidenceMetric.trim()
+                        : typeof maybeLegacyMetric === 'string' && maybeLegacyMetric.trim().length > 0
+                          ? maybeLegacyMetric.trim()
+                          : undefined;
+                    if (onInspectEvidence !== undefined) {
+                      onInspectEvidence({
+                        serviceId: state.incident.serviceId,
+                        section,
+                        ...(metric !== undefined ? { metric } : {}),
+                      });
+                    } else {
+                      onInspectService(state.incident.serviceId);
+                    }
+                  }}
+                >
+                  {state.incident.incidentType === 'SERVICE_STALE'
+                    ? 'Inspect service heartbeat'
+                    : 'Inspect service metrics'}
+                </button>
+                {state.incident.evidence !== undefined &&
+                  state.incident.evidence.breachedRules.length > 1 &&
+                  onInspectEvidence !== undefined &&
+                  state.incident.evidence.breachedRules.map((rule) => (
+                    <button
+                      key={rule.ruleId}
+                      type="button"
+                      className="btn btn-secondary btn-compact"
+                      onClick={() =>
+                        onInspectEvidence({
+                          serviceId: state.incident.serviceId,
+                          section: 'metrics',
+                          metric: rule.metric,
+                        })
+                      }
+                    >
+                      Inspect {rule.metric}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          </div>
+
+          <dl className="meta-grid">
             <div>
               <dt>Affected service</dt>
               <dd>
@@ -187,63 +258,11 @@ export function IncidentDetailCard({
                   : `Ongoing (${formatDuration(state.incident.openedAt, Date.now())} elapsed)`}
               </dd>
             </div>
-          </dl>
-
-          <div className="incident-detail-actions">
-            <p className="incident-evidence" data-testid="incident-evidence-summary">
-              {describeIncidentEvidence(state.incident)}
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={() => {
-                  const section =
-                    state.incident.incidentType === 'SERVICE_STALE' ? 'heartbeat' : 'metrics';
-                  const evidenceMetric = state.incident.evidence?.initiatingMetric;
-                  const maybeLegacyMetric = (state.incident as { readonly metric?: unknown }).metric;
-                  const metric =
-                    evidenceMetric !== undefined && evidenceMetric.trim().length > 0
-                      ? evidenceMetric.trim()
-                      : typeof maybeLegacyMetric === 'string' && maybeLegacyMetric.trim().length > 0
-                        ? maybeLegacyMetric.trim()
-                        : undefined;
-                  if (onInspectEvidence !== undefined) {
-                    onInspectEvidence({
-                      serviceId: state.incident.serviceId,
-                      section,
-                      ...(metric !== undefined ? { metric } : {}),
-                    });
-                  } else {
-                    onInspectService(state.incident.serviceId);
-                  }
-                }}
-              >
-                {state.incident.incidentType === 'SERVICE_STALE'
-                  ? 'Inspect service heartbeat'
-                  : 'Inspect service metrics'}
-              </button>
-              {state.incident.evidence !== undefined &&
-                state.incident.evidence.breachedRules.length > 1 &&
-                onInspectEvidence !== undefined &&
-                state.incident.evidence.breachedRules.map((rule) => (
-                  <button
-                    key={rule.ruleId}
-                    type="button"
-                    className="btn btn-ghost btn-compact"
-                    onClick={() =>
-                      onInspectEvidence({
-                        serviceId: state.incident.serviceId,
-                        section: 'metrics',
-                        metric: rule.metric,
-                      })
-                    }
-                  >
-                    Inspect {rule.metric}
-                  </button>
-                ))}
+            <div>
+              <dt>Incident ID</dt>
+              <dd className="mono-id">{state.incident.id}</dd>
             </div>
-          </div>
+          </dl>
 
           {state.impact !== null && state.impact.affectedUpstream.length > 0 && (
             <div className="root-cause-banner" role="status">
