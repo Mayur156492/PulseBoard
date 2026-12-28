@@ -40,9 +40,22 @@ const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
 };
 
 type ActiveView = 'overview' | 'dependencies' | 'incidents';
+type ThemeMode = 'dark' | 'light';
+
+function readInitialTheme(): ThemeMode {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  ) {
+    return 'light';
+  }
+  return 'dark';
+}
 
 export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [refreshToken, setRefreshToken] = useState(0);
   const [authRequired, setAuthRequired] = useState(false);
   const [authEnabled, setAuthEnabled] = useState(false);
@@ -64,6 +77,10 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [openIncidentCountByServiceId, setOpenIncidentCountByServiceId] = useState<
     Record<string, number>
   >({});
+
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = theme;
+  }, [theme]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -358,6 +375,14 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 {totalOpenIncidents}
               </span>
             )}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+          >
+            {theme === 'dark' ? 'Light theme' : 'Dark theme'}
           </button>
           {authEnabled && !authRequired && (
             <button type="button" className="btn btn-ghost" onClick={handleSignOut}>

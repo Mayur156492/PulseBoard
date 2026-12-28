@@ -693,4 +693,14 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
   });
+
+  it('toggles between dark and light themes on the document root', () => {
+    render(<App client={fakeClient()} />);
+
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+  });
 });

@@ -315,14 +315,14 @@ export function DependencyGraphPanel({
                             width={NODE_WIDTH}
                             height={NODE_HEIGHT}
                             rx="8"
-                            fill="#141923"
+                            fill="var(--bg-panel)"
                             stroke={strokeColor}
                             strokeWidth="1.5"
                           />
-                          <text x="12" y="24" fill="#eef2f6" fontSize="13" fontWeight="600">
+                          <text x="12" y="24" fill="var(--text-primary)" fontSize="13" fontWeight="600">
                             {node.name.length > 18 ? `${node.name.slice(0, 17)}…` : node.name}
                           </text>
-                          <text x="12" y="42" fill="#98a4b8" fontSize="11">
+                          <text x="12" y="42" fill="var(--text-secondary)" fontSize="11">
                             {node.status}
                             {node.openIncidentCount > 0
                               ? ` · ${String(node.openIncidentCount)} open`
