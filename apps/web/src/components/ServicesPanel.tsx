@@ -90,34 +90,38 @@ export function ServicesPanel({
     }
   };
 
+  const isEmptyWorkspace = state.kind === 'ready' && state.services.length === 0;
+
   return (
     <section className="panel services-panel" aria-labelledby="services-heading">
-      <div className="panel-header">
-        <div>
+      <div className="pane-toolbar">
+        <div className="pane-toolbar-title">
           <h2 id="services-heading">Services</h2>
-          {state.kind === 'ready' && (
-            <p className="panel-subtitle">
+          {state.kind === 'ready' && state.services.length > 0 && (
+            <span className="pane-count tabular">
               {state.services.length === 1
                 ? '1 registered service'
                 : `${String(state.services.length)} registered services`}
-            </p>
+            </span>
           )}
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          aria-expanded={formOpen}
-          onClick={() => {
-            setFormOpen((open) => !open);
-            setFormError(null);
-          }}
-        >
-          {formOpen ? 'Cancel' : 'Register service'}
-        </button>
+        {((state.kind === 'ready' && !isEmptyWorkspace) || formOpen) && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            aria-expanded={formOpen}
+            onClick={() => {
+              setFormOpen((open) => !open);
+              setFormError(null);
+            }}
+          >
+            {formOpen ? 'Cancel' : 'Register service'}
+          </button>
+        )}
       </div>
 
       {formOpen && (
-        <form className="register-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
+        <form className="register-form register-form-inset" onSubmit={(e) => void handleSubmit(e)} noValidate>
           <div className="form-field">
             <label htmlFor="service-name-input">Service name</label>
             <input
@@ -150,17 +154,17 @@ export function ServicesPanel({
             </p>
           )}
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
+            <button type="submit" className="btn btn-primary btn-compact" disabled={submitting}>
               {submitting ? 'Registering…' : 'Create service'}
             </button>
           </div>
         </form>
       )}
 
-      {state.kind === 'loading' && <p className="state-message">Loading services…</p>}
+      {state.kind === 'loading' && <p className="state-message pane-pad">Loading services…</p>}
 
       {state.kind === 'error' && (
-        <div role="alert" className="error-recovery-box">
+        <div role="alert" className="error-recovery-box pane-margin">
           <p className="state-message">{state.message}</p>
           {onRetry !== undefined && (
             <button type="button" className="btn btn-secondary btn-compact" onClick={onRetry}>
@@ -170,26 +174,23 @@ export function ServicesPanel({
         </div>
       )}
 
-      {state.kind === 'ready' && state.services.length === 0 && (
-        <div className="empty-state">
+      {isEmptyWorkspace && !formOpen && (
+        <div className="empty-state pane-margin">
           <p>No services registered yet.</p>
           <p className="empty-state-hint">
-            Register a service to start collecting heartbeats, telemetry, and stale-service
-            incidents.
+            Register a service to monitor heartbeats, metrics, and threshold incidents.
           </p>
-          {!formOpen && (
-            <button
-              type="button"
-              className="btn btn-primary btn-compact"
-              style={{ marginTop: '0.65rem' }}
-              onClick={() => {
-                setFormOpen(true);
-                setFormError(null);
-              }}
-            >
-              Register your first service
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn-primary btn-compact"
+            style={{ marginTop: '0.65rem' }}
+            onClick={() => {
+              setFormOpen(true);
+              setFormError(null);
+            }}
+          >
+            Register service
+          </button>
         </div>
       )}
 
@@ -208,7 +209,7 @@ export function ServicesPanel({
         return (
           <>
             {state.services.length > 1 && (
-              <div className="service-search-wrap">
+              <div className="service-search-bar">
                 <label htmlFor="service-search-input" className="sr-only">
                   Filter services
                 </label>
@@ -223,7 +224,7 @@ export function ServicesPanel({
             )}
 
             {filteredServices.length === 0 ? (
-              <div className="empty-inline-box">
+              <div className="empty-inline-box pane-margin">
                 <p className="empty-inline">No services match &ldquo;{searchQuery}&rdquo;.</p>
                 <button
                   type="button"
@@ -234,58 +235,72 @@ export function ServicesPanel({
                 </button>
               </div>
             ) : (
-              <ul className="service-list">
-                {filteredServices.map((service) => {
-                  const isSelected = service.id === selectedServiceId;
-                  const knownStatus = statusByServiceId[service.id];
-                  const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
-                  const lastHeartbeatAt = lastHeartbeatAtByServiceId[service.id] ?? null;
-                  const heartbeatLabel =
-                    lastHeartbeatAt !== null
-                      ? `Heartbeat ${formatSampleAge(lastHeartbeatAt, nowMs)}`
-                      : 'No heartbeat yet';
-                  const rowTone =
-                    openIncidents > 0
-                      ? 'danger'
-                      : knownStatus === 'stale'
-                        ? 'warn'
-                        : knownStatus === 'healthy'
-                          ? 'ok'
-                          : 'neutral';
+              <div className="service-table-wrap">
+                <table className="service-table" aria-label="Registered services">
+                  <thead>
+                    <tr>
+                      <th scope="col">Service</th>
+                      <th scope="col">Heartbeat</th>
+                      <th scope="col" className="num-col">Last seen</th>
+                      <th scope="col" className="num-col">Incidents</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredServices.map((service) => {
+                      const isSelected = service.id === selectedServiceId;
+                      const knownStatus = statusByServiceId[service.id];
+                      const openIncidents = openIncidentCountByServiceId[service.id] ?? 0;
+                      const lastHeartbeatAt = lastHeartbeatAtByServiceId[service.id] ?? null;
+                      const heartbeatAge =
+                        lastHeartbeatAt !== null
+                          ? formatSampleAge(lastHeartbeatAt, nowMs)
+                          : '—';
 
-                  return (
-                    <li key={service.id} className="service-list-item">
-                      <button
-                        ref={(el) => {
-                          rowButtonRefs.current[service.id] = el;
-                        }}
-                        type="button"
-                        className="service-row-btn"
-                        data-tone={rowTone}
-                        aria-current={isSelected ? 'true' : undefined}
-                        onClick={() => onSelectService(service.id)}
-                      >
-                        <div className="service-row-top">
-                          <span className="service-name">{service.name}</span>
-                          {knownStatus !== undefined && <StatusBadge status={knownStatus} />}
-                        </div>
-                        <div className="service-row-meta">
-                          <span className="tabular">{heartbeatLabel}</span>
-                          {openIncidents > 0 ? (
-                            <span className="incident-pill">
-                              {openIncidents === 1
-                                ? '1 open incident'
-                                : `${String(openIncidents)} open incidents`}
-                            </span>
-                          ) : (
-                            <span>0 open incidents</span>
-                          )}
-                        </div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                      return (
+                        <tr
+                          key={service.id}
+                          className="service-list-item"
+                          data-selected={isSelected ? 'true' : undefined}
+                        >
+                          <td className="service-name-td">
+                            <button
+                              ref={(el) => {
+                                rowButtonRefs.current[service.id] = el;
+                              }}
+                              type="button"
+                              className="service-table-btn"
+                              aria-current={isSelected ? 'true' : undefined}
+                              title={service.name}
+                              onClick={() => onSelectService(service.id)}
+                            >
+                              <span className="service-name-text">{service.name}</span>
+                            </button>
+                          </td>
+                          <td>
+                            {knownStatus !== undefined ? (
+                              <StatusBadge status={knownStatus} />
+                            ) : (
+                              <StatusBadge status="unknown" />
+                            )}
+                          </td>
+                          <td className="num-col tabular service-age-td">{heartbeatAge}</td>
+                          <td className="num-col tabular service-inc-td">
+                            {openIncidents > 0 ? (
+                              <span className="incident-pill">
+                                {openIncidents === 1
+                                  ? '1 open'
+                                  : `${String(openIncidents)} open`}
+                              </span>
+                            ) : (
+                              <span className="muted-zero">0</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </>
         );

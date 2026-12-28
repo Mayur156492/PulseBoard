@@ -8,9 +8,8 @@ export interface OverviewMetricsStripProps {
 }
 
 /**
- * Compact operational summary strip answering "What is happening right now?"
- * at a glance. Every registered service is classified into exactly one of
- * Healthy, Stale, or Awaiting first heartbeat so the totals always reconcile.
+ * Compact single-line fleet summary replacing the 5-card KPI strip.
+ * Keeps heartbeat liveness counts explicitly separate from incident counts.
  */
 export function OverviewMetricsStrip({
   services,
@@ -18,6 +17,10 @@ export function OverviewMetricsStrip({
   totalOpenIncidents,
   onOpenIncidentsClick,
 }: OverviewMetricsStripProps) {
+  if (services.length === 0) {
+    return null;
+  }
+
   let healthyCount = 0;
   let staleCount = 0;
   let awaitingCount = 0;
@@ -34,35 +37,33 @@ export function OverviewMetricsStrip({
   }
 
   return (
-    <section className="kpi-strip" aria-label="System summary">
-      <div className="kpi-card">
-        <span className="kpi-label">Registered services</span>
-        <span className="kpi-value tabular">{services.length}</span>
-      </div>
-
-      <div className="kpi-card" data-tone={healthyCount > 0 ? 'ok' : 'neutral'}>
-        <span className="kpi-label">Healthy</span>
-        <span className="kpi-value tabular">{healthyCount}</span>
-      </div>
-
-      <div className="kpi-card" data-tone={staleCount > 0 ? 'warn' : 'neutral'}>
-        <span className="kpi-label">Stale</span>
-        <span className="kpi-value tabular">{staleCount}</span>
-      </div>
-
-      <div className="kpi-card" data-tone="neutral">
-        <span className="kpi-label">Awaiting first heartbeat</span>
-        <span className="kpi-value tabular">{awaitingCount}</span>
+    <section className="fleet-summary-bar" aria-label="System summary">
+      <div className="fleet-summary-group tabular">
+        <span className="fleet-stat">
+          <strong>{services.length}</strong>{' '}
+          {services.length === 1 ? 'service' : 'services'}
+        </span>
+        <span className="fleet-divider" aria-hidden="true">|</span>
+        <span className="fleet-group-label">Heartbeat:</span>
+        <span className="fleet-stat" data-tone={healthyCount > 0 ? 'ok' : 'neutral'}>
+          <strong>{healthyCount}</strong> healthy
+        </span>
+        <span className="fleet-stat" data-tone={staleCount > 0 ? 'warn' : 'neutral'}>
+          <strong>{staleCount}</strong> stale
+        </span>
+        <span className="fleet-stat" data-tone="neutral">
+          <strong>{awaitingCount}</strong> awaiting
+        </span>
       </div>
 
       <button
         type="button"
-        className="kpi-card kpi-card-button"
+        className="fleet-incidents-btn tabular"
         data-tone={totalOpenIncidents > 0 ? 'danger' : 'neutral'}
         onClick={onOpenIncidentsClick}
       >
-        <span className="kpi-label">Open incidents</span>
-        <span className="kpi-value tabular">{totalOpenIncidents}</span>
+        <strong>{totalOpenIncidents}</strong>{' '}
+        {totalOpenIncidents === 1 ? 'open incident' : 'open incidents'}
       </button>
     </section>
   );

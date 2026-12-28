@@ -46,13 +46,6 @@ export interface AppProps {
   readonly onAuthTokenChange?: (token: string | null) => void;
 }
 
-const STREAM_STATUS_LABELS: Record<RealtimeConnectionStatus, string> = {
-  connected: 'Live',
-  connecting: 'Connecting',
-  reconnecting: 'Reconnecting',
-  disconnected: 'Offline',
-};
-
 type ThemeMode = 'dark' | 'light';
 
 function readInitialTheme(): ThemeMode {
@@ -582,38 +575,23 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
       </a>
 
       <header className="top-bar">
-        <div className="brand-block">
+        <div className="top-bar-left">
           <div className="brand-title-row">
             <span className="brand-mark" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="2" width="20" height="20" rx="6" stroke="currentColor" strokeWidth="1.75" opacity="0.35" />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path
-                  d="M4.5 12.5H8.5L10.5 7.5L13.5 16.5L15.5 12.5H19.5"
+                  d="M3 12.5H7.5L10 6.5L14 17.5L16.5 12.5H21"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
             </span>
             <h1>PulseBoard</h1>
-            {streamStatus !== null && (
-              <span
-                className="stream-badge"
-                data-stream={streamStatus}
-                data-testid="stream-status"
-                aria-live="polite"
-              >
-                <span className="stream-dot" aria-hidden="true" />
-                <span>{STREAM_STATUS_LABELS[streamStatus]}</span>
-              </span>
-            )}
           </div>
-          <p className="brand-tagline">Real-time observability &amp; incident intelligence.</p>
-        </div>
 
-        <nav className="primary-nav" aria-label="Primary">
-          <div className="nav-segmented">
+          <nav className="primary-nav" aria-label="Primary">
             <button
               type="button"
               className="nav-tab"
@@ -621,14 +599,6 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               onClick={() => setActiveView('overview')}
             >
               Overview
-            </button>
-            <button
-              type="button"
-              className="nav-tab"
-              aria-pressed={activeView === 'dependencies'}
-              onClick={() => setActiveView('dependencies')}
-            >
-              Dependencies
             </button>
             <button
               type="button"
@@ -646,41 +616,66 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             <button
               type="button"
               className="nav-tab"
+              aria-pressed={activeView === 'dependencies'}
+              onClick={() => setActiveView('dependencies')}
+            >
+              Dependencies
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
               aria-pressed={activeView === 'notifications'}
               onClick={() => setActiveView('notifications')}
             >
               Notifications
             </button>
-          </div>
+          </nav>
+        </div>
+
+        <div className="top-bar-right">
+          <HealthBanner
+            state={healthState}
+            streamStatus={streamStatus}
+            onRefresh={handleRefresh}
+            refreshing={isRefreshing}
+          />
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-compact"
             onClick={() => void handleCopyInvestigationLink()}
           >
             {linkCopied ? 'Link copied' : 'Copy link'}
           </button>
           <button
             type="button"
-            className="btn btn-secondary theme-toggle-btn"
+            className="btn btn-secondary btn-compact theme-toggle-btn"
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
           >
             {theme === 'dark' ? 'Light theme' : 'Dark theme'}
           </button>
           {authEnabled && !authRequired && (
-            <button type="button" className="btn btn-ghost" onClick={handleSignOut}>
+            <button type="button" className="btn btn-ghost btn-compact" onClick={handleSignOut}>
               Sign out
             </button>
           )}
-        </nav>
+        </div>
       </header>
 
       <main id="main-content" className="workspace">
-        <HealthBanner
-          state={healthState}
-          onRefresh={handleRefresh}
-          refreshing={isRefreshing}
-        />
+        {healthState.kind === 'error' && (
+          <div className="api-error-banner" data-testid="api-error-banner">
+            <span role="alert">{healthState.message}</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {(streamStatus === 'reconnecting' || streamStatus === 'disconnected') && (
           <div
@@ -776,7 +771,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               </div>
             )}
             <div
-              className={`overview-grid${isNarrowViewport ? ' overview-grid-narrow' : ''}`}
+              className={`overview-grid${isNarrowViewport ? ' overview-grid-narrow' : ''}${servicesState.kind === 'ready' && servicesState.services.length === 0 ? ' overview-grid-empty' : ''}`}
               data-narrow-mode={isNarrowViewport ? (mobileDetailOpen ? 'detail' : 'list') : 'split'}
             >
               {(!isNarrowViewport || !mobileDetailOpen || selectedServiceId === null) && (
@@ -794,8 +789,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                   onRetry={handleRefresh}
                 />
               )}
-              {(!isNarrowViewport || (mobileDetailOpen && selectedServiceId !== null)) && (
-                <ServiceDetailPanel
+              {!(servicesState.kind === 'ready' && servicesState.services.length === 0) &&
+                (!isNarrowViewport || (mobileDetailOpen && selectedServiceId !== null)) && (
+                  <ServiceDetailPanel
                   client={client}
                   serviceId={selectedServiceId}
                   refreshToken={refreshToken + liveDetailToken}

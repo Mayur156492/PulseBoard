@@ -34,7 +34,7 @@ function formatElapsed(openedAt: number): string {
 
 function summarizeIncidentCause(incident: IncidentResponse): string {
   if (incident.incidentType === 'SERVICE_STALE') {
-    return 'Stale heartbeat';
+    return 'Heartbeat overdue';
   }
   const firstRule = incident.evidence?.breachedRules[0];
   if (firstRule !== undefined) {
@@ -51,8 +51,8 @@ function summarizeIncidentCause(incident: IncidentResponse): string {
 }
 
 /**
- * Above-the-fold triage banner putting active incidents, affected services,
- * triggering evidence, and the primary investigation action first on Overview.
+ * Incident-first Overview triage strip. Every active incident receives an equal
+ * Investigate action unless a specific priority or selection distinguishes it.
  */
 export function ActiveIssuesBanner({
   openIncidents,
@@ -71,6 +71,9 @@ export function ActiveIssuesBanner({
   ]);
 
   if (openIncidents.length === 0 && staleServices.length === 0) {
+    if (services.length === 0) {
+      return null;
+    }
     return (
       <section
         className="calm-banner"
@@ -79,7 +82,7 @@ export function ActiveIssuesBanner({
       >
         <StatusBadge status="healthy" />
         <p className="calm-banner-text">
-          All systems calm — no active incidents or stale services.
+          All systems calm — no open incidents or stale heartbeats.
         </p>
       </section>
     );
@@ -87,46 +90,46 @@ export function ActiveIssuesBanner({
 
   return (
     <section
-      className="active-issues-panel"
+      className="triage-strip"
       aria-labelledby="active-issues-heading"
       data-testid="active-issues-panel"
     >
-      <div className="active-issues-header">
-        <div>
-          <h2 id="active-issues-heading">Active issues</h2>
-          <p className="panel-subtitle">
-            {openIncidents.length} open incident{openIncidents.length === 1 ? '' : 's'} affecting{' '}
-            {affectedServiceIds.size} service{affectedServiceIds.size === 1 ? '' : 's'}
-          </p>
-        </div>
+      <div className="triage-header">
+        <h2 id="active-issues-heading">
+          Active incidents ({openIncidents.length})
+        </h2>
+        <span className="triage-count tabular">
+          {affectedServiceIds.size} service{affectedServiceIds.size === 1 ? '' : 's'} affected
+        </span>
       </div>
 
-      <ul className="active-issues-list">
+      <ul className="triage-list">
         {openIncidents.map((incident) => {
           const serviceName = serviceNameById[incident.serviceId] ?? incident.serviceId;
           return (
-            <li key={incident.id} className="active-issue-row">
-              <div className="active-issue-main">
+            <li key={incident.id} className="triage-row">
+              <div className="triage-row-status">
                 <StatusBadge status="open" />
-                <button
-                  type="button"
-                  className="link-button active-issue-service"
-                  onClick={() => onInspectService(incident.serviceId)}
-                >
-                  {serviceName}
-                </button>
-                <span className="active-issue-kind">{summarizeIncidentCause(incident)}</span>
-                <span className="active-issue-elapsed tabular">
-                  Opened {formatElapsed(incident.openedAt)} ago
-                </span>
               </div>
-              <div className="active-issue-actions">
+              <button
+                type="button"
+                className="link-button triage-service"
+                title={serviceName}
+                onClick={() => onInspectService(incident.serviceId)}
+              >
+                {serviceName}
+              </button>
+              <span className="triage-evidence mono-cell">{summarizeIncidentCause(incident)}</span>
+              <span className="triage-elapsed tabular">
+                {formatElapsed(incident.openedAt)} ago
+              </span>
+              <div className="triage-actions">
                 <button
                   type="button"
-                  className="btn btn-primary btn-compact"
+                  className="btn btn-secondary btn-compact"
                   onClick={() => onOpenIncident(incident.id, incident.serviceId)}
                 >
-                  Open incident
+                  Investigate
                 </button>
               </div>
             </li>
@@ -134,13 +137,16 @@ export function ActiveIssuesBanner({
         })}
 
         {staleWithoutIncident.map((service) => (
-          <li key={service.id} className="active-issue-row">
-            <div className="active-issue-main">
+          <li key={service.id} className="triage-row">
+            <div className="triage-row-status">
               <StatusBadge status="stale" />
-              <span className="active-issue-service">{service.name}</span>
-              <span className="active-issue-kind">Heartbeat overdue</span>
             </div>
-            <div className="active-issue-actions">
+            <span className="triage-service" title={service.name}>
+              {service.name}
+            </span>
+            <span className="triage-evidence">Heartbeat overdue</span>
+            <span className="triage-elapsed tabular">—</span>
+            <div className="triage-actions">
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"

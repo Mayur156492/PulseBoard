@@ -230,7 +230,7 @@ describe('App', () => {
 
     const panel = screen.getByTestId('health-state');
     expect(panel.textContent).toContain('ok');
-    expect(panel.textContent).toContain('0.1.0');
+    expect(screen.getByText(/v0\.1\.0/)).toBeDefined();
     expect(screen.getByText('process: ok')).toBeDefined();
   });
 
@@ -583,7 +583,7 @@ describe('App', () => {
       handlers?.onMessage(openedEvent);
     });
 
-    expect(screen.getByText('1 open incident')).toBeDefined();
+    expect(screen.getByText('1 open')).toBeDefined();
 
     unmount();
     expect(closeSpy).toHaveBeenCalledTimes(1);
@@ -808,11 +808,11 @@ describe('App', () => {
 
     const summary = await screen.findByLabelText('System summary');
     await waitFor(() => {
-      expect(summary.textContent).toContain('Registered services2');
-      expect(summary.textContent).toContain('Healthy1');
-      expect(summary.textContent).toContain('Stale1');
-      expect(summary.textContent).toContain('Awaiting first heartbeat0');
-      expect(summary.textContent).toContain('Open incidents2');
+      expect(summary.textContent).toContain('2 services');
+      expect(summary.textContent).toContain('1 healthy');
+      expect(summary.textContent).toContain('1 stale');
+      expect(summary.textContent).toContain('0 awaiting');
+      expect(summary.textContent).toContain('2 open incidents');
     });
 
     // A METRIC_THRESHOLD incident on SERVICE_A must NOT mark SERVICE_A as stale
@@ -832,9 +832,9 @@ describe('App', () => {
       });
     });
 
-    expect(summary.textContent).toContain('Healthy1');
-    expect(summary.textContent).toContain('Stale1');
-    expect(summary.textContent).toContain('Open incidents3');
+    expect(summary.textContent).toContain('1 healthy');
+    expect(summary.textContent).toContain('1 stale');
+    expect(summary.textContent).toContain('3 open incidents');
 
     // Reconnecting -> connected reconciles overview with the server
     const callsBeforeReconnect = listServices.mock.calls.length;
@@ -1654,9 +1654,9 @@ describe('App', () => {
     render(<App client={activeClient} />);
     const panel = await screen.findByTestId('active-issues-panel');
     expect(panel.textContent).toContain('payment-api');
-    expect(panel.textContent).toContain('1 open incident');
+    expect(panel.textContent).toContain('Active incidents (1)');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open incident' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Investigate' }));
     expect(await screen.findByRole('heading', { name: 'Incident detail' })).toBeDefined();
   });
 
@@ -1701,11 +1701,11 @@ describe('App', () => {
 
       render(<App client={client} />);
 
-      // On narrow screen without deep link, starts in list view; rows omit raw service IDs
-      const rowA = await screen.findByRole('button', { name: /payment-api/ });
-      expect(rowA.textContent).toContain('Heartbeat');
-      expect(rowA.textContent).toContain('1 open incident');
-      expect(rowA.textContent).not.toContain(SERVICE_A.id);
+      // On narrow screen without deep link, starts in list view; table rows omit raw service IDs
+      const rowA = await screen.findByRole('button', { name: 'payment-api' });
+      const rowEl = rowA.closest('tr')!;
+      expect(rowEl.textContent).toContain('1 open');
+      expect(rowEl.textContent).not.toContain(SERVICE_A.id);
 
       // Opening service enters focused detail view with full service ID + Back to services
       fireEvent.click(rowA);
@@ -1714,7 +1714,7 @@ describe('App', () => {
 
       // Returning to list restores keyboard focus onto the opened service row
       fireEvent.click(screen.getByRole('button', { name: '← Back to services' }));
-      const rowAAgain = await screen.findByRole('button', { name: /payment-api/ });
+      const rowAAgain = await screen.findByRole('button', { name: 'payment-api' });
       expect(document.activeElement).toBe(rowAAgain);
     } finally {
       window.matchMedia = origMatchMedia;
@@ -2025,11 +2025,11 @@ describe('App', () => {
 
     render(<App client={client} />);
 
-    // 1. Overview leads with payment-api + triggering metric evidence + primary Open incident button
+    // 1. Overview leads with payment-api + triggering metric evidence + Investigate button
     const activePanel = await screen.findByTestId('active-issues-panel');
     expect(activePanel.textContent).toContain('payment-api');
     expect(activePanel.textContent).toContain('latency_ms avg 350 > 200');
-    fireEvent.click(screen.getByRole('button', { name: 'Open incident' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Investigate' }));
 
     // 2. Incident detail leads with headline summary and recorded evidence
     const headline = await screen.findByTestId('incident-headline-summary');

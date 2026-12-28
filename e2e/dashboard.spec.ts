@@ -32,10 +32,10 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
 
   await page.goto('/');
 
-  // 1. Verify API health, live WebSocket badge, calm empty state, and theme toggle
+  // 1. Verify API health, live WebSocket badge, single Register service CTA in empty workspace, and theme toggle
   await expect(page.getByTestId('health-state')).toContainText('API status: ok');
   await expect(page.getByTestId('stream-status')).toHaveText('Live');
-  await expect(page.getByTestId('calm-system-state')).toContainText('All systems calm');
+  await expect(page.getByRole('button', { name: 'Register service' })).toHaveCount(1);
 
   const initialTheme = await page.locator('html').getAttribute('data-theme');
   const nextTheme = initialTheme === 'dark' ? 'light' : 'dark';
@@ -118,21 +118,23 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByTestId('chart-thresholds')).toContainText('Threshold: avg > 200 ms');
   await expect(page.getByRole('button', { name: /Show raw samples/ })).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
-  await expect(page.getByText('1 open incident', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 open', { exact: true })).toBeVisible();
   await expect(page.getByTestId('active-issues-panel')).toContainText('payment-api');
   await expect(page.getByTestId('active-issues-panel')).toContainText('latency_ms avg 350 > 200');
 
-  // Verify active issues and focused narrow-screen list/detail navigation with focus restoration
+  // Verify active issues and focused narrow-screen list/detail navigation with focus restoration,
+  // and confirm all nav destinations (including Notifications) are reachable at 390px
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   await expect(page.getByTestId('active-issues-panel')).toBeVisible();
   await expect(
-    page.getByTestId('active-issues-panel').getByRole('button', { name: 'Open incident' }),
+    page.getByTestId('active-issues-panel').getByRole('button', { name: 'Investigate' }),
   ).toBeVisible();
   const backBtn = page.getByRole('button', { name: '← Back to services' });
   if (await backBtn.isVisible()) {
     await backBtn.click();
-    await expect(page.getByRole('button', { name: /payment-api/ }).last()).toBeFocused();
-    await page.getByRole('button', { name: /payment-api/ }).last().click();
+    await expect(page.getByRole('button', { name: 'payment-api', exact: true }).last()).toBeFocused();
+    await page.getByRole('button', { name: 'payment-api', exact: true }).last().click();
     await expect(page.getByRole('button', { name: '← Back to services' })).toBeVisible();
   }
   await page.setViewportSize({ width: 1280, height: 720 });
