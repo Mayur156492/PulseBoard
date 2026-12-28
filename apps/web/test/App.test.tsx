@@ -779,4 +779,51 @@ describe('App', () => {
       expect(listServices.mock.calls.length).toBeGreaterThan(callsBeforeReconnect);
     });
   });
+
+  it('deduplicates services when both POST /services response and service.registered WebSocket event arrive', async () => {
+    let handlers: RealtimeHandlers | undefined;
+    const created: ServiceRegistrationResponse = {
+      id: 'svc_ddddddddddddddddd',
+      name: 'orders-api',
+      createdAt: toServerTimestamp(new Date('2026-10-04T12:10:00.000Z')),
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [] })),
+      createService: vi.fn(async () => {
+        // Simulate WebSocket broadcast arriving before or alongside the HTTP response
+        handlers?.onMessage({
+          type: 'service.registered',
+          serverTime: toServerTimestamp(1_700_000_000_000),
+          service: created,
+        });
+        return created;
+      }),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: created,
+          status: 'unknown',
+        }),
+      ),
+    });
+
+    render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: vi.fn() };
+        }}
+      />,
+    );
+
+    await screen.findByText('No services registered yet.');
+    fireEvent.click(screen.getByRole('button', { name: 'Register service' }));
+    fireEvent.change(screen.getByLabelText('Service name'), { target: { value: 'orders-api' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create service' }));
+
+    expect(await screen.findByRole('heading', { name: 'orders-api' })).toBeDefined();
+    expect(screen.getByText('1 registered service')).toBeDefined();
+    expect(screen.getAllByText(created.id)).toHaveLength(2); // 1 in service list + 1 in detail card
+  });
 });

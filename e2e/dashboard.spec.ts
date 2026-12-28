@@ -6,6 +6,13 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   page,
   request,
 }) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+
   await page.goto('/');
 
   // 1. Verify API health, live WebSocket badge, and theme toggle
@@ -19,18 +26,23 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await page.getByRole('button', { name: `Switch to ${initialTheme ?? 'dark'} theme` }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', initialTheme ?? 'dark');
 
-  // 2. Register two services via the UI
+  // 2. Register two services via the UI and verify zero duplicate rows/keys
   await page.getByRole('button', { name: 'Register service' }).click();
   await page.getByLabel('Service name').fill('postgres-db');
   await page.getByLabel('Description (optional)').fill('Primary relational store');
   await page.getByRole('button', { name: 'Create service' }).click();
   await expect(page.getByRole('heading', { name: 'postgres-db' })).toBeVisible();
+  await expect(page.locator('.service-list-item')).toHaveCount(1);
+  await expect(page.getByText('1 registered service')).toBeVisible();
 
   await page.getByRole('button', { name: 'Register service' }).click();
   await page.getByLabel('Service name').fill('payment-api');
   await page.getByLabel('Description (optional)').fill('Checkout API');
   await page.getByRole('button', { name: 'Create service' }).click();
   await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
+  await expect(page.locator('.service-list-item')).toHaveCount(2);
+  await expect(page.getByText('2 registered services')).toBeVisible();
+  expect(consoleErrors.filter((e) => e.includes('same key'))).toEqual([]);
 
   // Send a heartbeat from the UI
   await page.getByRole('button', { name: 'Send heartbeat' }).click();

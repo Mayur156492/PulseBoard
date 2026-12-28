@@ -54,6 +54,22 @@ function readInitialTheme(): ThemeMode {
   return 'dark';
 }
 
+function mergeService(
+  prev: ServicesLoadState,
+  service: ServiceRegistrationResponse,
+): ServicesLoadState {
+  if (prev.kind !== 'ready') {
+    return { kind: 'ready', services: [service] };
+  }
+  const existingIndex = prev.services.findIndex((s) => s.id === service.id);
+  if (existingIndex === -1) {
+    return { kind: 'ready', services: [...prev.services, service] };
+  }
+  const updated = prev.services.slice();
+  updated[existingIndex] = service;
+  return { kind: 'ready', services: updated };
+}
+
 export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [activeView, setActiveView] = useState<ActiveView>('overview');
   const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
@@ -187,15 +203,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
       switch (message.type) {
         case 'service.registered': {
           const { service } = message;
-          setServicesState((prev) => {
-            if (prev.kind !== 'ready') {
-              return { kind: 'ready', services: [service] };
-            }
-            if (prev.services.some((s) => s.id === service.id)) {
-              return prev;
-            }
-            return { kind: 'ready', services: [...prev.services, service] };
-          });
+          setServicesState((prev) => mergeService(prev, service));
           setSelectedServiceId((current) => current ?? service.id);
           setStatusByServiceId((prev) =>
             prev[service.id] !== undefined ? prev : { ...prev, [service.id]: 'unknown' },
@@ -303,14 +311,11 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   }, []);
 
   const handleServiceCreated = useCallback((service: ServiceRegistrationResponse) => {
-    setServicesState((prev) => {
-      if (prev.kind !== 'ready') {
-        return { kind: 'ready', services: [service] };
-      }
-      return { kind: 'ready', services: [...prev.services, service] };
-    });
+    setServicesState((prev) => mergeService(prev, service));
     setSelectedServiceId(service.id);
-    setStatusByServiceId((prev) => ({ ...prev, [service.id]: 'unknown' }));
+    setStatusByServiceId((prev) =>
+      prev[service.id] !== undefined ? prev : { ...prev, [service.id]: 'unknown' },
+    );
   }, []);
 
   const handleRefresh = useCallback(() => {
