@@ -722,6 +722,69 @@ select {
   stroke-width: 1.5;
 }
 
+/* Incident detail & recovery timeline */
+
+.incident-detail-card {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.15rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+}
+
+.incident-evidence {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.incident-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.15rem;
+  border-left: 2px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.timeline-step {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-size: 0.86rem;
+}
+
+.timeline-step::before {
+  content: "";
+  position: absolute;
+  left: -1.52rem;
+  top: 0.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.timeline-step[data-step="resolved"]::before {
+  background: var(--status-ok);
+}
+
+.timeline-step[data-step="pending"]::before {
+  background: var(--status-warn);
+}
+
+.timeline-title {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.timeline-time {
+  color: var(--text-secondary);
+}
+
 input[type="text"]::placeholder {
   color: var(--text-muted);
 }

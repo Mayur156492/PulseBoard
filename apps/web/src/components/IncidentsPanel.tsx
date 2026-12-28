@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
+import { IncidentDetailCard } from './IncidentDetailCard.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export type IncidentFilter = 'all' | IncidentStatus;
@@ -36,6 +37,7 @@ export function IncidentsPanel({
   onInspectService,
 }: IncidentsPanelProps) {
   const [filter, setFilter] = useState<IncidentFilter>('all');
+  const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [state, setState] = useState<IncidentsState>({ kind: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
@@ -127,6 +129,17 @@ export function IncidentsPanel({
         </div>
       </div>
 
+      {selectedIncidentId !== null && (
+        <IncidentDetailCard
+          client={client}
+          incidentId={selectedIncidentId}
+          serviceNameById={serviceNameById}
+          refreshToken={refreshToken}
+          onInspectService={onInspectService}
+          onClose={() => setSelectedIncidentId(null)}
+        />
+      )}
+
       {state.kind === 'loading' && <p className="state-message">Loading incidents…</p>}
 
       {state.kind === 'error' && (
@@ -183,7 +196,15 @@ export function IncidentsPanel({
                         ? formatServerTimestamp(toServerTimestamp(incident.resolvedAt))
                         : '—'}
                     </td>
-                    <td className="mono-id">{incident.id}</td>
+                    <td className="mono-id">
+                      <button
+                        type="button"
+                        className="link-button mono-id"
+                        onClick={() => setSelectedIncidentId(incident.id)}
+                      >
+                        {incident.id}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

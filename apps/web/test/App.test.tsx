@@ -470,6 +470,12 @@ describe('App', () => {
     });
     expect(screen.getByText(INCIDENT_RESOLVED.id)).toBeDefined();
 
+    // Open incident detail view & recovery timeline
+    fireEvent.click(screen.getByRole('button', { name: INCIDENT_RESOLVED.id }));
+    expect(await screen.findByRole('heading', { name: 'Incident detail' })).toBeDefined();
+    expect(await screen.findByLabelText('Incident recovery timeline')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Close incident detail' }));
+
     fireEvent.click(screen.getByRole('button', { name: 'auth-service' }));
     expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
   });
