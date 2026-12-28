@@ -75,6 +75,7 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
       database,
       clock,
       eventHub,
+      ...(config.notifications !== undefined ? { policy: config.notifications } : {}),
       isServiceMuted: (serviceId, nowMs) => isServiceMuted(database, serviceId, nowMs),
       ...(dependencies.notificationFetchImpl !== undefined
         ? { fetchImpl: dependencies.notificationFetchImpl }

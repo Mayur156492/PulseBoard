@@ -34,8 +34,9 @@ describe('incident webhook notifications', () => {
   let dispatcher: NotificationDispatcher;
   let app: ReturnType<typeof buildApp>;
   let now: number;
-  let webhookCalls: Array<{ url: string; body: Record<string, unknown> }>;
+  let webhookCalls: Array<{ url: string; body: Record<string, unknown>; redirect?: string }>;
   let nextWebhookResponse: () => Promise<Response>;
+  let resolvedIpsByHost: Record<string, readonly string[]>;
 
   beforeEach(async () => {
     temp = await createTempDatabase();
@@ -47,11 +48,16 @@ describe('incident webhook notifications', () => {
     eventHub = createRealtimeEventHub();
     webhookCalls = [];
     nextWebhookResponse = async () => new Response('ok', { status: 200 });
+    resolvedIpsByHost = {
+      'hooks.example.test': ['93.184.216.34'],
+      'rebind.example.test': ['169.254.169.254'],
+    };
 
     const fetchImpl = vi.fn(async (input: string | URL, init?: RequestInit) => {
       webhookCalls.push({
         url: String(input),
         body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
+        ...(init?.redirect !== undefined ? { redirect: init.redirect } : {}),
       });
       return nextWebhookResponse();
     }) as unknown as typeof fetch;
@@ -61,6 +67,7 @@ describe('incident webhook notifications', () => {
       clock,
       eventHub,
       fetchImpl,
+      resolveHost: async (hostname) => resolvedIpsByHost[hostname] ?? ['93.184.216.34'],
     });
 
     scheduler = createIncidentScheduler(
@@ -212,5 +219,94 @@ describe('incident webhook notifications', () => {
     expect(deliveries.every((d) => d.status === 'failed')).toBe(true);
     expect(deliveries.some((d) => d.errorMessage?.includes('503'))).toBe(true);
     expect(deliveries.some((d) => d.errorMessage?.includes('ECONNREFUSED'))).toBe(true);
+  });
+
+  it('blocks disallowed destinations (non-HTTPS, loopback, private/metadata IPs, DNS rebinding) and disables redirects for both test and incident deliveries', async () => {
+    // 1. Config endpoint rejects non-HTTPS, credentials, localhost, and private/metadata IPs
+    const rejectedUrls = [
+      'http://hooks.example.test/insecure',
+      'https://user:pass@hooks.example.test/creds',
+      'https://localhost/hook',
+      'https://127.0.0.1/hook',
+      'https://169.254.169.254/latest/meta-data/',
+      'https://10.0.0.5/internal',
+      'https://[::1]/loopback',
+      'https://metadata.google.internal/computeMetadata/v1/',
+    ];
+    for (const badUrl of rejectedUrls) {
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/notifications/config',
+        payload: { webhookUrl: badUrl, enabled: true },
+      });
+      expect(res.statusCode).toBe(400);
+    }
+
+    // 2. Host resolving to a metadata/private IP (DNS rebinding) is blocked before fetch for BOTH test & incident deliveries
+    const rebindCfg = await app.inject({
+      method: 'PUT',
+      url: '/notifications/config',
+      payload: { webhookUrl: 'https://rebind.example.test/hook', enabled: true },
+    });
+    expect(rebindCfg.statusCode).toBe(200);
+
+    const testBlockedRes = await app.inject({ method: 'POST', url: '/notifications/test' });
+    expect(testBlockedRes.statusCode).toBe(200);
+    expect(testBlockedRes.json()).toMatchObject({
+      delivery: {
+        status: 'failed',
+        httpStatus: null,
+        errorMessage: expect.stringContaining('outbound policy'),
+      },
+    });
+    expect(webhookCalls).toHaveLength(0);
+
+    // Incident delivery to the same rebinding host is also blocked before fetch
+    const svcRes = await app.inject({
+      method: 'POST',
+      url: '/services',
+      payload: { name: 'ssrf-guard-api' },
+    });
+    const serviceId = (svcRes.json() as { id: string }).id;
+    await app.inject({ method: 'POST', url: `/services/${serviceId}/heartbeats`, payload: {} });
+    now += 40_000;
+    scheduler.scheduleService(serviceId);
+    await new Promise((r) => setTimeout(r, 25));
+    await dispatcher.drain();
+    expect(webhookCalls).toHaveLength(0);
+
+    // 3. Approved HTTPS destination disables redirects (redirect: 'manual') and treats 3xx as failed
+    await app.inject({
+      method: 'PUT',
+      url: '/notifications/config',
+      payload: { webhookUrl: 'https://hooks.example.test/ops', enabled: true },
+    });
+    nextWebhookResponse = async () =>
+      new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/' } });
+
+    const redirectTestRes = await app.inject({ method: 'POST', url: '/notifications/test' });
+    expect(redirectTestRes.statusCode).toBe(200);
+    expect(redirectTestRes.json()).toMatchObject({
+      delivery: {
+        status: 'failed',
+        httpStatus: 302,
+        errorMessage: expect.stringContaining('redirects are not allowed'),
+      },
+    });
+    expect(webhookCalls).toHaveLength(1);
+    expect(webhookCalls[0]?.redirect).toBe('manual');
+
+    // 4. Approved HTTPS destination returning 200 succeeds with redirect: 'manual'
+    nextWebhookResponse = async () => new Response('ok', { status: 200 });
+    const okTestRes = await app.inject({ method: 'POST', url: '/notifications/test' });
+    expect(okTestRes.statusCode).toBe(200);
+    expect(okTestRes.json()).toMatchObject({
+      delivery: {
+        status: 'delivered',
+        httpStatus: 200,
+      },
+    });
+    expect(webhookCalls).toHaveLength(2);
+    expect(webhookCalls[1]?.redirect).toBe('manual');
   });
 });

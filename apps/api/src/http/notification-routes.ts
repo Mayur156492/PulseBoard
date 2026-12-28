@@ -52,7 +52,12 @@ export function registerNotificationRoutes(
     },
     async (request, reply) => {
       const body = request.body as NotificationConfigUpdateRequest;
-      const result = await updateNotificationConfig(database, body, clock.now());
+      const result = await updateNotificationConfig(
+        database,
+        body,
+        clock.now(),
+        deps.config.notifications,
+      );
       return reply.code(200).send(result);
     },
   );

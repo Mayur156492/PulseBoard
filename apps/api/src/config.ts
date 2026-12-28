@@ -53,6 +53,11 @@ export interface RateLimitConfig {
   readonly windowMs: number;
 }
 
+export interface NotificationPolicyConfig {
+  readonly allowedHosts: readonly string[];
+  readonly allowHttp: boolean;
+}
+
 export interface ApiConfig {
   readonly nodeEnv: NodeEnv;
   readonly host: string;
@@ -65,6 +70,7 @@ export interface ApiConfig {
   readonly cors: CorsConfig;
   readonly auth: AuthConfig;
   readonly rateLimit: RateLimitConfig;
+  readonly notifications?: NotificationPolicyConfig;
 }
 
 interface IntegerRange {
@@ -257,6 +263,12 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     { min: 1_000, max: 3_600_000 },
     issues,
   );
+  const webhookAllowHttp = readBoolean(env, 'WEBHOOK_ALLOW_HTTP', false, issues);
+  const rawAllowedHosts = env['WEBHOOK_ALLOWED_HOSTS'] ?? '';
+  const webhookAllowedHosts = rawAllowedHosts
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => h.length > 0);
   const rawOperatorToken = env['AUTH_OPERATOR_TOKEN']?.trim();
   const operatorToken =
     rawOperatorToken !== undefined && rawOperatorToken.length > 0 ? rawOperatorToken : undefined;
@@ -314,6 +326,10 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
       enabled: rateLimitEnabled,
       maxRequests: rateLimitMax,
       windowMs: rateLimitWindowMs,
+    },
+    notifications: {
+      allowedHosts: webhookAllowedHosts,
+      allowHttp: webhookAllowHttp,
     },
   };
 

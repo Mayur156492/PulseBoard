@@ -178,11 +178,15 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await page.getByRole('button', { name: 'End mute early' }).click();
   await expect(page.getByTestId('active-mute-banner')).toHaveCount(0);
 
-  // 9. Configure webhook notification destination and verify test delivery failure visibility
+  // 9. Configure webhook notification destination: verify disallowed local URL is rejected and failed test delivery is visible
   await page.getByRole('button', { name: 'Notifications', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Incident notifications' })).toBeVisible();
   await page.getByLabel('Webhook URL').fill('http://127.0.0.1:1/unreachable-webhook');
   await page.getByLabel('Enable incident webhook delivery').check();
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('alert')).toContainText('https protocol');
+
+  await page.getByLabel('Webhook URL').fill('https://unreachable.invalid/pulseboard');
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByText('Notification settings saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Send test notification' }).click();

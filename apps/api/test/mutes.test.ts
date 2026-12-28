@@ -56,6 +56,7 @@ describe('maintenance windows and alert muting', () => {
       clock,
       eventHub,
       fetchImpl,
+      resolveHost: async () => ['93.184.216.34'],
       isServiceMuted: (serviceId, nowMs) => isServiceMuted(temp.database, serviceId, nowMs),
     });
 
