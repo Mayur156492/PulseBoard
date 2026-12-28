@@ -1895,7 +1895,6 @@ input[aria-invalid="true"] {
 .chart-axis-label {
   fill: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
 }
 
 .chart-line {
@@ -2109,25 +2108,34 @@ input[aria-invalid="true"] {
 
 .incident-detail-topbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem 0.75rem;
-  padding-bottom: 0.5rem;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.incident-detail-id-group {
+.incident-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.incident-secondary-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
 }
 
-.incident-detail-id-group h3 {
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--text-secondary);
+.incident-meta-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .incident-id-code {
@@ -2416,19 +2424,10 @@ input[aria-invalid="true"] {
   }
 
   .focus-target {
-    scroll-margin-top: 6.5rem;
+    scroll-margin-top: 8.75rem;
   }
 
   .metric-svg {
-    min-width: 0;
-  }
-
-  .incident-detail-topbar {
-    align-items: flex-start;
-  }
-
-  .incident-detail-id-group {
-    flex: 1 1 auto;
     min-width: 0;
   }
 

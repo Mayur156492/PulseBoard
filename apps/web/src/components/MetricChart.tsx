@@ -7,7 +7,7 @@ import {
   type MetricRuleOperator,
   type MetricRuleResponse,
 } from '@pulseboard/shared';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 /**
  * Explicit cutoff for distinguishing live telemetry from historical/stored
@@ -27,12 +27,36 @@ export interface MetricChartProps {
   readonly onCreateRuleForMetric?: (metric: string) => void;
 }
 
-const CHART_WIDTH = 640;
-const CHART_HEIGHT = 172;
-const PAD_LEFT = 52;
-const PAD_RIGHT = 18;
-const PAD_TOP = 16;
-const PAD_BOTTOM = 26;
+const DESKTOP_CHART = {
+  width: 640,
+  height: 172,
+  padLeft: 52,
+  padRight: 18,
+  padTop: 16,
+  padBottom: 26,
+  axisFontSize: 10,
+  thresholdFontSize: 10,
+} as const;
+
+const NARROW_CHART = {
+  width: 340,
+  height: 184,
+  padLeft: 42,
+  padRight: 16,
+  padTop: 22,
+  padBottom: 28,
+  axisFontSize: 11,
+  thresholdFontSize: 11,
+} as const;
+
+const NARROW_MEDIA_QUERY = '(max-width: 60rem)';
+
+function getInitialNarrow(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(NARROW_MEDIA_QUERY).matches;
+}
 
 const OPERATOR_SYMBOLS: Readonly<Record<MetricRuleOperator, string>> = {
   gt: '>',
@@ -73,11 +97,12 @@ export function inferMetricUnit(metric: string): string | null {
   return null;
 }
 
-function formatLocalTime(timestampMs: number): string {
+function formatLocalTime(timestampMs: number, compact = false): string {
   return new Date(timestampMs).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    ...(compact ? { hour12: false } : {}),
   });
 }
 
@@ -127,6 +152,31 @@ export function MetricChart({
 
   const [uncontrolledSelectedMetric, setUncontrolledSelectedMetric] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isNarrow, setIsNarrow] = useState<boolean>(getInitialNarrow);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia(NARROW_MEDIA_QUERY);
+    setIsNarrow(media.matches);
+    const onChange = (event: MediaQueryListEvent): void => {
+      setIsNarrow(event.matches);
+    };
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
+
+  const dims = isNarrow ? NARROW_CHART : DESKTOP_CHART;
+  const CHART_WIDTH = dims.width;
+  const CHART_HEIGHT = dims.height;
+  const PAD_LEFT = dims.padLeft;
+  const PAD_RIGHT = dims.padRight;
+  const PAD_TOP = dims.padTop;
+  const PAD_BOTTOM = dims.padBottom;
 
   const selectedMetric =
     controlledSelectedMetric !== undefined ? controlledSelectedMetric : uncontrolledSelectedMetric;
@@ -378,13 +428,15 @@ export function MetricChart({
             y2={PAD_TOP}
             className="chart-grid-line"
           />
-          <line
-            x1={PAD_LEFT}
-            y1={PAD_TOP + plotHeight / 2}
-            x2={CHART_WIDTH - PAD_RIGHT}
-            y2={PAD_TOP + plotHeight / 2}
-            className="chart-grid-line"
-          />
+          {!isNarrow && (
+            <line
+              x1={PAD_LEFT}
+              y1={PAD_TOP + plotHeight / 2}
+              x2={CHART_WIDTH - PAD_RIGHT}
+              y2={PAD_TOP + plotHeight / 2}
+              className="chart-grid-line"
+            />
+          )}
           <line
             x1={PAD_LEFT}
             y1={PAD_TOP + plotHeight}
@@ -393,25 +445,33 @@ export function MetricChart({
             className="chart-grid-line"
           />
 
-          {/* Y-axis labels */}
-          <text x={PAD_LEFT - 8} y={PAD_TOP + 4} textAnchor="end" className="chart-axis-label">
+          {/* Y-axis labels (reduced tick density on narrow viewports) */}
+          <text
+            x={PAD_LEFT - 6}
+            y={PAD_TOP + 4}
+            textAnchor="end"
+            className="chart-axis-label"
+            fontSize={dims.axisFontSize}
+          >
             {formatAxisNumber(maxVal)}
           </text>
-          {maxVal !== minVal && (
+          {!isNarrow && maxVal !== minVal && (
             <text
-              x={PAD_LEFT - 8}
+              x={PAD_LEFT - 6}
               y={PAD_TOP + plotHeight / 2 + 4}
               textAnchor="end"
               className="chart-axis-label"
+              fontSize={dims.axisFontSize}
             >
               {formatAxisNumber(midVal)}
             </text>
           )}
           <text
-            x={PAD_LEFT - 8}
+            x={PAD_LEFT - 6}
             y={PAD_TOP + plotHeight + 4}
             textAnchor="end"
             className="chart-axis-label"
+            fontSize={dims.axisFontSize}
           >
             {formatAxisNumber(minVal)}
           </text>
@@ -420,6 +480,7 @@ export function MetricChart({
           {applicableRules.map((rule) => {
             const y = valueToY(rule.threshold);
             const opSymbol = OPERATOR_SYMBOLS[rule.operator];
+            const labelY = y - 6 < PAD_TOP + 10 ? y + 13 : y - 5;
             return (
               <g key={rule.id} className="chart-threshold-line">
                 <line
@@ -432,11 +493,11 @@ export function MetricChart({
                   strokeDasharray="6 4"
                 />
                 <text
-                  x={CHART_WIDTH - PAD_RIGHT - 2}
-                  y={Math.max(PAD_TOP + 10, y - 4)}
-                  textAnchor="end"
+                  x={isNarrow ? PAD_LEFT + 4 : CHART_WIDTH - PAD_RIGHT - 2}
+                  y={labelY}
+                  textAnchor={isNarrow ? 'start' : 'end'}
                   fill="var(--status-danger)"
-                  fontSize="10"
+                  fontSize={dims.thresholdFontSize}
                   fontWeight="600"
                 >
                   {`Rule ${opSymbol} ${formatAxisNumber(rule.threshold)}${unitSuffix}`}
@@ -535,18 +596,25 @@ export function MetricChart({
           })}
 
           {/* X-axis start / end timestamps (local time, UTC on title) */}
-          <text x={PAD_LEFT} y={CHART_HEIGHT - 8} textAnchor="start" className="chart-axis-label">
+          <text
+            x={PAD_LEFT}
+            y={CHART_HEIGHT - 8}
+            textAnchor="start"
+            className="chart-axis-label"
+            fontSize={dims.axisFontSize}
+          >
             <title>{formatServerTimestamp(minTs)}</title>
-            {formatLocalTime(minTs)}
+            {formatLocalTime(minTs, isNarrow)}
           </text>
           <text
             x={CHART_WIDTH - PAD_RIGHT}
             y={CHART_HEIGHT - 8}
             textAnchor="end"
             className="chart-axis-label"
+            fontSize={dims.axisFontSize}
           >
             <title>{formatServerTimestamp(maxTs)}</title>
-            {formatLocalTime(maxTs)}
+            {formatLocalTime(maxTs, isNarrow)}
           </text>
         </svg>
       </div>

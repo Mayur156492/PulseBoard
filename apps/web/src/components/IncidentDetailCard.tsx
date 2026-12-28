@@ -146,22 +146,12 @@ export function IncidentDetailCard({
   return (
     <article className="incident-detail-card" aria-labelledby="incident-detail-heading">
       <div className="incident-detail-topbar">
-        <div className="incident-detail-id-group">
-          <h3 id="incident-detail-heading">Incident detail</h3>
-          <code className="mono-id incident-id-code" data-testid="incident-id-value">
-            {incidentId}
-          </code>
-          <button
-            type="button"
-            className="btn btn-ghost btn-compact"
-            onClick={() => void handleCopyIncidentId()}
-          >
-            {copiedId ? 'Copied ID' : 'Copy ID'}
-          </button>
-        </div>
+        <h3 id="incident-detail-heading" className="incident-eyebrow">
+          Incident detail
+        </h3>
         <button
           type="button"
-          className="btn btn-ghost btn-compact"
+          className="btn btn-secondary btn-compact"
           aria-label="Close incident detail"
           onClick={onClose}
         >
@@ -203,7 +193,6 @@ export function IncidentDetailCard({
                   ? 'Stale heartbeat'
                   : 'Metric threshold breached'}
               </strong>
-              <span className="incident-type-tag mono-cell">{state.incident.incidentType}</span>
             </div>
             <p
               className="incident-lead-when tabular"
@@ -348,6 +337,21 @@ export function IncidentDetailCard({
               );
             })()}
           </ol>
+
+          <div className="incident-secondary-meta" data-testid="incident-secondary-meta">
+            <span className="incident-meta-label">Incident ID</span>
+            <code className="mono-id incident-id-code" data-testid="incident-id-value">
+              {incidentId}
+            </code>
+            <button
+              type="button"
+              className="btn btn-ghost btn-compact"
+              onClick={() => void handleCopyIncidentId()}
+            >
+              {copiedId ? 'Copied ID' : 'Copy ID'}
+            </button>
+            <span className="incident-type-tag mono-cell">{state.incident.incidentType}</span>
+          </div>
         </>
       )}
     </article>
