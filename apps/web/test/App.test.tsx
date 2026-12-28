@@ -2038,13 +2038,116 @@ describe('App', () => {
       'latency_ms avg 350 > 200',
     );
 
-    // 3. Inspect service metrics navigates to chart, preserves metric in URL, moves focus, and shows recovery status
+    // 3. Inspect service metrics navigates to chart, preserves metric in URL, moves focus,
+    // and keeps showing "Threshold incident open" even though a normal sample (45) arrived
+    // because the recorded incident is still open.
     fireEvent.click(screen.getByRole('button', { name: 'Inspect service metrics' }));
     expect(await screen.findByTestId('chart-rule-status')).toBeDefined();
-    expect(screen.getByTestId('chart-rule-status').textContent).toBe('Recovered within threshold');
+    expect(screen.getByTestId('chart-rule-status').textContent).toBe('Threshold incident open');
     expect(window.location.search).toContain('metric=latency_ms');
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByLabelText('Service telemetry and charts'));
+    });
+  });
+
+  it('does not show recovery when a normal sample arrives while the threshold incident is still open, and shows resolved only after the incident closes', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    const tSpike = Date.parse('2026-10-04T11:55:00.000Z');
+    const tNormal = Date.parse('2026-10-04T11:56:00.000Z');
+    const tResolved = Date.parse('2026-10-04T11:58:00.000Z');
+
+    let incidentStatus: 'open' | 'resolved' = 'open';
+    const makeIncident = (): IncidentResponse => ({
+      id: 'inc_avg_window_000001',
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: incidentStatus,
+      openedAt: tSpike,
+      resolvedAt: incidentStatus === 'resolved' ? tResolved : null,
+      evidence: {
+        initiatingRuleId: 'rul_lat',
+        initiatingMetric: 'latency_ms',
+        breachedRules: [
+          {
+            ruleId: 'rul_lat',
+            metric: 'latency_ms',
+            operator: 'gt',
+            threshold: 200,
+            observedAvg: 225,
+            sampleCount: 2,
+            windowMs: 300_000,
+          },
+        ],
+      },
+    });
+
+    let handlers: RealtimeHandlers | undefined;
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMetricRules: vi.fn(async () => ({
+        rules: [
+          {
+            id: 'rul_lat',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            operator: 'gt' as const,
+            threshold: 200,
+            windowMs: 300_000,
+            minSamples: 2,
+            createdAt: toServerTimestamp(t0),
+          },
+        ],
+      })),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm_350',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 350,
+            eventTimestamp: toServerTimestamp(tSpike),
+            receivedAt: toServerTimestamp(tSpike),
+          },
+          {
+            id: 'm_100',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 100,
+            eventTimestamp: toServerTimestamp(tNormal),
+            receivedAt: toServerTimestamp(tNormal),
+          },
+        ],
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [makeIncident()] })),
+    });
+
+    render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: vi.fn() };
+        }}
+      />,
+    );
+
+    // Latest raw sample is 100 (< 200), but windowed average is 225 and incident is still open
+    const statusPill = await screen.findByTestId('chart-rule-status');
+    expect(statusPill.textContent).toBe('Threshold incident open');
+
+    // Once the incident resolves, the chart reflects Incident resolved
+    incidentStatus = 'resolved';
+    act(() => {
+      handlers?.onMessage({
+        type: 'incident.resolved',
+        serverTime: toServerTimestamp(tResolved),
+        incident: makeIncident(),
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('chart-rule-status').textContent).toBe('Incident resolved');
     });
   });
 

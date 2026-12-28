@@ -218,16 +218,28 @@ export function MetricChart({
   const latestBreaching =
     applicableRules.length > 0 &&
     applicableRules.some((r) => isValueBreachingRule(latest.value, r));
-  const anyEarlierBreaching =
-    applicableRules.length > 0 &&
-    series.some((s) => applicableRules.some((r) => isValueBreachingRule(s.value, r)));
-  const chartRuleState: 'breaching' | 'recovered' | 'normal' | null =
-    applicableRules.length === 0
-      ? null
-      : latestBreaching
-        ? 'breaching'
-        : anyEarlierBreaching
-          ? 'recovered'
+  const relevantThresholdIncidents = incidents.filter((incident) => {
+    if (incident.incidentType !== 'METRIC_THRESHOLD') return false;
+    if (incident.evidence === undefined) return true;
+    return incident.evidence.breachedRules.some((r) => r.metric === activeMetric);
+  });
+  const hasOpenThresholdIncident = relevantThresholdIncidents.some((i) => i.status === 'open');
+  const hasResolvedThresholdIncident = relevantThresholdIncidents.some(
+    (i) => i.status === 'resolved',
+  );
+  const chartRuleState:
+    | 'incident_open'
+    | 'incident_resolved'
+    | 'sample_crossing'
+    | 'normal'
+    | null = hasOpenThresholdIncident
+    ? 'incident_open'
+    : hasResolvedThresholdIncident
+      ? 'incident_resolved'
+      : applicableRules.length === 0
+        ? null
+        : latestBreaching
+          ? 'sample_crossing'
           : 'normal';
 
   const visibleMarkers = markers
@@ -277,13 +289,19 @@ export function MetricChart({
             <span
               className="status-pill"
               data-testid="chart-rule-status"
-              data-status={chartRuleState === 'breaching' ? 'stale' : 'healthy'}
+              data-status={
+                chartRuleState === 'incident_open' || chartRuleState === 'sample_crossing'
+                  ? 'stale'
+                  : 'healthy'
+              }
             >
-              {chartRuleState === 'breaching'
-                ? 'Breaching threshold'
-                : chartRuleState === 'recovered'
-                  ? 'Recovered within threshold'
-                  : 'Within threshold'}
+              {chartRuleState === 'incident_open'
+                ? 'Threshold incident open'
+                : chartRuleState === 'incident_resolved'
+                  ? 'Incident resolved'
+                  : chartRuleState === 'sample_crossing'
+                    ? 'Sample crosses threshold'
+                    : 'Within threshold'}
             </span>
           )}
           <span className="metric-chart-stat tabular">
@@ -507,7 +525,7 @@ export function MetricChart({
                 onBlur={() => setHoveredId(null)}
               >
                 <title>
-                  {`${sample.metric}: ${String(sample.value)}${unitSuffix}${isBreachPoint ? ' (breaching threshold)' : ''} at ${formatLocalTime(sample.eventTimestamp)} (${formatServerTimestamp(sample.eventTimestamp)})`}
+                  {`${sample.metric}: ${String(sample.value)}${unitSuffix}${isBreachPoint ? ' (sample crosses threshold)' : ''} at ${formatLocalTime(sample.eventTimestamp)} (${formatServerTimestamp(sample.eventTimestamp)})`}
                 </title>
               </circle>
             );

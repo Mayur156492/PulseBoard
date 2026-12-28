@@ -98,7 +98,7 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(
     page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
   ).toBeVisible();
-  await expect(page.getByTestId('chart-rule-status')).toHaveText('Breaching threshold');
+  await expect(page.getByTestId('chart-rule-status')).toHaveText('Threshold incident open');
   await expect(page.getByTestId('chart-thresholds')).toContainText('Threshold: avg > 200 ms');
   await expect(page.getByRole('button', { name: /Show raw samples/ })).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
@@ -174,7 +174,7 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
   await expect(page.getByLabel('Service telemetry and charts')).toBeFocused();
   await expect(page).toHaveURL(/metric=latency_ms/);
-  await expect(page.getByTestId('chart-rule-status')).toHaveText('Recovered within threshold');
+  await expect(page.getByTestId('chart-rule-status')).toHaveText('Incident resolved');
 
   // 8b. Mute notifications for payment-api during maintenance and end mute early
   await page.getByRole('button', { name: 'Mute notifications' }).click();
