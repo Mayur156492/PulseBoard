@@ -703,4 +703,80 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement.dataset['theme']).toBe('dark');
   });
+
+  it('loads authoritative service statuses on entry, keeps METRIC_THRESHOLD separate from stale status, and reconciles after reconnect', async () => {
+    let handlers: RealtimeHandlers | undefined;
+    const listServices = vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] }));
+    const getDependencyGraph = vi.fn(
+      async (): Promise<DependencyGraphResponse> => ({
+        nodes: [
+          { id: SERVICE_A.id, name: SERVICE_A.name, status: 'healthy', openIncidentCount: 0 },
+          { id: SERVICE_B.id, name: SERVICE_B.name, status: 'stale', openIncidentCount: 2 },
+        ],
+        edges: [],
+      }),
+    );
+
+    const client = fakeClient({
+      listServices,
+      getDependencyGraph,
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_A,
+          status: 'healthy',
+        }),
+      ),
+    });
+
+    render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: vi.fn() };
+        }}
+      />,
+    );
+
+    const summary = await screen.findByLabelText('System summary');
+    await waitFor(() => {
+      expect(summary.textContent).toContain('Registered services2');
+      expect(summary.textContent).toContain('Healthy1');
+      expect(summary.textContent).toContain('Stale1');
+      expect(summary.textContent).toContain('Awaiting first heartbeat0');
+      expect(summary.textContent).toContain('Open incidents2');
+    });
+
+    // A METRIC_THRESHOLD incident on SERVICE_A must NOT mark SERVICE_A as stale
+    act(() => {
+      handlers?.onStatusChange('connected');
+      handlers?.onMessage({
+        type: 'incident.opened',
+        serverTime: toServerTimestamp(1_700_000_050_000),
+        incident: {
+          id: 'inc_33333333333333333',
+          serviceId: SERVICE_A.id,
+          incidentType: 'METRIC_THRESHOLD',
+          status: 'open',
+          openedAt: 1_700_000_050_000,
+          resolvedAt: null,
+        },
+      });
+    });
+
+    expect(summary.textContent).toContain('Healthy1');
+    expect(summary.textContent).toContain('Stale1');
+    expect(summary.textContent).toContain('Open incidents3');
+
+    // Reconnecting -> connected reconciles overview with the server
+    const callsBeforeReconnect = listServices.mock.calls.length;
+    act(() => {
+      handlers?.onStatusChange('reconnecting');
+      handlers?.onStatusChange('connected');
+    });
+
+    await waitFor(() => {
+      expect(listServices.mock.calls.length).toBeGreaterThan(callsBeforeReconnect);
+    });
+  });
 });

@@ -69,6 +69,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [streamStatus, setStreamStatus] = useState<RealtimeConnectionStatus | null>(
     connectRealtime !== undefined ? 'connecting' : null,
   );
+  const prevStreamStatusRef = useRef<RealtimeConnectionStatus | null>(null);
   const [healthState, setHealthState] = useState<HealthState>({ kind: 'loading' });
   const [servicesState, setServicesState] = useState<ServicesLoadState>({ kind: 'loading' });
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
@@ -110,7 +111,10 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         }
         setAuthRequired(false);
 
-        const result = await client.listServices(controller.signal);
+        const [result, graphResult] = await Promise.all([
+          client.listServices(controller.signal),
+          client.getDependencyGraph(controller.signal).catch(() => null),
+        ]);
         if (!active) return;
         setServicesState({ kind: 'ready', services: result.services });
         setSelectedServiceId((current) => {
@@ -119,32 +123,53 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           }
           return result.services[0]?.id ?? null;
         });
+
+        if (graphResult !== null && graphResult.nodes.length > 0) {
+          const nextStatuses: Record<string, ServiceStatus> = {};
+          const nextCounts: Record<string, number> = {};
+          for (const node of graphResult.nodes) {
+            nextStatuses[node.id] = node.status;
+            if (node.openIncidentCount > 0) {
+              nextCounts[node.id] = node.openIncidentCount;
+            }
+          }
+          setStatusByServiceId(nextStatuses);
+          setOpenIncidentCountByServiceId(nextCounts);
+        } else {
+          // Fallback when graph nodes are absent (e.g. unit test mocks): ensure
+          // every listed service has an explicit status entry.
+          setStatusByServiceId((prev) => {
+            const next: Record<string, ServiceStatus> = { ...prev };
+            for (const svc of result.services) {
+              if (next[svc.id] === undefined) {
+                next[svc.id] = 'unknown';
+              }
+            }
+            return next;
+          });
+          try {
+            const openResult = await client.listIncidents(
+              { status: 'open', limit: 100 },
+              controller.signal,
+            );
+            if (!active) return;
+            const counts: Record<string, number> = {};
+            for (const incident of openResult.incidents) {
+              counts[incident.serviceId] = (counts[incident.serviceId] ?? 0) + 1;
+            }
+            setOpenIncidentCountByServiceId(counts);
+          } catch {
+            // Non-blocking fallback summary count.
+          }
+        }
       } catch (error) {
         if (!active || controller.signal.aborted) return;
         setServicesState({ kind: 'error', message: describeApiError(error) });
       }
     };
 
-    const loadOpenIncidentsSummary = async (): Promise<void> => {
-      try {
-        const result = await client.listIncidents(
-          { status: 'open', limit: 100 },
-          controller.signal,
-        );
-        if (!active) return;
-        const counts: Record<string, number> = {};
-        for (const incident of result.incidents) {
-          counts[incident.serviceId] = (counts[incident.serviceId] ?? 0) + 1;
-        }
-        setOpenIncidentCountByServiceId(counts);
-      } catch {
-        // Non-blocking summary count; the Incidents view surfaces its own errors.
-      }
-    };
-
     void loadHealth();
     void loadServices();
-    void loadOpenIncidentsSummary();
 
     return () => {
       active = false;
@@ -196,7 +221,11 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         }
         case 'incident.opened': {
           const { incident } = message;
-          setStatusByServiceId((prev) => ({ ...prev, [incident.serviceId]: 'stale' }));
+          // Keep heartbeat liveness and metric-threshold incidents separate:
+          // only a SERVICE_STALE incident indicates stale heartbeat status.
+          if (incident.incidentType === 'SERVICE_STALE') {
+            setStatusByServiceId((prev) => ({ ...prev, [incident.serviceId]: 'stale' }));
+          }
           setOpenIncidentCountByServiceId((prev) => ({
             ...prev,
             [incident.serviceId]: (prev[incident.serviceId] ?? 0) + 1,
@@ -232,7 +261,15 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     const realtime = connectRealtime({
       onMessage: handleMessage,
       onStatusChange: (status) => {
-        if (active) setStreamStatus(status);
+        if (!active) return;
+        const previous = prevStreamStatusRef.current;
+        prevStreamStatusRef.current = status;
+        setStreamStatus(status);
+        // Reconcile overview with the server after a WebSocket reconnect so
+        // any transitions missed while disconnected are recovered.
+        if (status === 'connected' && previous === 'reconnecting') {
+          setRefreshToken((t) => t + 1);
+        }
       },
     });
 
@@ -240,7 +277,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
       active = false;
       realtime.close();
     };
-  }, [connectRealtime, authRequired, refreshToken]);
+  }, [connectRealtime, authRequired]);
 
   const serviceNameById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -456,7 +493,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         ) : activeView === 'overview' ? (
           <>
             <OverviewMetricsStrip
-              totalServices={servicesState.kind === 'ready' ? servicesState.services.length : 0}
+              services={servicesState.kind === 'ready' ? servicesState.services : []}
               statusByServiceId={statusByServiceId}
               totalOpenIncidents={totalOpenIncidents}
               onOpenIncidentsClick={() => setActiveView('incidents')}

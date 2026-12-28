@@ -40,7 +40,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npx vite --config apps/web/vite.config.ts apps/web --port ${String(WEB_PORT)} --strictPort`,
+      command: `npx vite --config apps/web/vite.config.ts apps/web --port ${String(WEB_PORT)} --strictPort --bypass-lock`,
       url: WEB_URL,
       reuseExistingServer: false,
       timeout: 20_000,
