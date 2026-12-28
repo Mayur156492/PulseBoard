@@ -9,12 +9,19 @@ import { useEffect, useState } from 'react';
 import { describeApiError, type ApiClient } from '../api/client.js';
 import { StatusBadge } from './StatusBadge.js';
 
+export interface IncidentEvidenceRequest {
+  readonly serviceId: string;
+  readonly section: 'heartbeat' | 'metrics';
+  readonly metric?: string;
+}
+
 export interface IncidentDetailCardProps {
   readonly client: ApiClient;
   readonly incidentId: string;
   readonly serviceNameById: Readonly<Record<string, string>>;
   readonly refreshToken: number;
   readonly onInspectService: (serviceId: string) => void;
+  readonly onInspectEvidence?: (target: IncidentEvidenceRequest) => void;
   readonly onClose: () => void;
 }
 
@@ -50,6 +57,7 @@ export function IncidentDetailCard({
   serviceNameById,
   refreshToken,
   onInspectService,
+  onInspectEvidence,
   onClose,
 }: IncidentDetailCardProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -151,7 +159,24 @@ export function IncidentDetailCard({
             <button
               type="button"
               className="btn btn-secondary btn-compact"
-              onClick={() => onInspectService(state.incident.serviceId)}
+              onClick={() => {
+                const section =
+                  state.incident.incidentType === 'SERVICE_STALE' ? 'heartbeat' : 'metrics';
+                const maybeMetric = (state.incident as { readonly metric?: unknown }).metric;
+                const metric =
+                  typeof maybeMetric === 'string' && maybeMetric.trim().length > 0
+                    ? maybeMetric.trim()
+                    : undefined;
+                if (onInspectEvidence !== undefined) {
+                  onInspectEvidence({
+                    serviceId: state.incident.serviceId,
+                    section,
+                    ...(metric !== undefined ? { metric } : {}),
+                  });
+                } else {
+                  onInspectService(state.incident.serviceId);
+                }
+              }}
             >
               {state.incident.incidentType === 'SERVICE_STALE'
                 ? 'Inspect service heartbeat'

@@ -10,20 +10,44 @@ import {
   type ServiceImpactResponse,
   type ServiceStatus,
 } from '@pulseboard/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
 import { apiBaseUrl } from '../config.js';
-import { MetricChart } from './MetricChart.js';
+import type { IncidentEvidenceRequest } from './IncidentDetailCard.js';
+import {
+  formatSampleAge,
+  LIVE_TELEMETRY_FRESHNESS_MS,
+  MetricChart,
+} from './MetricChart.js';
 import { StatusBadge } from './StatusBadge.js';
+
+export interface ServiceEvidenceTarget extends IncidentEvidenceRequest {
+  readonly nonce: number;
+}
 
 export interface ServiceDetailPanelProps {
   readonly client: ApiClient;
   readonly serviceId: string | null;
   readonly refreshToken: number;
+  readonly authEnabled?: boolean;
+  readonly evidenceTarget?: ServiceEvidenceTarget | null;
+  readonly onEvidenceTargetHandled?: () => void;
   readonly onStatusObserved: (serviceId: string, status: ServiceStatus) => void;
   readonly onHeartbeatSent: () => void;
   readonly onSelectService?: (serviceId: string) => void;
+}
+
+export function buildHeartbeatSetupCommand(
+  baseUrl: string,
+  serviceId: string,
+  authEnabled: boolean,
+): string {
+  const url = `${baseUrl}/services/${serviceId}/heartbeats`;
+  if (authEnabled) {
+    return `curl -X POST ${url} -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" -d "{}"`;
+  }
+  return `curl -X POST ${url} -H "Content-Type: application/json" -d "{}"`;
 }
 
 type DetailState =
@@ -116,6 +140,9 @@ export function ServiceDetailPanel({
   client,
   serviceId,
   refreshToken,
+  authEnabled = false,
+  evidenceTarget = null,
+  onEvidenceTargetHandled,
   onStatusObserved,
   onHeartbeatSent,
   onSelectService,
@@ -127,6 +154,14 @@ export function ServiceDetailPanel({
   const [rulesState, setRulesState] = useState<RulesState>({ kind: 'idle' });
   const [impactState, setImpactState] = useState<ImpactState>({ kind: 'idle' });
   const [summaryWindowMs, setSummaryWindowMs] = useState<number>(300_000);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [serviceLatestSampleTs, setServiceLatestSampleTs] = useState<number | null>(null);
+  const [selectedChartMetric, setSelectedChartMetric] = useState<string | null>(null);
+  const [missingMetricNotice, setMissingMetricNotice] = useState<string | null>(null);
+  const detailPanelRef = useRef<HTMLElement | null>(null);
+  const heartbeatSectionRef = useRef<HTMLDListElement | null>(null);
+  const metricsSectionRef = useRef<HTMLDivElement | null>(null);
+  const handledEvidenceNonceRef = useRef<number | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [ruleMetric, setRuleMetric] = useState('');
   const [ruleOperator, setRuleOperator] = useState<MetricRuleOperator>('gt');
@@ -150,6 +185,9 @@ export function ServiceDetailPanel({
     setLoadMoreError(null);
     setHeartbeatFeedback(null);
     setCopiedCommand(false);
+    setServiceLatestSampleTs(null);
+    setSelectedChartMetric(null);
+    setMissingMetricNotice(null);
     setRuleFormOpen(false);
     setRuleFormError(null);
   }, [serviceId]);
@@ -229,13 +267,41 @@ export function ServiceDetailPanel({
           items: result.measurements,
           nextCursor: result.nextCursor,
         });
+        if (appliedMetric === undefined) {
+          if (result.measurements.length > 0) {
+            const newest = result.measurements.reduce(
+              (maxTs, item) => (item.eventTimestamp > maxTs ? item.eventTimestamp : maxTs),
+              result.measurements[0]!.eventTimestamp,
+            );
+            setServiceLatestSampleTs(newest);
+          } else {
+            setServiceLatestSampleTs(null);
+          }
+        }
       } catch (error) {
         if (!active || controller.signal.aborted) return;
         setMeasurementsState({ kind: 'error', message: describeApiError(error) });
       }
     };
 
+    // When a metric filter is active, run the unfiltered service-wide freshness
+    // probe in parallel so a failing or slow filtered request cannot stale out
+    // the service banner.
+    const loadServiceFreshness = async (): Promise<void> => {
+      try {
+        const latest = await client.listMeasurements(serviceId, { limit: 1 }, controller.signal);
+        if (!active) return;
+        const newest = latest.measurements[0]?.eventTimestamp ?? null;
+        setServiceLatestSampleTs(newest);
+      } catch {
+        // Independent freshness probe failure must not mask the telemetry view.
+      }
+    };
+
     void loadMeasurements();
+    if (appliedMetric !== undefined) {
+      void loadServiceFreshness();
+    }
 
     return () => {
       active = false;
@@ -489,10 +555,114 @@ export function ServiceDetailPanel({
     setRuleFormOpen(true);
   };
 
+  // Update `nowMs` when fresh telemetry arrives, at the exact live-freshness
+  // cutoff, and on a modest 15s interval so displayed ages continue advancing
+  // even after the 60s cutoff passes.
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [serviceLatestSampleTs, measurementsState]);
+
+  useEffect(() => {
+    const hasSamples =
+      serviceLatestSampleTs !== null ||
+      (measurementsState.kind === 'ready' && measurementsState.items.length > 0);
+    if (!hasSamples) return;
+
+    const intervalId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 15_000);
+
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+    if (serviceLatestSampleTs !== null) {
+      const msUntilExpiry = serviceLatestSampleTs + LIVE_TELEMETRY_FRESHNESS_MS - Date.now();
+      if (msUntilExpiry > 0) {
+        expiryTimer = setTimeout(() => {
+          setNowMs(Date.now());
+        }, msUntilExpiry + 25);
+      }
+    }
+
+    return () => {
+      clearInterval(intervalId);
+      if (expiryTimer !== undefined) {
+        clearTimeout(expiryTimer);
+      }
+    };
+  }, [serviceLatestSampleTs, measurementsState]);
+
+  // Navigate, scroll, and move keyboard focus when arriving from incident detail.
+  // Handles both `ready` and `error` as terminal states so focus always lands
+  // even when a request fails.
+  useEffect(() => {
+    if (
+      evidenceTarget === null ||
+      evidenceTarget.serviceId !== serviceId ||
+      handledEvidenceNonceRef.current === evidenceTarget.nonce
+    ) {
+      return;
+    }
+
+    if (evidenceTarget.section === 'heartbeat') {
+      const detailReadyForService =
+        detailState.kind === 'ready' && detailState.detail.service.id === serviceId;
+      const detailFailed = detailState.kind === 'error';
+      if (!detailReadyForService && !detailFailed) {
+        return;
+      }
+
+      handledEvidenceNonceRef.current = evidenceTarget.nonce;
+      const el = detailReadyForService ? heartbeatSectionRef.current : detailPanelRef.current;
+      if (el !== null) {
+        if (typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        el.focus();
+      }
+      onEvidenceTargetHandled?.();
+      return;
+    }
+
+    if (measurementsState.kind !== 'ready' && measurementsState.kind !== 'error') {
+      return;
+    }
+
+    handledEvidenceNonceRef.current = evidenceTarget.nonce;
+    if (measurementsState.kind === 'ready' && evidenceTarget.metric !== undefined) {
+      const hasMetric = measurementsState.items.some((m) => m.metric === evidenceTarget.metric);
+      if (hasMetric) {
+        setSelectedChartMetric(evidenceTarget.metric);
+        setMissingMetricNotice(null);
+      } else {
+        setMissingMetricNotice(
+          `Metric "${evidenceTarget.metric}" is not present in recent telemetry for this service; showing available telemetry instead.`,
+        );
+      }
+    } else {
+      setMissingMetricNotice(null);
+    }
+
+    const el = metricsSectionRef.current;
+    if (el !== null) {
+      if (typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      el.focus();
+    }
+    onEvidenceTargetHandled?.();
+  }, [evidenceTarget, serviceId, detailState, measurementsState, onEvidenceTargetHandled]);
+
   const handleCopySetupCommand = async (targetServiceId: string): Promise<void> => {
-    const cmd = `curl -X POST ${apiBaseUrl}/services/${targetServiceId}/heartbeats -H "Content-Type: application/json" -d "{}"`;
+    const cmd = buildHeartbeatSetupCommand(apiBaseUrl, targetServiceId, authEnabled);
+    if (
+      typeof navigator === 'undefined' ||
+      navigator.clipboard === undefined ||
+      typeof navigator.clipboard.writeText !== 'function'
+    ) {
+      setCopiedCommand(false);
+      return;
+    }
     try {
-      await navigator.clipboard?.writeText(cmd);
+      await navigator.clipboard.writeText(cmd);
       setCopiedCommand(true);
     } catch {
       setCopiedCommand(false);
@@ -511,7 +681,12 @@ export function ServiceDetailPanel({
   }
 
   return (
-    <section className="panel detail-panel" aria-labelledby="detail-heading">
+    <section
+      ref={detailPanelRef}
+      tabIndex={-1}
+      className="panel detail-panel focus-target"
+      aria-labelledby="detail-heading"
+    >
       {detailState.kind === 'loading' && (
         <>
           <h2 id="detail-heading">Service detail</h2>
@@ -557,7 +732,12 @@ export function ServiceDetailPanel({
             </p>
           )}
 
-          <dl className="meta-grid">
+          <dl
+            ref={heartbeatSectionRef}
+            tabIndex={-1}
+            aria-label="Service heartbeat status"
+            className="meta-grid focus-target"
+          >
             <div>
               <dt>Service ID</dt>
               <dd className="mono-id">{detailState.detail.service.id}</dd>
@@ -576,38 +756,58 @@ export function ServiceDetailPanel({
             </div>
           </dl>
 
-          {detailState.detail.status === 'unknown' && (
-            <div className="setup-card" role="region" aria-label="Service setup">
-              <div className="setup-card-header">
-                <div>
-                  <strong>Waiting for first heartbeat</strong>
-                  <p className="panel-subtitle">
-                    Send a heartbeat from your service (or click Send heartbeat above) to activate
-                    staleness monitoring, then stream numeric measurements.
-                  </p>
+          {detailState.detail.status === 'unknown' && (() => {
+            const setupCommand = buildHeartbeatSetupCommand(
+              apiBaseUrl,
+              detailState.detail.service.id,
+              authEnabled,
+            );
+            return (
+              <div className="setup-card" role="region" aria-label="Service setup">
+                <div className="setup-card-header">
+                  <div>
+                    <strong>Waiting for first heartbeat</strong>
+                    <p className="panel-subtitle">
+                      Send a heartbeat from your service (or click Send heartbeat above) to activate
+                      staleness monitoring, then stream numeric measurements.
+                    </p>
+                    {authEnabled && (
+                      <p className="setup-auth-note">
+                        Authentication is enabled. Replace <code>&lt;SERVICE_TOKEN&gt;</code> with a
+                        scoped token issued for this service.
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-compact"
+                    onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
+                  >
+                    {copiedCommand ? 'Copied' : 'Copy setup command'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  onClick={() => void handleCopySetupCommand(detailState.detail.service.id)}
-                >
-                  {copiedCommand ? 'Copied command' : 'Copy setup command'}
-                </button>
+                <pre className="setup-code">
+                  <code>{setupCommand}</code>
+                </pre>
               </div>
-              <pre className="setup-code">
-                <code>{`curl -X POST ${apiBaseUrl}/services/${detailState.detail.service.id}/heartbeats -H "Content-Type: application/json" -d "{}"`}</code>
-              </pre>
-            </div>
-          )}
+            );
+          })()}
 
           {detailState.detail.status !== 'unknown' &&
-            measurementsState.kind === 'ready' &&
-            measurementsState.items.length > 0 && (
-              <p className="telemetry-confirmed">
-                Telemetry active — receiving live measurements ({measurementsState.items.length}{' '}
-                recent {measurementsState.items.length === 1 ? 'sample' : 'samples'} loaded).
-              </p>
-            )}
+            serviceLatestSampleTs !== null && (() => {
+              const isFresh = nowMs - serviceLatestSampleTs <= LIVE_TELEMETRY_FRESHNESS_MS;
+              const ageLabel = formatSampleAge(serviceLatestSampleTs, nowMs);
+              return (
+                <p
+                  className={isFresh ? 'telemetry-confirmed' : 'telemetry-stored'}
+                  data-telemetry-freshness={isFresh ? 'live' : 'stored'}
+                >
+                  {isFresh
+                    ? `Receiving live measurements — latest service sample ${ageLabel}.`
+                    : `Telemetry received — latest service sample ${ageLabel}.`}
+                </p>
+              );
+            })()}
 
           {impactState.kind === 'ready' && impactState.impact.affectedUpstream.length > 0 && (
             <div className="root-cause-banner" role="status">
@@ -936,7 +1136,12 @@ export function ServiceDetailPanel({
         )}
       </div>
 
-      <div className="sub-section">
+      <div
+        ref={metricsSectionRef}
+        tabIndex={-1}
+        aria-label="Service telemetry and charts"
+        className="sub-section focus-target"
+      >
         <div className="sub-section-header">
           <h3>Recent telemetry</h3>
           <form className="inline-filter-form" onSubmit={handleApplyMetricFilter}>
@@ -968,6 +1173,12 @@ export function ServiceDetailPanel({
           </form>
         </div>
 
+        {missingMetricNotice !== null && (
+          <p className="rule-warning" role="status">
+            {missingMetricNotice}
+          </p>
+        )}
+
         {measurementsState.kind === 'loading' && (
           <p className="state-message">Loading measurements…</p>
         )}
@@ -991,6 +1202,9 @@ export function ServiceDetailPanel({
             <MetricChart
               measurements={measurementsState.items}
               rollupWindowMs={summaryWindowMs}
+              nowMs={nowMs}
+              selectedMetric={selectedChartMetric}
+              onSelectMetric={setSelectedChartMetric}
               onCreateRuleForMetric={handleOpenRuleFromChart}
             />
             <div className="table-well">

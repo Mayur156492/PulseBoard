@@ -1177,6 +1177,33 @@ input[aria-invalid="true"] {
   font-weight: 550;
 }
 
+.telemetry-stored {
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.setup-auth-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.81rem;
+  color: var(--text-primary);
+}
+
+.setup-auth-note code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.08rem 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.focus-target:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
 .graph-hint {
   margin: 0.65rem 0 0;
   font-size: 0.83rem;

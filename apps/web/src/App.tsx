@@ -13,9 +13,13 @@ import type {
 } from './api/realtime.js';
 import { DependencyGraphPanel } from './components/DependencyGraphPanel.js';
 import { HealthBanner, type HealthState } from './components/HealthBanner.js';
+import type { IncidentEvidenceRequest } from './components/IncidentDetailCard.js';
 import { IncidentsPanel } from './components/IncidentsPanel.js';
 import { OverviewMetricsStrip } from './components/OverviewMetricsStrip.js';
-import { ServiceDetailPanel } from './components/ServiceDetailPanel.js';
+import {
+  ServiceDetailPanel,
+  type ServiceEvidenceTarget,
+} from './components/ServiceDetailPanel.js';
 import { ServicesPanel, type ServicesLoadState } from './components/ServicesPanel.js';
 
 export interface AppProps {
@@ -89,6 +93,8 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [healthState, setHealthState] = useState<HealthState>({ kind: 'loading' });
   const [servicesState, setServicesState] = useState<ServicesLoadState>({ kind: 'loading' });
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [evidenceTarget, setEvidenceTarget] = useState<ServiceEvidenceTarget | null>(null);
+  const evidenceNonceRef = useRef(0);
   const selectedServiceIdRef = useRef<string | null>(null);
   selectedServiceIdRef.current = selectedServiceId;
   const [statusByServiceId, setStatusByServiceId] = useState<Record<string, ServiceStatus>>({});
@@ -324,7 +330,19 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
 
   const handleInspectService = useCallback((serviceId: string) => {
     setSelectedServiceId(serviceId);
+    setEvidenceTarget(null);
     setActiveView('overview');
+  }, []);
+
+  const handleInspectEvidence = useCallback((request: IncidentEvidenceRequest) => {
+    evidenceNonceRef.current += 1;
+    setSelectedServiceId(request.serviceId);
+    setEvidenceTarget({ ...request, nonce: evidenceNonceRef.current });
+    setActiveView('overview');
+  }, []);
+
+  const handleEvidenceTargetHandled = useCallback(() => {
+    setEvidenceTarget(null);
   }, []);
 
   const handleSignIn = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -517,6 +535,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
                 client={client}
                 serviceId={selectedServiceId}
                 refreshToken={refreshToken + liveDetailToken}
+                authEnabled={authEnabled}
+                evidenceTarget={evidenceTarget}
+                onEvidenceTargetHandled={handleEvidenceTargetHandled}
                 onStatusObserved={handleStatusObserved}
                 onHeartbeatSent={handleRefresh}
                 onSelectService={setSelectedServiceId}
@@ -535,6 +556,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             refreshToken={refreshToken + liveIncidentsToken}
             serviceNameById={serviceNameById}
             onInspectService={handleInspectService}
+            onInspectEvidence={handleInspectEvidence}
           />
         )}
       </main>

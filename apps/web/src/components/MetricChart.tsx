@@ -1,9 +1,18 @@
 import { formatServerTimestamp, type MeasurementResponse } from '@pulseboard/shared';
 import { useId, useMemo, useState } from 'react';
 
+/**
+ * Explicit cutoff for distinguishing live telemetry from historical/stored
+ * telemetry across the service detail banner and chart.
+ */
+export const LIVE_TELEMETRY_FRESHNESS_MS = 60_000;
+
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
   readonly rollupWindowMs?: number;
+  readonly nowMs?: number;
+  readonly selectedMetric?: string | null;
+  readonly onSelectMetric?: (metric: string) => void;
   readonly onCreateRuleForMetric?: (metric: string) => void;
 }
 
@@ -19,8 +28,8 @@ function formatAxisNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
-function formatSampleAge(timestampMs: number): string {
-  const ageSec = Math.max(0, Math.round((Date.now() - timestampMs) / 1000));
+export function formatSampleAge(timestampMs: number, nowMs: number = Date.now()): string {
+  const ageSec = Math.max(0, Math.round((nowMs - timestampMs) / 1000));
   if (ageSec < 60) return `${String(ageSec)}s ago`;
   const mins = Math.floor(ageSec / 60);
   if (mins < 60) return `${String(mins)}m ago`;
@@ -42,6 +51,9 @@ function formatRollupWindowLabel(windowMs: number): string {
 export function MetricChart({
   measurements,
   rollupWindowMs,
+  nowMs,
+  selectedMetric: controlledSelectedMetric,
+  onSelectMetric,
   onCreateRuleForMetric,
 }: MetricChartProps) {
   const gradientId = useId();
@@ -53,8 +65,20 @@ export function MetricChart({
     return [...set].sort();
   }, [measurements]);
 
-  const [selectedMetric, setSelectedMetric] = useState<string | null>(null);
+  const [uncontrolledSelectedMetric, setUncontrolledSelectedMetric] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const selectedMetric =
+    controlledSelectedMetric !== undefined ? controlledSelectedMetric : uncontrolledSelectedMetric;
+
+  const handleSelectMetric = (metric: string): void => {
+    if (onSelectMetric !== undefined) {
+      onSelectMetric(metric);
+    } else {
+      setUncontrolledSelectedMetric(metric);
+    }
+    setHoveredId(null);
+  };
 
   const activeMetric =
     selectedMetric !== null && metricNames.includes(selectedMetric)
@@ -108,12 +132,13 @@ export function MetricChart({
       ? `${linePath} L ${points[points.length - 1]!.x.toFixed(1)} ${String(PAD_TOP + plotHeight)} L ${points[0]!.x.toFixed(1)} ${String(PAD_TOP + plotHeight)} Z`
       : '';
 
+  const referenceNow = nowMs ?? Date.now();
   const latest = series[series.length - 1]!;
   const focusedPoint =
     hoveredId !== null ? (points.find((p) => p.sample.id === hoveredId) ?? null) : null;
   const readoutSample = focusedPoint?.sample ?? latest;
   const latestPoint = points[points.length - 1]!;
-  const latestAgeMs = Math.max(0, Date.now() - latest.eventTimestamp);
+  const latestAgeMs = Math.max(0, referenceNow - latest.eventTimestamp);
   const outsideRollupWindow =
     rollupWindowMs !== undefined && latestAgeMs > rollupWindowMs;
 
@@ -143,8 +168,7 @@ export function MetricChart({
                   className="btn btn-filter"
                   aria-pressed={activeMetric === name}
                   onClick={() => {
-                    setSelectedMetric(name);
-                    setHoveredId(null);
+                    handleSelectMetric(name);
                   }}
                 >
                   {name}
@@ -282,7 +306,9 @@ export function MetricChart({
           Range: {formatServerTimestamp(minTs).slice(11, 19)} –{' '}
           {formatServerTimestamp(maxTs).slice(11, 19)} UTC
         </span>
-        <span>Last sample: {formatSampleAge(latest.eventTimestamp)}</span>
+        <span>
+          Last {activeMetric} sample: {formatSampleAge(latest.eventTimestamp, referenceNow)}
+        </span>
         {outsideRollupWindow && rollupWindowMs !== undefined && (
           <span className="chart-age-warning">
             Older than active {formatRollupWindowLabel(rollupWindowMs)} rollup window

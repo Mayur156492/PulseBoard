@@ -113,4 +113,9 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByLabel('Incident recovery timeline')).toContainText(
     'Service recovered and incident resolved',
   );
+
+  // 8. Jump from incident detail directly to the service's metrics section and verify focus
+  await page.getByRole('button', { name: 'Inspect service metrics' }).click();
+  await expect(page.getByRole('heading', { name: 'payment-api' })).toBeVisible();
+  await expect(page.getByLabel('Service telemetry and charts')).toBeFocused();
 });

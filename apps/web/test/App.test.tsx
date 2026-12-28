@@ -844,4 +844,461 @@ describe('App', () => {
     expect(screen.getByText('1 registered service')).toBeDefined();
     expect(screen.getAllByText(created.id)).toHaveLength(2); // 1 in service list + 1 in detail card
   });
+
+  it('shows auth-aware heartbeat setup command and only marks Copied after clipboard write succeeds', async () => {
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('Clipboard blocked'))
+      .mockResolvedValueOnce(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const client = fakeClient({
+      getAuthStatus: vi.fn(
+        async (): Promise<AuthStatusResponse> => ({
+          authEnabled: true,
+          authenticated: true,
+          role: 'operator',
+        }),
+      ),
+      listServices: vi.fn(async () => ({ services: [SERVICE_B] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_B,
+          status: 'unknown',
+        }),
+      ),
+    });
+
+    render(<App client={client} />);
+
+    const setupRegion = await screen.findByRole('region', { name: 'Service setup' });
+    const displayedCommand = setupRegion.querySelector('pre code')?.textContent ?? '';
+    expect(displayedCommand).toContain('-H "Authorization: Bearer <SERVICE_TOKEN>"');
+    expect(setupRegion.textContent).toContain('Replace <SERVICE_TOKEN>');
+
+    // First click rejects -> button must NOT report Copied
+    fireEvent.click(screen.getByRole('button', { name: 'Copy setup command' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
+
+    // Second click resolves -> button reports Copied and copied text matches displayed command
+    fireEvent.click(screen.getByRole('button', { name: 'Copy setup command' }));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeDefined();
+    expect(writeText).toHaveBeenLastCalledWith(displayedCommand);
+  });
+
+  it('shows heartbeat setup command without Authorization header when auth is disabled', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_B] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_B,
+          status: 'unknown',
+        }),
+      ),
+    });
+
+    render(<App client={client} />);
+
+    const setupRegion = await screen.findByRole('region', { name: 'Service setup' });
+    const displayedCommand = setupRegion.querySelector('pre code')?.textContent ?? '';
+    expect(displayedCommand).not.toContain('Authorization');
+    expect(displayedCommand).toContain(`/services/${SERVICE_B.id}/heartbeats`);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy setup command' }));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeDefined();
+    expect(writeText).toHaveBeenCalledWith(displayedCommand);
+  });
+
+  it('distinguishes stored telemetry from live telemetry and expires live status when freshness passes', async () => {
+    const oldSampleTs = Date.now() - 5 * 60_000;
+    const oldClient = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_A,
+          latestHeartbeat: { receivedAt: toServerTimestamp(Date.now()) },
+          status: 'healthy',
+        }),
+      ),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'msr_old_1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 80,
+            eventTimestamp: toServerTimestamp(oldSampleTs),
+            receivedAt: toServerTimestamp(oldSampleTs),
+          },
+        ],
+      })),
+    });
+
+    const { unmount } = render(<App client={oldClient} />);
+    expect(await screen.findByText(/Telemetry received — latest service sample/)).toBeDefined();
+    expect(screen.getByText(/Last latency_ms sample:/)).toBeDefined();
+    expect(screen.queryByText(/Receiving live measurements/)).toBeNull();
+    unmount();
+
+    // Fresh sample starts as "Receiving live measurements", expires after 60s,
+    // and continues advancing its displayed age on the periodic timer.
+    vi.useFakeTimers();
+    try {
+      const baseNow = Date.parse('2026-10-04T12:00:00.000Z');
+      vi.setSystemTime(baseNow);
+
+      const freshClient = fakeClient({
+        listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+        getServiceDetail: vi.fn(
+          async (): Promise<ServiceDetailResponse> => ({
+            service: SERVICE_A,
+            latestHeartbeat: { receivedAt: toServerTimestamp(baseNow) },
+            status: 'healthy',
+          }),
+        ),
+        listMeasurements: vi.fn(async () => ({
+          measurements: [
+            {
+              id: 'msr_fresh_1',
+              serviceId: SERVICE_A.id,
+              metric: 'latency_ms',
+              value: 45,
+              eventTimestamp: toServerTimestamp(baseNow - 5_000),
+              receivedAt: toServerTimestamp(baseNow - 5_000),
+            },
+          ],
+        })),
+      });
+
+      render(<App client={freshClient} />);
+
+      await act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(
+        screen.getByText(/Receiving live measurements — latest service sample 5s ago/),
+      ).toBeDefined();
+
+      await act(async () => {
+        vi.advanceTimersByTime(56_000);
+      });
+
+      expect(screen.getByText(/Telemetry received — latest service sample 1m ago/)).toBeDefined();
+      expect(screen.queryByText(/Receiving live measurements/)).toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(65_000);
+      });
+
+      expect(screen.getByText(/Telemetry received — latest service sample 2m ago/)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('navigates from incident detail to the affected service heartbeat or metrics section and moves focus', async () => {
+    const metricIncident: IncidentResponse & { readonly metric?: string } = {
+      id: 'inc_44444444444444444',
+      serviceId: SERVICE_B.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'open',
+      openedAt: Date.parse('2026-10-04T11:58:00.000Z'),
+      resolvedAt: null,
+      metric: 'error_rate',
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(
+        async (serviceId: string): Promise<ServiceDetailResponse> => ({
+          service: serviceId === SERVICE_B.id ? SERVICE_B : SERVICE_A,
+          status: 'stale',
+        }),
+      ),
+      listMeasurements: vi.fn(async (serviceId: string) => ({
+        measurements:
+          serviceId === SERVICE_B.id
+            ? [
+                {
+                  id: 'msr_b_1',
+                  serviceId: SERVICE_B.id,
+                  metric: 'latency_ms',
+                  value: 90,
+                  eventTimestamp: toServerTimestamp(Date.parse('2026-10-04T11:59:00.000Z')),
+                  receivedAt: toServerTimestamp(Date.parse('2026-10-04T11:59:00.000Z')),
+                },
+              ]
+            : [],
+      })),
+      listIncidents: vi.fn(async () => ({ incidents: [INCIDENT_RESOLVED, metricIncident] })),
+      getIncident: vi.fn(async (id: string) =>
+        id === metricIncident.id ? metricIncident : INCIDENT_RESOLVED,
+      ),
+    });
+
+    render(<App client={client} />);
+
+    // Starts on SERVICE_A
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    // Jump to SERVICE_B heartbeat section from SERVICE_STALE incident
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'auth-service — Stale heartbeat' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect service heartbeat' }));
+
+    expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Service heartbeat status'));
+    });
+
+    // Jump to SERVICE_B metrics section from METRIC_THRESHOLD incident with unavailable metric
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'auth-service — Metric threshold breached' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect service metrics' }));
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Service telemetry and charts'));
+    });
+    expect(
+      screen.getByText(/Metric "error_rate" is not present in recent telemetry/),
+    ).toBeDefined();
+  });
+
+  it('still focuses the telemetry section when navigating from an incident for another service whose measurements request fails', async () => {
+    const metricIncident: IncidentResponse = {
+      id: 'inc_55555555555555555',
+      serviceId: SERVICE_B.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'open',
+      openedAt: Date.parse('2026-10-04T11:58:00.000Z'),
+      resolvedAt: null,
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A, SERVICE_B] })),
+      getServiceDetail: vi.fn(
+        async (serviceId: string): Promise<ServiceDetailResponse> => ({
+          service: serviceId === SERVICE_B.id ? SERVICE_B : SERVICE_A,
+          status: 'healthy',
+        }),
+      ),
+      listMeasurements: vi.fn(async (serviceId: string) => {
+        if (serviceId === SERVICE_B.id) {
+          throw new ApiRequestError('Measurements store unavailable', {
+            code: 'INTERNAL_ERROR',
+            status: 500,
+          });
+        }
+        return { measurements: [] };
+      }),
+      listIncidents: vi.fn(async () => ({ incidents: [metricIncident] })),
+      getIncident: vi.fn(async () => metricIncident),
+    });
+
+    render(<App client={client} />);
+
+    // Initially viewing SERVICE_A
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    // Navigate from SERVICE_B's incident detail to its metrics section while measurements fail
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'auth-service — Metric threshold breached' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect service metrics' }));
+
+    expect(await screen.findByRole('heading', { name: 'auth-service' })).toBeDefined();
+    expect(await screen.findByText('Measurements store unavailable')).toBeDefined();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Service telemetry and charts'));
+    });
+  });
+
+  it('updates service-wide freshness independently when a filtered telemetry request fails', async () => {
+    const now = Date.now();
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_A,
+          latestHeartbeat: { receivedAt: toServerTimestamp(now) },
+          status: 'healthy',
+        }),
+      ),
+      listMeasurements: vi.fn(async (_serviceId: string, query?: { metric?: string; limit?: number }) => {
+        if (query?.metric === 'cpu_pct') {
+          throw new ApiRequestError('Filtered metric query failed', {
+            code: 'INTERNAL_ERROR',
+            status: 500,
+          });
+        }
+        // Unfiltered probe (limit: 1) returns a fresh sample even while filtered query fails
+        if (query?.limit === 1) {
+          return {
+            measurements: [
+              {
+                id: 'msr_live_probe',
+                serviceId: SERVICE_A.id,
+                metric: 'latency_ms',
+                value: 30,
+                eventTimestamp: toServerTimestamp(now - 2_000),
+                receivedAt: toServerTimestamp(now - 2_000),
+              },
+            ],
+          };
+        }
+        // Initial unfiltered load had an old sample
+        return {
+          measurements: [
+            {
+              id: 'msr_old_initial',
+              serviceId: SERVICE_A.id,
+              metric: 'latency_ms',
+              value: 30,
+              eventTimestamp: toServerTimestamp(now - 10 * 60_000),
+              receivedAt: toServerTimestamp(now - 10 * 60_000),
+            },
+          ],
+        };
+      }),
+    });
+
+    render(<App client={client} />);
+
+    expect(await screen.findByText(/Telemetry received — latest service sample/)).toBeDefined();
+
+    // Apply a metric filter whose filtered request fails while the parallel freshness probe succeeds
+    fireEvent.change(screen.getByLabelText('Filter by metric name'), {
+      target: { value: 'cpu_pct' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(await screen.findByText('Filtered metric query failed')).toBeDefined();
+    expect(
+      await screen.findByText(/Receiving live measurements — latest service sample/),
+    ).toBeDefined();
+  });
+
+  it('preserves manual chart metric selection across live refreshes after incident-driven preselection', async () => {
+    let handlers: RealtimeHandlers | undefined;
+    const now = Date.now();
+    const metricIncident: IncidentResponse & { readonly metric?: string } = {
+      id: 'inc_66666666666666666',
+      serviceId: SERVICE_A.id,
+      incidentType: 'METRIC_THRESHOLD',
+      status: 'open',
+      openedAt: now - 30_000,
+      resolvedAt: null,
+      metric: 'latency_ms',
+    };
+
+    const initialSamples = [
+      {
+        id: 'msr_lat_1',
+        serviceId: SERVICE_A.id,
+        metric: 'latency_ms',
+        value: 250,
+        eventTimestamp: toServerTimestamp(now - 20_000),
+        receivedAt: toServerTimestamp(now - 20_000),
+      },
+      {
+        id: 'msr_err_1',
+        serviceId: SERVICE_A.id,
+        metric: 'error_rate',
+        value: 0.05,
+        eventTimestamp: toServerTimestamp(now - 15_000),
+        receivedAt: toServerTimestamp(now - 15_000),
+      },
+    ];
+
+    const refreshedSamples = [
+      ...initialSamples,
+      {
+        id: 'msr_lat_2',
+        serviceId: SERVICE_A.id,
+        metric: 'latency_ms',
+        value: 280,
+        eventTimestamp: toServerTimestamp(now - 5_000),
+        receivedAt: toServerTimestamp(now - 5_000),
+      },
+    ];
+
+    let refreshCount = 0;
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(
+        async (): Promise<ServiceDetailResponse> => ({
+          service: SERVICE_A,
+          latestHeartbeat: { receivedAt: toServerTimestamp(now) },
+          status: 'healthy',
+        }),
+      ),
+      listMeasurements: vi.fn(async () => {
+        refreshCount += 1;
+        return { measurements: refreshCount > 2 ? refreshedSamples : initialSamples };
+      }),
+      listIncidents: vi.fn(async () => ({ incidents: [metricIncident] })),
+      getIncident: vi.fn(async () => metricIncident),
+    });
+
+    render(
+      <App
+        client={client}
+        connectRealtime={(h) => {
+          handlers = h;
+          return { send: vi.fn(), close: vi.fn() };
+        }}
+      />,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'payment-api' })).toBeDefined();
+
+    // Open incident for latency_ms -> chart preselects latency_ms
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'payment-api — Metric threshold breached' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect service metrics' }));
+
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for latency_ms/ }),
+    ).toBeDefined();
+
+    // Operator manually switches chart to error_rate
+    fireEvent.click(screen.getByRole('button', { name: 'error_rate' }));
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for error_rate/ }),
+    ).toBeDefined();
+
+    // Live measurement arrives -> triggers refresh; chart must STAY on error_rate
+    act(() => {
+      handlers?.onMessage({
+        type: 'measurement.created',
+        serverTime: toServerTimestamp(now),
+        measurement: refreshedSamples[2]!,
+      });
+    });
+
+    await waitFor(() => {
+      expect(refreshCount).toBeGreaterThanOrEqual(3);
+    });
+    expect(
+      await screen.findByRole('img', { name: /Time-series chart for error_rate/ }),
+    ).toBeDefined();
+  });
 });

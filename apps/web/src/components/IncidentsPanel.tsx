@@ -7,7 +7,10 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
-import { IncidentDetailCard } from './IncidentDetailCard.js';
+import {
+  IncidentDetailCard,
+  type IncidentEvidenceRequest,
+} from './IncidentDetailCard.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export type IncidentFilter = 'all' | IncidentStatus;
@@ -18,6 +21,7 @@ export interface IncidentsPanelProps {
   readonly refreshToken: number;
   readonly serviceNameById: Readonly<Record<string, string>>;
   readonly onInspectService: (serviceId: string) => void;
+  readonly onInspectEvidence?: (target: IncidentEvidenceRequest) => void;
 }
 
 type IncidentsState =
@@ -48,6 +52,7 @@ export function IncidentsPanel({
   refreshToken,
   serviceNameById,
   onInspectService,
+  onInspectEvidence,
 }: IncidentsPanelProps) {
   const [filter, setFilter] = useState<IncidentFilter>('all');
   const [serviceFilter, setServiceFilter] = useState<string>('all');
@@ -207,6 +212,7 @@ export function IncidentsPanel({
           serviceNameById={serviceNameById}
           refreshToken={refreshToken}
           onInspectService={onInspectService}
+          {...(onInspectEvidence !== undefined ? { onInspectEvidence } : {})}
           onClose={() => setSelectedIncidentId(null)}
         />
       )}
