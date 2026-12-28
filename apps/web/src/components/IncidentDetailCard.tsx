@@ -141,12 +141,23 @@ export function IncidentDetailCard({
               <dd className="tabular">
                 {state.incident.resolvedAt !== null
                   ? formatDuration(state.incident.openedAt, state.incident.resolvedAt)
-                  : 'Ongoing'}
+                  : `Ongoing (${formatDuration(state.incident.openedAt, Date.now())} elapsed)`}
               </dd>
             </div>
           </dl>
 
-          <p className="incident-evidence">{describeIncidentEvidence(state.incident)}</p>
+          <div className="incident-detail-actions">
+            <p className="incident-evidence">{describeIncidentEvidence(state.incident)}</p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => onInspectService(state.incident.serviceId)}
+            >
+              {state.incident.incidentType === 'SERVICE_STALE'
+                ? 'Inspect service heartbeat'
+                : 'Inspect service metrics'}
+            </button>
+          </div>
 
           {state.impact !== null && state.impact.affectedUpstream.length > 0 && (
             <div className="root-cause-banner" role="status">

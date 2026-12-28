@@ -464,9 +464,14 @@ describe('App', () => {
     expect(await screen.findByText(INCIDENT_OPEN.id)).toBeDefined();
     expect(screen.getByText(INCIDENT_RESOLVED.id)).toBeDefined();
 
+    // Opening an open incident via its readable title and then switching to Resolved closes the detail card
+    fireEvent.click(screen.getByRole('button', { name: 'payment-api — Stale heartbeat' }));
+    expect(await screen.findByRole('heading', { name: 'Incident detail' })).toBeDefined();
+
     fireEvent.click(screen.getByRole('button', { name: 'Resolved' }));
     await waitFor(() => {
       expect(screen.queryByText(INCIDENT_OPEN.id)).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Incident detail' })).toBeNull();
     });
     expect(screen.getByText(INCIDENT_RESOLVED.id)).toBeDefined();
 

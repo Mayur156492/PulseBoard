@@ -4,13 +4,14 @@ import {
   type IncidentResponse,
   type IncidentStatus,
 } from '@pulseboard/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { describeApiError, type ApiClient } from '../api/client.js';
 import { IncidentDetailCard } from './IncidentDetailCard.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export type IncidentFilter = 'all' | IncidentStatus;
+export type IncidentTimeWindow = 'all' | '15m' | '1h' | '24h';
 
 export interface IncidentsPanelProps {
   readonly client: ApiClient;
@@ -30,6 +31,18 @@ type IncidentsState =
 
 const INCIDENTS_PAGE_SIZE = 25;
 
+const TIME_WINDOW_MS: Record<Exclude<IncidentTimeWindow, 'all'>, number> = {
+  '15m': 15 * 60_000,
+  '1h': 60 * 60_000,
+  '24h': 24 * 60 * 60_000,
+};
+
+function describeIncidentTitle(incident: IncidentResponse, serviceName: string): string {
+  return incident.incidentType === 'SERVICE_STALE'
+    ? `${serviceName} — Stale heartbeat`
+    : `${serviceName} — Metric threshold breached`;
+}
+
 export function IncidentsPanel({
   client,
   refreshToken,
@@ -37,10 +50,18 @@ export function IncidentsPanel({
   onInspectService,
 }: IncidentsPanelProps) {
   const [filter, setFilter] = useState<IncidentFilter>('all');
+  const [serviceFilter, setServiceFilter] = useState<string>('all');
+  const [timeWindow, setTimeWindow] = useState<IncidentTimeWindow>('all');
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [state, setState] = useState<IncidentsState>({ kind: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+
+  const serviceOptions = useMemo(
+    () =>
+      Object.entries(serviceNameById).sort((a, b) => a[1].localeCompare(b[1])),
+    [serviceNameById],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,9 +72,11 @@ export function IncidentsPanel({
     const load = async (): Promise<void> => {
       try {
         const result = await client.listIncidents(
-          filter === 'all'
-            ? { limit: INCIDENTS_PAGE_SIZE }
-            : { status: filter, limit: INCIDENTS_PAGE_SIZE },
+          {
+            ...(filter === 'all' ? {} : { status: filter }),
+            ...(serviceFilter === 'all' ? {} : { serviceId: serviceFilter }),
+            limit: INCIDENTS_PAGE_SIZE,
+          },
           controller.signal,
         );
         if (!active) return;
@@ -74,7 +97,26 @@ export function IncidentsPanel({
       active = false;
       controller.abort();
     };
-  }, [client, filter, refreshToken]);
+  }, [client, filter, serviceFilter, refreshToken]);
+
+  const visibleItems = useMemo(() => {
+    if (state.kind !== 'ready') return [];
+    if (timeWindow === 'all') return state.items;
+    const cutoff = Date.now() - TIME_WINDOW_MS[timeWindow];
+    return state.items.filter((incident) => incident.openedAt >= cutoff);
+  }, [state, timeWindow]);
+
+  // Keep selected incident detail synchronized with active filters:
+  // close the detail view when the incident falls outside the filtered list.
+  useEffect(() => {
+    if (
+      selectedIncidentId !== null &&
+      state.kind === 'ready' &&
+      !visibleItems.some((item) => item.id === selectedIncidentId)
+    ) {
+      setSelectedIncidentId(null);
+    }
+  }, [selectedIncidentId, state.kind, visibleItems]);
 
   const handleLoadMore = async (): Promise<void> => {
     if (state.kind !== 'ready' || state.nextCursor === undefined || loadingMore) {
@@ -86,6 +128,7 @@ export function IncidentsPanel({
     try {
       const nextPage = await client.listIncidents({
         ...(filter === 'all' ? {} : { status: filter }),
+        ...(serviceFilter === 'all' ? {} : { serviceId: serviceFilter }),
         limit: INCIDENTS_PAGE_SIZE,
         cursor: state.nextCursor,
       });
@@ -110,22 +153,50 @@ export function IncidentsPanel({
         <div>
           <h2 id="incidents-heading">Incident history</h2>
           <p className="panel-subtitle">
-            Deterministic stale-service incidents tracked by the backend detector.
+            Deterministic stale-service and metric-threshold incidents tracked by the backend.
           </p>
         </div>
 
-        <div className="filter-group" role="group" aria-label="Filter incidents by status">
-          {(['all', 'open', 'resolved'] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="btn btn-filter"
-              aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
-            >
-              {option === 'all' ? 'All' : option === 'open' ? 'Open' : 'Resolved'}
-            </button>
-          ))}
+        <div className="incidents-toolbar">
+          <div className="filter-group" role="group" aria-label="Filter incidents by status">
+            {(['all', 'open', 'resolved'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                className="btn btn-filter"
+                aria-pressed={filter === option}
+                onClick={() => setFilter(option)}
+              >
+                {option === 'all' ? 'All' : option === 'open' ? 'Open' : 'Resolved'}
+              </button>
+            ))}
+          </div>
+
+          <select
+            className="toolbar-select"
+            aria-label="Filter incidents by service"
+            value={serviceFilter}
+            onChange={(e) => setServiceFilter(e.target.value)}
+          >
+            <option value="all">All services</option>
+            {serviceOptions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="toolbar-select"
+            aria-label="Filter incidents by time"
+            value={timeWindow}
+            onChange={(e) => setTimeWindow(e.target.value as IncidentTimeWindow)}
+          >
+            <option value="all">All time</option>
+            <option value="15m">Last 15 minutes</option>
+            <option value="1h">Last 1 hour</option>
+            <option value="24h">Last 24 hours</option>
+          </select>
         </div>
       </div>
 
@@ -148,65 +219,77 @@ export function IncidentsPanel({
         </p>
       )}
 
-      {state.kind === 'ready' && state.items.length === 0 && (
+      {state.kind === 'ready' && visibleItems.length === 0 && (
         <div className="empty-state">
           <p>
-            {filter === 'all'
+            {filter === 'all' && serviceFilter === 'all' && timeWindow === 'all'
               ? 'No incidents recorded.'
-              : `No ${filter} incidents right now.`}
+              : 'No incidents match the active filters.'}
           </p>
         </div>
       )}
 
-      {state.kind === 'ready' && state.items.length > 0 && (
+      {state.kind === 'ready' && visibleItems.length > 0 && (
         <>
           <div className="table-well">
             <table className="data-table">
               <thead>
                 <tr>
                   <th scope="col">Status</th>
+                  <th scope="col">Incident</th>
                   <th scope="col">Service</th>
-                  <th scope="col">Type</th>
                   <th scope="col">Opened</th>
                   <th scope="col">Resolved</th>
                   <th scope="col">Incident ID</th>
                 </tr>
               </thead>
               <tbody>
-                {state.items.map((incident) => (
-                  <tr key={incident.id}>
-                    <td>
-                      <StatusBadge status={incident.status} />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link-button"
-                        onClick={() => onInspectService(incident.serviceId)}
-                      >
-                        {serviceNameById[incident.serviceId] ?? incident.serviceId}
-                      </button>
-                    </td>
-                    <td className="mono-cell">{incident.incidentType}</td>
-                    <td className="tabular">
-                      {formatServerTimestamp(toServerTimestamp(incident.openedAt))}
-                    </td>
-                    <td className="tabular">
-                      {incident.resolvedAt !== null
-                        ? formatServerTimestamp(toServerTimestamp(incident.resolvedAt))
-                        : '—'}
-                    </td>
-                    <td className="mono-id">
-                      <button
-                        type="button"
-                        className="link-button mono-id"
-                        onClick={() => setSelectedIncidentId(incident.id)}
-                      >
-                        {incident.id}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {visibleItems.map((incident) => {
+                  const svcName = serviceNameById[incident.serviceId] ?? incident.serviceId;
+                  const isSelected = incident.id === selectedIncidentId;
+                  return (
+                    <tr key={incident.id} data-selected={isSelected ? 'true' : undefined}>
+                      <td>
+                        <StatusBadge status={incident.status} />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => setSelectedIncidentId(incident.id)}
+                        >
+                          {describeIncidentTitle(incident, svcName)}
+                        </button>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => onInspectService(incident.serviceId)}
+                        >
+                          {svcName}
+                        </button>
+                      </td>
+                      <td className="tabular">
+                        {formatServerTimestamp(toServerTimestamp(incident.openedAt))}
+                      </td>
+                      <td className="tabular">
+                        {incident.resolvedAt !== null
+                          ? formatServerTimestamp(toServerTimestamp(incident.resolvedAt))
+                          : '—'}
+                      </td>
+                      <td className="mono-id">
+                        <button
+                          type="button"
+                          className="link-button mono-id"
+                          onClick={() => setSelectedIncidentId(incident.id)}
+                        >
+                          {incident.id}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
