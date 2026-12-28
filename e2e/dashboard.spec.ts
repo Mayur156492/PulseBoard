@@ -25,6 +25,13 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   const nextTheme = initialTheme === 'dark' ? 'light' : 'dark';
   await page.getByRole('button', { name: `Switch to ${nextTheme} theme` }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', nextTheme);
+  // Verify primary control and keyboard focus remain visible in both themes at narrow width too
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overviewTab = page.getByRole('button', { name: 'Overview', exact: true });
+  await overviewTab.focus();
+  await expect(overviewTab).toBeFocused();
+  await expect(overviewTab).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('button', { name: `Switch to ${initialTheme ?? 'dark'} theme` }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', initialTheme ?? 'dark');
 

@@ -11,24 +11,31 @@
   --border-strong: #2f3e57;
 
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
-  --shadow-focus: 0 0 0 3px rgba(56, 189, 248, 0.25);
+  --shadow-focus: 0 0 0 3px rgba(56, 189, 248, 0.32);
+  --focus-ring: #38bdf8;
 
   --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #6e7e95;
+  --text-secondary: #a3b3c9;
+  --text-muted: #7c8da6;
+  --bg-disabled: #161d2b;
+  --text-disabled: #64748b;
 
   --accent: #38bdf8;
   --accent-strong: #0ea5e9;
   --accent-ink: #05131d;
 
   --status-ok: #34d399;
-  --status-ok-bg: rgba(52, 211, 153, 0.12);
-  --status-warn: #f59e0b;
-  --status-warn-bg: rgba(245, 158, 11, 0.14);
+  --status-ok-bg: rgba(52, 211, 153, 0.16);
+  --status-ok-border: rgba(52, 211, 153, 0.42);
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(251, 191, 36, 0.18);
+  --status-warn-border: rgba(251, 191, 36, 0.48);
   --status-danger: #f87171;
-  --status-danger-bg: rgba(248, 113, 113, 0.14);
+  --status-danger-bg: rgba(248, 113, 113, 0.18);
+  --status-danger-border: rgba(248, 113, 113, 0.5);
   --status-neutral: #94a3b8;
-  --status-neutral-bg: rgba(148, 163, 184, 0.14);
+  --status-neutral-bg: rgba(148, 163, 184, 0.16);
+  --status-neutral-border: rgba(148, 163, 184, 0.35);
 
   --radius-sm: 0.425rem;
   --radius-md: 0.65rem;
@@ -53,24 +60,31 @@
   --border-strong: #bcc8da;
 
   --shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 20px -12px rgba(15, 23, 42, 0.12);
-  --shadow-focus: 0 0 0 3px rgba(2, 132, 199, 0.22);
+  --shadow-focus: 0 0 0 3px rgba(2, 132, 199, 0.28);
+  --focus-ring: #0369a1;
 
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-secondary: #334155;
+  --text-muted: #52627a;
+  --bg-disabled: #e9eef5;
+  --text-disabled: #64748b;
 
   --accent: #0284c7;
   --accent-strong: #0369a1;
   --accent-ink: #ffffff;
 
   --status-ok: #047857;
-  --status-ok-bg: rgba(4, 120, 87, 0.11);
-  --status-warn: #b45309;
-  --status-warn-bg: rgba(180, 83, 9, 0.12);
-  --status-danger: #b91c1c;
-  --status-danger-bg: rgba(185, 28, 28, 0.11);
-  --status-neutral: #475569;
-  --status-neutral-bg: rgba(71, 85, 105, 0.11);
+  --status-ok-bg: rgba(4, 120, 87, 0.14);
+  --status-ok-border: rgba(4, 120, 87, 0.42);
+  --status-warn: #92400e;
+  --status-warn-bg: rgba(217, 119, 6, 0.16);
+  --status-warn-border: rgba(180, 83, 9, 0.46);
+  --status-danger: #991b1b;
+  --status-danger-bg: rgba(220, 38, 38, 0.14);
+  --status-danger-border: rgba(185, 28, 28, 0.48);
+  --status-neutral: #334155;
+  --status-neutral-bg: rgba(71, 85, 105, 0.13);
+  --status-neutral-border: rgba(71, 85, 105, 0.34);
 
   color-scheme: light;
 }
@@ -628,8 +642,85 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  background: var(--bg-disabled);
+  color: var(--text-disabled);
+  border-color: var(--border-subtle);
+  opacity: 0.85;
   cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn:focus-visible,
+.nav-tab:focus-visible,
+.service-row-btn:focus-visible,
+.kpi-card-button:focus-visible,
+.link-button:focus-visible,
+.health-details-toggle:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.chart-point:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
+}
+
+.nav-tab[aria-pressed="true"] {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.btn-filter[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+
+.service-row-btn[aria-current="true"] {
+  background: var(--bg-selected);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.status-badge,
+.status-pill {
+  border: 1px solid var(--status-neutral-border);
+}
+
+.status-badge[data-status="ok"],
+.status-badge[data-status="healthy"],
+.status-badge[data-status="resolved"],
+.status-pill[data-status="healthy"] {
+  border-color: var(--status-ok-border);
+}
+
+.status-badge[data-status="degraded"],
+.status-badge[data-status="stale"] {
+  border-color: var(--status-warn-border);
+}
+
+.status-badge[data-status="open"],
+.status-badge[data-status="unhealthy"],
+.status-pill[data-status="stale"] {
+  border-color: var(--status-danger-border);
+}
+
+.metric-unit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.raw-samples-disclosure {
+  margin: 0.75rem 0;
 }
 
 .btn-primary {
