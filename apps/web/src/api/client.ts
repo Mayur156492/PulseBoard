@@ -1,6 +1,8 @@
 import {
   isApiErrorResponse,
   isAuthStatusResponse,
+  isChangeMarkerListResponse,
+  isChangeMarkerResponse,
   isDependencyGraphResponse,
   isHealthReport,
   isIncidentListResponse,
@@ -23,6 +25,9 @@ import {
   isServiceTokenListResponse,
   type ApiErrorCode,
   type AuthStatusResponse,
+  type ChangeMarkerCreateRequest,
+  type ChangeMarkerListResponse,
+  type ChangeMarkerResponse,
   type DependencyGraphResponse,
   type HealthReport,
   type HeartbeatRequest,
@@ -193,6 +198,18 @@ export interface ApiClient {
   ): Promise<ServiceMuteResponse>;
   /** Ends an active maintenance mute early. */
   endServiceMute(serviceId: string, signal?: AbortSignal): Promise<ServiceMuteResponse>;
+  /** Lists deployment and configuration change markers for a service. */
+  listChangeMarkers(
+    serviceId: string,
+    query?: { readonly from?: number; readonly to?: number; readonly limit?: number },
+    signal?: AbortSignal,
+  ): Promise<ChangeMarkerListResponse>;
+  /** Records a deployment or configuration change marker for a service. */
+  createChangeMarker(
+    serviceId: string,
+    payload: ChangeMarkerCreateRequest,
+    signal?: AbortSignal,
+  ): Promise<ChangeMarkerResponse>;
 }
 
 /**
@@ -624,6 +641,26 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         isServiceMuteResponse,
         'The API returned an unexpected service mute payload',
         { method: 'DELETE', signal },
+      ),
+    listChangeMarkers: (serviceId, query = {}, signal) => {
+      const qs = buildQueryString({
+        from: query.from,
+        to: query.to,
+        limit: query.limit,
+      });
+      return requestJson(
+        `/services/${encodeURIComponent(serviceId)}/markers${qs}`,
+        isChangeMarkerListResponse,
+        'The API returned an unexpected change markers payload',
+        { signal },
+      );
+    },
+    createChangeMarker: (serviceId, payload, signal) =>
+      requestJson(
+        `/services/${encodeURIComponent(serviceId)}/markers`,
+        isChangeMarkerResponse,
+        'The API returned an unexpected change marker payload',
+        { method: 'POST', body: payload, signal },
       ),
   };
 }

@@ -1,6 +1,7 @@
 import {
   formatServerTimestamp,
   toServerTimestamp,
+  type ChangeMarkerResponse,
   type IncidentResponse,
   type ServiceImpactResponse,
 } from '@pulseboard/shared';
@@ -31,6 +32,7 @@ type LoadState =
       readonly kind: 'ready';
       readonly incident: IncidentResponse;
       readonly impact: ServiceImpactResponse | null;
+      readonly markers: readonly ChangeMarkerResponse[];
     }
   | { readonly kind: 'error'; readonly message: string };
 
@@ -72,14 +74,22 @@ export function IncidentDetailCard({
         const incident = await client.getIncident(incidentId, controller.signal);
         if (!active) return;
 
-        let impact: ServiceImpactResponse | null = null;
-        try {
-          impact = await client.getServiceImpact(incident.serviceId, controller.signal);
-        } catch {
-          // Impact context is supplementary; still render the incident itself.
-        }
+        const [impact, markerResult] = await Promise.all([
+          client.getServiceImpact(incident.serviceId, controller.signal).catch(() => null),
+          client
+            .listChangeMarkers(
+              incident.serviceId,
+              {
+                from: Math.max(0, incident.openedAt - 3_600_000),
+                to: (incident.resolvedAt ?? Date.now()) + 300_000,
+                limit: 20,
+              },
+              controller.signal,
+            )
+            .catch(() => ({ markers: [] as readonly ChangeMarkerResponse[] })),
+        ]);
         if (!active) return;
-        setState({ kind: 'ready', incident, impact });
+        setState({ kind: 'ready', incident, impact, markers: markerResult.markers });
       } catch (error) {
         if (!active || controller.signal.aborted) return;
         setState({ kind: 'error', message: describeApiError(error) });
@@ -204,25 +214,61 @@ export function IncidentDetailCard({
           )}
 
           <ol className="incident-timeline" aria-label="Incident recovery timeline">
-            <li className="timeline-step">
-              <span className="timeline-title">Incident detected and opened</span>
-              <span className="timeline-time tabular">
-                {formatServerTimestamp(toServerTimestamp(state.incident.openedAt))}
-              </span>
-            </li>
-            {state.incident.resolvedAt !== null ? (
-              <li className="timeline-step" data-step="resolved">
-                <span className="timeline-title">Service recovered and incident resolved</span>
-                <span className="timeline-time tabular">
-                  {formatServerTimestamp(toServerTimestamp(state.incident.resolvedAt))}
-                </span>
-              </li>
-            ) : (
-              <li className="timeline-step" data-step="pending">
-                <span className="timeline-title">Awaiting service recovery</span>
-                <span className="timeline-time">In progress</span>
-              </li>
-            )}
+            {(() => {
+              type TimelineItem = {
+                readonly key: string;
+                readonly timestamp: number;
+                readonly title: string;
+                readonly step?: string;
+                readonly timeLabel: string;
+              };
+              const entries: TimelineItem[] = [
+                {
+                  key: 'opened',
+                  timestamp: state.incident.openedAt,
+                  title: 'Incident detected and opened',
+                  timeLabel: formatServerTimestamp(toServerTimestamp(state.incident.openedAt)),
+                },
+                ...state.markers.map((marker) => ({
+                  key: `marker-${marker.id}`,
+                  timestamp: marker.timestamp,
+                  title: `${marker.kind === 'deployment' ? 'Deployment' : 'Config change'}: ${marker.title}${marker.version !== undefined ? ` (${marker.version})` : ''}`,
+                  step: 'change-marker',
+                  timeLabel: formatServerTimestamp(marker.timestamp),
+                })),
+              ];
+              if (state.incident.resolvedAt !== null) {
+                entries.push({
+                  key: 'resolved',
+                  timestamp: state.incident.resolvedAt,
+                  title: 'Service recovered and incident resolved',
+                  step: 'resolved',
+                  timeLabel: formatServerTimestamp(toServerTimestamp(state.incident.resolvedAt)),
+                });
+              }
+              entries.sort((a, b) => a.timestamp - b.timestamp);
+
+              return (
+                <>
+                  {entries.map((entry) => (
+                    <li
+                      key={entry.key}
+                      className="timeline-step"
+                      {...(entry.step !== undefined ? { 'data-step': entry.step } : {})}
+                    >
+                      <span className="timeline-title">{entry.title}</span>
+                      <span className="timeline-time tabular">{entry.timeLabel}</span>
+                    </li>
+                  ))}
+                  {state.incident.resolvedAt === null && (
+                    <li className="timeline-step" data-step="pending">
+                      <span className="timeline-title">Awaiting service recovery</span>
+                      <span className="timeline-time">In progress</span>
+                    </li>
+                  )}
+                </>
+              );
+            })()}
           </ol>
         </>
       )}

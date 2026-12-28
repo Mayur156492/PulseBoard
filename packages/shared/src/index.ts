@@ -130,3 +130,11 @@ export {
   type ServiceMuteRecord,
   type ServiceMuteResponse,
 } from './mute-contracts.js';
+export {
+  isChangeMarkerListResponse,
+  isChangeMarkerResponse,
+  type ChangeMarkerCreateRequest,
+  type ChangeMarkerKind,
+  type ChangeMarkerListResponse,
+  type ChangeMarkerResponse,
+} from './marker-contracts.js';

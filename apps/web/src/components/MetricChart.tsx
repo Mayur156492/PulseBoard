@@ -1,4 +1,8 @@
-import { formatServerTimestamp, type MeasurementResponse } from '@pulseboard/shared';
+import {
+  formatServerTimestamp,
+  type ChangeMarkerResponse,
+  type MeasurementResponse,
+} from '@pulseboard/shared';
 import { useId, useMemo, useState } from 'react';
 
 /**
@@ -9,6 +13,7 @@ export const LIVE_TELEMETRY_FRESHNESS_MS = 60_000;
 
 export interface MetricChartProps {
   readonly measurements: readonly MeasurementResponse[];
+  readonly markers?: readonly ChangeMarkerResponse[];
   readonly rollupWindowMs?: number;
   readonly nowMs?: number;
   readonly selectedMetric?: string | null;
@@ -50,6 +55,7 @@ function formatRollupWindowLabel(windowMs: number): string {
  */
 export function MetricChart({
   measurements,
+  markers = [],
   rollupWindowMs,
   nowMs,
   selectedMetric: controlledSelectedMetric,
@@ -141,6 +147,14 @@ export function MetricChart({
   const latestAgeMs = Math.max(0, referenceNow - latest.eventTimestamp);
   const outsideRollupWindow =
     rollupWindowMs !== undefined && latestAgeMs > rollupWindowMs;
+
+  const visibleMarkers = markers
+    .filter((m) => m.timestamp >= minTs && m.timestamp <= maxTs)
+    .map((marker) => {
+      const xRatio = maxTs === minTs ? 0.5 : (marker.timestamp - minTs) / tsSpan;
+      const x = PAD_LEFT + xRatio * plotWidth;
+      return { marker, x };
+    });
 
   return (
     <div className="metric-chart-card">
@@ -253,6 +267,29 @@ export function MetricChart({
           {areaPath.length > 0 && <path d={areaPath} fill={`url(#${gradientId})`} />}
           {points.length > 1 && <path d={linePath} className="chart-line" />}
 
+          {/* Deployment and configuration change markers within the visible time range */}
+          {visibleMarkers.map(({ marker, x }) => (
+            <g key={marker.id} className="chart-change-marker">
+              <line
+                x1={x}
+                y1={PAD_TOP}
+                x2={x}
+                y2={PAD_TOP + plotHeight}
+                stroke="var(--warn)"
+                strokeWidth="1.5"
+                strokeDasharray="4 3"
+              />
+              <polygon
+                points={`${x.toFixed(1)},${String(PAD_TOP - 4)} ${(x + 4.5).toFixed(1)},${String(PAD_TOP + 1)} ${x.toFixed(1)},${String(PAD_TOP + 6)} ${(x - 4.5).toFixed(1)},${String(PAD_TOP + 1)}`}
+                fill="var(--warn)"
+              >
+                <title>
+                  {`${marker.kind === 'deployment' ? 'Deployment' : 'Config change'}: ${marker.title}${marker.version !== undefined ? ` (${marker.version})` : ''} at ${formatServerTimestamp(marker.timestamp)}`}
+                </title>
+              </polygon>
+            </g>
+          ))}
+
           {/* Vertical crosshair on hovered point */}
           {focusedPoint !== null && (
             <line
@@ -315,6 +352,18 @@ export function MetricChart({
           </span>
         )}
       </div>
+
+      {visibleMarkers.length > 0 && (
+        <div className="chart-footer-meta" data-testid="chart-change-markers">
+          {visibleMarkers.map(({ marker }) => (
+            <span key={marker.id} className="metric-chip">
+              {marker.kind === 'deployment' ? 'Deploy' : 'Config'}: {marker.title}
+              {marker.version !== undefined ? ` (${marker.version})` : ''} ·{' '}
+              {formatServerTimestamp(marker.timestamp).slice(11, 19)} UTC
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -66,16 +66,33 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
   await expect(page.getByText('avg > 200')).toBeVisible();
 
   // 4. Ingest a breaching latency measurement -> live chart + rollup + incident open without manual refresh
+  const spikeTime = Date.now();
   const spikeRes = await request.post(`${API_BASE}/services/${paymentApi!.id}/measurements`, {
-    data: { metric: 'latency_ms', value: 350 },
+    data: { metric: 'latency_ms', value: 350, timestamp: spikeTime },
   });
   expect(spikeRes.status()).toBe(201);
+
+  // Record a deployment change marker via pipeline API right at the spike time and verify chart + reload persistence
+  const markerRes = await request.post(`${API_BASE}/services/${paymentApi!.id}/markers`, {
+    data: {
+      kind: 'deployment',
+      title: 'Release v2.4.0',
+      version: 'v2.4.0',
+      timestamp: spikeTime,
+    },
+  });
+  expect(markerRes.status()).toBe(201);
 
   await expect(
     page.getByRole('img', { name: /Time-series chart for latency_ms/ }),
   ).toBeVisible();
   await expect(page.getByText('METRIC_THRESHOLD')).toBeVisible();
   await expect(page.getByText('1 open incident')).toBeVisible();
+
+  // Reload to confirm the change marker survives reload and renders on the chart
+  await page.reload();
+  await page.getByRole('button', { name: /payment-api/ }).click();
+  await expect(page.getByTestId('chart-change-markers')).toContainText('Release v2.4.0');
 
   // 5. Map dependency payment-api -> postgres-db in Dependencies tab
   await page.getByRole('button', { name: 'Dependencies' }).click();
@@ -98,6 +115,9 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
 
   await page.getByRole('button', { name: incidentId }).click();
   await expect(page.getByRole('heading', { name: 'Incident detail' })).toBeVisible();
+  await expect(page.getByLabel('Incident recovery timeline')).toContainText(
+    'Deployment: Release v2.4.0 (v2.4.0)',
+  );
   await expect(page.getByLabel('Incident recovery timeline')).toContainText(
     'Awaiting service recovery',
   );

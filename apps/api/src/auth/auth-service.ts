@@ -196,13 +196,13 @@ export function isAuthorizedForHttpRequest(
     return true;
   }
 
-  // Service tokens are strictly scoped to heartbeat & measurement ingestion
-  // for their own serviceId only (prevents IDOR and privilege escalation).
+  // Service tokens are strictly scoped to heartbeat, measurement, and change-marker
+  // ingestion for their own serviceId only (prevents IDOR and privilege escalation).
   if (method !== 'POST') {
     return false;
   }
 
-  const match = /^\/services\/([A-Za-z0-9_-]{21})\/(heartbeats|measurements)$/.exec(urlPath);
+  const match = /^\/services\/([A-Za-z0-9_-]{21})\/(heartbeats|measurements|markers)$/.exec(urlPath);
   if (match === null) {
     return false;
   }

@@ -194,6 +194,16 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
       },
     })),
     endServiceMute: vi.fn(async () => ({ mute: null })),
+    listChangeMarkers: vi.fn(async () => ({ markers: [] })),
+    createChangeMarker: vi.fn(async (serviceId, payload) => ({
+      id: 'mrk_test_1',
+      serviceId,
+      kind: payload.kind ?? 'deployment',
+      title: payload.title,
+      ...(payload.version !== undefined ? { version: payload.version } : {}),
+      timestamp: toServerTimestamp(payload.timestamp ?? Date.parse('2026-10-04T12:00:00.000Z')),
+      createdAt: toServerTimestamp(Date.parse('2026-10-04T12:00:00.000Z')),
+    })),
     ...overrides,
   };
 }
@@ -1427,5 +1437,82 @@ describe('App', () => {
       expect(screen.queryByTestId('active-mute-banner')).toBeNull();
     });
     expect(endServiceMute).toHaveBeenCalledWith(SERVICE_A.id);
+  });
+
+  it('shows deployment change markers on the chart only when in range and in the incident timeline', async () => {
+    const t0 = Date.parse('2026-10-04T11:50:00.000Z');
+    const tMid = Date.parse('2026-10-04T11:54:00.000Z');
+    const tEnd = Date.parse('2026-10-04T11:58:00.000Z');
+    const tOld = Date.parse('2026-10-04T09:00:00.000Z');
+
+    const inRangeMarker = {
+      id: 'mrk_in_range',
+      serviceId: SERVICE_A.id,
+      kind: 'deployment' as const,
+      title: 'Deploy v2.4.0',
+      version: 'v2.4.0',
+      timestamp: toServerTimestamp(tMid),
+      createdAt: toServerTimestamp(tMid),
+    };
+    const outOfRangeMarker = {
+      id: 'mrk_out_of_range',
+      serviceId: SERVICE_A.id,
+      kind: 'config' as const,
+      title: 'Old config tweak',
+      timestamp: toServerTimestamp(tOld),
+      createdAt: toServerTimestamp(tOld),
+    };
+
+    const client = fakeClient({
+      listServices: vi.fn(async () => ({ services: [SERVICE_A] })),
+      getServiceDetail: vi.fn(async () => DETAIL_A),
+      listMeasurements: vi.fn(async () => ({
+        measurements: [
+          {
+            id: 'm1',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 50,
+            eventTimestamp: toServerTimestamp(t0),
+            receivedAt: toServerTimestamp(t0),
+          },
+          {
+            id: 'm2',
+            serviceId: SERVICE_A.id,
+            metric: 'latency_ms',
+            value: 320,
+            eventTimestamp: toServerTimestamp(tEnd),
+            receivedAt: toServerTimestamp(tEnd),
+          },
+        ],
+      })),
+      listChangeMarkers: vi.fn(async (_serviceId, query) => {
+        const all = [inRangeMarker, outOfRangeMarker];
+        return {
+          markers: all.filter(
+            (m) =>
+              (query?.from === undefined || m.timestamp >= query.from) &&
+              (query?.to === undefined || m.timestamp <= query.to),
+          ),
+        };
+      }),
+      listIncidents: vi.fn(async () => ({ incidents: [INCIDENT_OPEN] })),
+      getIncident: vi.fn(async () => INCIDENT_OPEN),
+    });
+
+    render(<App client={client} />);
+
+    // In-range marker appears on the metric chart; out-of-range marker is excluded
+    const chartMarkers = await screen.findByTestId('chart-change-markers');
+    expect(chartMarkers.textContent).toContain('Deploy v2.4.0');
+    expect(chartMarkers.textContent).not.toContain('Old config tweak');
+
+    // Open the incident and confirm the deployment marker appears in the incident timeline
+    fireEvent.click(screen.getByRole('button', { name: /Incidents/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'payment-api — Stale heartbeat' }),
+    );
+    const timeline = await screen.findByLabelText('Incident recovery timeline');
+    expect(timeline.textContent).toContain('Deployment: Deploy v2.4.0 (v2.4.0)');
   });
 });

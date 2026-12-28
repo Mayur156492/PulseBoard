@@ -17,6 +17,7 @@ import { registerMeasurementRoutes } from './http/measurement-routes.js';
 import { registerMetricRoutes } from './http/metric-routes.js';
 import { registerDependencyRoutes } from './http/dependency-routes.js';
 import { registerIncidentRoutes } from './http/incident-routes.js';
+import { registerMarkerRoutes } from './http/marker-routes.js';
 import { registerMuteRoutes } from './http/mute-routes.js';
 import { registerNotificationRoutes } from './http/notification-routes.js';
 import { registerWebSocketRoutes } from './http/ws-routes.js';
@@ -165,6 +166,11 @@ export function buildApp(dependencies: BuildAppDependencies): FastifyInstance {
   });
 
   registerMuteRoutes(app, {
+    database,
+    clock,
+  });
+
+  registerMarkerRoutes(app, {
     database,
     clock,
   });

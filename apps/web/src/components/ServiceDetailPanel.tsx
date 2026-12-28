@@ -1,6 +1,8 @@
 import {
   formatServerTimestamp,
   toServerTimestamp,
+  type ChangeMarkerKind,
+  type ChangeMarkerResponse,
   type IncidentResponse,
   type MeasurementResponse,
   type MetricAggregate,
@@ -184,6 +186,13 @@ export function ServiceDetailPanel({
   const [muteReason, setMuteReason] = useState('');
   const [muteSubmitting, setMuteSubmitting] = useState(false);
   const [muteError, setMuteError] = useState<string | null>(null);
+  const [markers, setMarkers] = useState<readonly ChangeMarkerResponse[]>([]);
+  const [markerFormOpen, setMarkerFormOpen] = useState(false);
+  const [markerKind, setMarkerKind] = useState<ChangeMarkerKind>('deployment');
+  const [markerTitle, setMarkerTitle] = useState('');
+  const [markerVersion, setMarkerVersion] = useState('');
+  const [markerSubmitting, setMarkerSubmitting] = useState(false);
+  const [markerError, setMarkerError] = useState<string | null>(null);
 
   // Reset metric filter and transient feedback when switching services.
   useEffect(() => {
@@ -201,6 +210,11 @@ export function ServiceDetailPanel({
     setMuteFormOpen(false);
     setMuteReason('');
     setMuteError(null);
+    setMarkers([]);
+    setMarkerFormOpen(false);
+    setMarkerTitle('');
+    setMarkerVersion('');
+    setMarkerError(null);
   }, [serviceId]);
 
   // Fetch service detail and service-scoped incidents.
@@ -251,9 +265,23 @@ export function ServiceDetailPanel({
       }
     };
 
+    const loadMarkers = async (): Promise<void> => {
+      try {
+        const result = await client.listChangeMarkers(
+          serviceId,
+          { limit: 50 },
+          controller.signal,
+        );
+        if (active) setMarkers(result.markers);
+      } catch {
+        // Non-blocking; markers default to empty list.
+      }
+    };
+
     void loadDetail();
     void loadIncidents();
     void loadMute();
+    void loadMarkers();
 
     return () => {
       active = false;
@@ -728,6 +756,34 @@ export function ServiceDetailPanel({
       setMuteError(describeApiError(error));
     } finally {
       setMuteSubmitting(false);
+    }
+  };
+
+  const handleRecordMarker = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (serviceId === null || markerSubmitting) return;
+    const trimmedTitle = markerTitle.trim();
+    if (trimmedTitle.length === 0) {
+      setMarkerError('Enter a deployment or configuration change title.');
+      return;
+    }
+    setMarkerSubmitting(true);
+    setMarkerError(null);
+    try {
+      const trimmedVersion = markerVersion.trim();
+      const created = await client.createChangeMarker(serviceId, {
+        kind: markerKind,
+        title: trimmedTitle,
+        ...(trimmedVersion.length > 0 ? { version: trimmedVersion } : {}),
+      });
+      setMarkers((prev) => [created, ...prev]);
+      setMarkerTitle('');
+      setMarkerVersion('');
+      setMarkerFormOpen(false);
+    } catch (error) {
+      setMarkerError(describeApiError(error));
+    } finally {
+      setMarkerSubmitting(false);
     }
   };
 
@@ -1348,10 +1404,85 @@ export function ServiceDetailPanel({
           </p>
         )}
 
+        <div className="maintenance-section" aria-label="Change markers" style={{ marginTop: '0.5rem' }}>
+          {!markerFormOpen ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => {
+                setMarkerFormOpen(true);
+                setMarkerError(null);
+              }}
+            >
+              Record change marker
+            </button>
+          ) : (
+            <form
+              className="register-form"
+              onSubmit={(e) => void handleRecordMarker(e)}
+              noValidate
+            >
+              <div className="form-field">
+                <label htmlFor="marker-kind-select">Change type</label>
+                <select
+                  id="marker-kind-select"
+                  value={markerKind}
+                  onChange={(e) => setMarkerKind(e.target.value as ChangeMarkerKind)}
+                >
+                  <option value="deployment">Deployment / release</option>
+                  <option value="config">Configuration change</option>
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="marker-title-input">Change title</label>
+                <input
+                  id="marker-title-input"
+                  type="text"
+                  value={markerTitle}
+                  onChange={(e) => setMarkerTitle(e.target.value)}
+                  placeholder="e.g. Deploy checkout v2.4.0"
+                />
+              </div>
+              <div className="form-field">
+                <label htmlFor="marker-version-input">Version or SHA (optional)</label>
+                <input
+                  id="marker-version-input"
+                  type="text"
+                  value={markerVersion}
+                  onChange={(e) => setMarkerVersion(e.target.value)}
+                  placeholder="e.g. v2.4.0"
+                />
+              </div>
+              {markerError !== null && (
+                <p role="alert" className="form-error">
+                  {markerError}
+                </p>
+              )}
+              <div className="form-actions" style={{ gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-compact"
+                  onClick={() => setMarkerFormOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-compact"
+                  disabled={markerSubmitting}
+                >
+                  {markerSubmitting ? 'Recording…' : 'Save marker'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
         {measurementsState.kind === 'ready' && measurementsState.items.length > 0 && (
           <>
             <MetricChart
               measurements={measurementsState.items}
+              markers={markers}
               rollupWindowMs={summaryWindowMs}
               nowMs={nowMs}
               selectedMetric={selectedChartMetric}
