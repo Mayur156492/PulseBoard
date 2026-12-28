@@ -69,9 +69,21 @@ export function buildMeasurementSetupCommand(
 ): string {
   const url = `${baseUrl}/services/${serviceId}/measurements`;
   if (authEnabled) {
-    return `curl -X POST ${url} -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" -d "{\\"metric\\":\\"latency_ms\\",\\"value\\":120}"`;
+    return `curl -X POST ${url} -H "Authorization: Bearer <SERVICE_TOKEN>" -H "Content-Type: application/json" -d '{"metric":"latency_ms","value":120}'`;
   }
-  return `curl -X POST ${url} -H "Content-Type: application/json" -d "{\\"metric\\":\\"latency_ms\\",\\"value\\":120}"`;
+  return `curl -X POST ${url} -H "Content-Type: application/json" -d '{"metric":"latency_ms","value":120}'`;
+}
+
+export function buildPowerShellMeasurementSetupCommand(
+  baseUrl: string,
+  serviceId: string,
+  authEnabled: boolean,
+): string {
+  const url = `${baseUrl}/services/${serviceId}/measurements`;
+  if (authEnabled) {
+    return `Invoke-RestMethod -Method Post -Uri '${url}' -Headers @{ Authorization = 'Bearer <SERVICE_TOKEN>' } -ContentType 'application/json' -Body '{"metric":"latency_ms","value":120}'`;
+  }
+  return `Invoke-RestMethod -Method Post -Uri '${url}' -ContentType 'application/json' -Body '{"metric":"latency_ms","value":120}'`;
 }
 
 type DetailState =
@@ -224,6 +236,7 @@ export function ServiceDetailPanel({
   const [heartbeatFeedback, setHeartbeatFeedback] = useState<string | null>(null);
   const [copiedCommand, setCopiedCommand] = useState(false);
   const [copiedMeasurementCommand, setCopiedMeasurementCommand] = useState(false);
+  const [copiedPowerShellCommand, setCopiedPowerShellCommand] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   const [activeMute, setActiveMute] = useState<ServiceMuteRecord | null>(null);
   const [muteFormOpen, setMuteFormOpen] = useState(false);
@@ -248,6 +261,7 @@ export function ServiceDetailPanel({
     setHeartbeatFeedback(null);
     setCopiedCommand(false);
     setCopiedMeasurementCommand(false);
+    setCopiedPowerShellCommand(false);
     setServiceLatestSampleTs(null);
     if (controlledSelectedMetric === undefined) {
       setUncontrolledChartMetric(null);
@@ -786,6 +800,24 @@ export function ServiceDetailPanel({
     }
   };
 
+  const handleCopyPowerShellMeasurementCommand = async (id: string): Promise<void> => {
+    const cmd = buildPowerShellMeasurementSetupCommand(apiBaseUrl, id, authEnabled);
+    if (
+      typeof navigator === 'undefined' ||
+      navigator.clipboard === undefined ||
+      typeof navigator.clipboard.writeText !== 'function'
+    ) {
+      setCopiedPowerShellCommand(false);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedPowerShellCommand(true);
+    } catch {
+      setCopiedPowerShellCommand(false);
+    }
+  };
+
   const handleStartMute = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (serviceId === null || muteSubmitting) return;
@@ -1062,6 +1094,11 @@ export function ServiceDetailPanel({
               detailState.detail.service.id,
               authEnabled,
             );
+            const powerShellMeasurementCommand = buildPowerShellMeasurementSetupCommand(
+              apiBaseUrl,
+              detailState.detail.service.id,
+              authEnabled,
+            );
             return (
               <div className="setup-card" role="region" aria-label="Service setup">
                 <ol className="setup-steps" data-testid="setup-progress" aria-label="Setup checklist">
@@ -1120,19 +1157,45 @@ export function ServiceDetailPanel({
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-compact"
-                        onClick={() =>
-                          void handleCopyMeasurementCommand(detailState.detail.service.id)
-                        }
-                      >
-                        {copiedMeasurementCommand ? 'Copied' : 'Copy measurement command'}
-                      </button>
                     </div>
-                    <pre className="setup-code">
-                      <code>{measurementCommand}</code>
-                    </pre>
+
+                    <div className="setup-command-block">
+                      <div className="setup-command-bar">
+                        <span className="setup-command-label">Shell (bash / sh)</span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={() =>
+                            void handleCopyMeasurementCommand(detailState.detail.service.id)
+                          }
+                        >
+                          {copiedMeasurementCommand ? 'Copied' : 'Copy measurement command'}
+                        </button>
+                      </div>
+                      <pre className="setup-code" data-testid="measurement-cmd-shell">
+                        <code>{measurementCommand}</code>
+                      </pre>
+                    </div>
+
+                    <div className="setup-command-block">
+                      <div className="setup-command-bar">
+                        <span className="setup-command-label">PowerShell</span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-compact"
+                          onClick={() =>
+                            void handleCopyPowerShellMeasurementCommand(
+                              detailState.detail.service.id,
+                            )
+                          }
+                        >
+                          {copiedPowerShellCommand ? 'Copied' : 'Copy PowerShell command'}
+                        </button>
+                      </div>
+                      <pre className="setup-code" data-testid="measurement-cmd-powershell">
+                        <code>{powerShellMeasurementCommand}</code>
+                      </pre>
+                    </div>
                   </>
                 )}
               </div>

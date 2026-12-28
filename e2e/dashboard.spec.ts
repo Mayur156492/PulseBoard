@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
 const API_BASE = 'http://127.0.0.1:3100';
@@ -256,4 +259,39 @@ test('operator end-to-end workflow: services, live telemetry chart, dependencies
       expect(hasPageOverflow).toBe(false);
     }
   }
+
+  // 12. Verify both the copied PowerShell and Shell measurement commands actually execute and create measurements
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const psSvc = (
+    await (
+      await request.post(`${API_BASE}/services`, { data: { name: 'ps-cmd-verify' } })
+    ).json()
+  ) as { id: string };
+  await request.post(`${API_BASE}/services/${psSvc.id}/heartbeats`, { data: {} });
+  await page.goto(`/?service=${psSvc.id}`);
+  const psCommand = (await page.getByTestId('measurement-cmd-powershell').textContent())?.trim() ?? '';
+  expect(psCommand).toContain('Invoke-RestMethod');
+  execFileSync('powershell.exe', ['-NoProfile', '-Command', psCommand], { stdio: 'pipe' });
+  const psMeasRes = await request.get(`${API_BASE}/services/${psSvc.id}/measurements`);
+  const psMeas = (await psMeasRes.json()) as { measurements: Array<{ metric: string; value: number }> };
+  expect(psMeas.measurements).toHaveLength(1);
+  expect(psMeas.measurements[0]).toMatchObject({ metric: 'latency_ms', value: 120 });
+
+  const shSvc = (
+    await (
+      await request.post(`${API_BASE}/services`, { data: { name: 'sh-cmd-verify' } })
+    ).json()
+  ) as { id: string };
+  await request.post(`${API_BASE}/services/${shSvc.id}/heartbeats`, { data: {} });
+  await page.goto(`/?service=${shSvc.id}`);
+  const shCommand = (await page.getByTestId('measurement-cmd-shell').textContent())?.trim() ?? '';
+  expect(shCommand).toContain('curl -X POST');
+  const gitBash = 'C:\\Program Files\\Git\\bin\\bash.exe';
+  const shellBin =
+    process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'sh';
+  execFileSync(shellBin, ['-c', shCommand], { stdio: 'pipe' });
+  const shMeasRes = await request.get(`${API_BASE}/services/${shSvc.id}/measurements`);
+  const shMeas = (await shMeasRes.json()) as { measurements: Array<{ metric: string; value: number }> };
+  expect(shMeas.measurements).toHaveLength(1);
+  expect(shMeas.measurements[0]).toMatchObject({ metric: 'latency_ms', value: 120 });
 });

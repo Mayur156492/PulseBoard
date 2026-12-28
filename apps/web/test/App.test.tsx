@@ -2199,6 +2199,13 @@ describe('App', () => {
       'Waiting for telemetry',
     );
     expect(screen.getByRole('button', { name: 'Copy measurement command' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Copy PowerShell command' })).toBeDefined();
+    expect(screen.getByTestId('measurement-cmd-shell').textContent).toContain(
+      `curl -X POST`,
+    );
+    expect(screen.getByTestId('measurement-cmd-powershell').textContent).toContain(
+      `Invoke-RestMethod -Method Post`,
+    );
 
     // 3. Filtering to a metric with no results shows distinguishable filtered-empty state with Clear metric filter
     fireEvent.change(screen.getByLabelText('Filter by metric name'), {
