@@ -1,4 +1,7 @@
+import type * as dns from 'node:dns';
 import { lookup as dnsLookup } from 'node:dns/promises';
+import * as http from 'node:http';
+import * as https from 'node:https';
 import { isIP } from 'node:net';
 
 import {
@@ -55,11 +58,45 @@ export interface WebhookDestinationPolicy {
 
 export type HostResolver = (hostname: string) => Promise<readonly string[]>;
 
+export interface PinnedAddress {
+  readonly address: string;
+  readonly family: 4 | 6;
+}
+
+export interface PinnedWebhookRequest {
+  readonly url: URL;
+  readonly addresses: readonly PinnedAddress[];
+  readonly body: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
+}
+
+export interface PinnedWebhookResponse {
+  readonly status: number;
+}
+
+export type WebhookTransport = (
+  request: PinnedWebhookRequest,
+) => Promise<PinnedWebhookResponse>;
+
+export interface PinnedWebhookTransportOptions {
+  /** Optional custom HTTPS agent (for transport-level tests with local TLS servers). */
+  readonly httpsAgent?: https.Agent;
+  /** Optional custom HTTP agent (for transport-level tests). */
+  readonly httpAgent?: http.Agent;
+}
+
 export interface NotificationDispatcherOptions {
   readonly database: Database;
   readonly clock: Clock;
   readonly eventHub: RealtimeEventHub;
-  /** Injectable for deterministic isolated tests; defaults to global fetch. */
+  /**
+   * Injectable transport for tests; defaults to `createPinnedWebhookTransport()`,
+   * which binds each socket directly to the policy-validated IP address(es)
+   * without a second DNS lookup while preserving Host, SNI, and TLS verification.
+   */
+  readonly transport?: WebhookTransport;
+  /** Legacy test injection hook; if provided without `transport`, used in isolated unit tests. */
   readonly fetchImpl?: typeof fetch;
   /** Outbound destination SSRF policy applied to both test and incident deliveries. */
   readonly policy?: WebhookDestinationPolicy;
@@ -69,6 +106,124 @@ export interface NotificationDispatcherOptions {
   readonly isServiceMuted?: (serviceId: string, nowMs: number) => Promise<boolean>;
   /** Optional base URL for building shareable incident links in payloads (Task 4). */
   readonly dashboardBaseUrl?: string;
+}
+
+/**
+ * Creates the production outbound webhook transport using `node:https` / `node:http`
+ * with a pinned `lookup` callback so sockets connect strictly to the IP addresses
+ * already approved by the destination policy (preventing DNS rebinding / second
+ * unrestricted DNS lookups), while preserving the original hostname for `Host`,
+ * TLS SNI (`servername`), and strict certificate verification (`rejectUnauthorized: true`).
+ * Redirects are never followed.
+ */
+export function createPinnedWebhookTransport(
+  transportOptions: PinnedWebhookTransportOptions = {},
+): WebhookTransport {
+  return (request: PinnedWebhookRequest): Promise<PinnedWebhookResponse> => {
+    const { url, addresses, body, headers, timeoutMs } = request;
+    if (addresses.length === 0) {
+      return Promise.reject(new Error('No validated destination addresses available'));
+    }
+
+    const pinnedLookup = (
+      _hostname: string,
+      lookupOptions:
+        | dns.LookupOptions
+        | ((err: NodeJS.ErrnoException | null, address: string, family: number) => void),
+      maybeCallback?: (
+        err: NodeJS.ErrnoException | null,
+        address: string | dns.LookupAddress[],
+        family?: number,
+      ) => void,
+    ): void => {
+      const callback = typeof lookupOptions === 'function' ? lookupOptions : maybeCallback;
+      if (callback === undefined) return;
+      const all =
+        typeof lookupOptions === 'object' &&
+        lookupOptions !== null &&
+        lookupOptions.all === true;
+      const primary = addresses[0]!;
+      if (all) {
+        (callback as unknown as (err: null, addresses: dns.LookupAddress[]) => void)(
+          null,
+          addresses.map((entry) => ({ address: entry.address, family: entry.family })),
+        );
+      } else {
+        (callback as unknown as (err: null, address: string, family: number) => void)(
+          null,
+          primary.address,
+          primary.family,
+        );
+      }
+    };
+
+    return new Promise<PinnedWebhookResponse>((resolve, reject) => {
+      const isHttps = url.protocol === 'https:';
+      const defaultPort = isHttps ? 443 : 80;
+      const port = url.port.length > 0 ? Number(url.port) : defaultPort;
+      const rawHostname = normalizeHostname(url.hostname);
+      const bodyBytes = Buffer.byteLength(body, 'utf8');
+
+      const requestHeaders: Record<string, string | number> = {
+        ...headers,
+        host: url.host,
+        'content-length': bodyBytes,
+      };
+
+      const signal =
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(timeoutMs)
+          : undefined;
+
+      const onResponse = (res: http.IncomingMessage): void => {
+        const status = res.statusCode ?? 0;
+        res.resume();
+        resolve({ status });
+      };
+
+      let req: http.ClientRequest;
+      if (isHttps) {
+        const httpsOptions: https.RequestOptions = {
+          protocol: 'https:',
+          hostname: rawHostname,
+          port,
+          path: `${url.pathname}${url.search}`,
+          method: 'POST',
+          headers: requestHeaders,
+          lookup: pinnedLookup as unknown as http.RequestOptions['lookup'],
+          // Explicit TLS hostname verification and SNI using the original hostname.
+          rejectUnauthorized: true,
+          ...(isIP(rawHostname) === 0 ? { servername: rawHostname } : {}),
+          agent: transportOptions.httpsAgent ?? false,
+          ...(signal !== undefined ? { signal } : {}),
+        };
+        req = https.request(httpsOptions, onResponse);
+      } else {
+        const httpOptions: http.RequestOptions = {
+          protocol: 'http:',
+          hostname: rawHostname,
+          port,
+          path: `${url.pathname}${url.search}`,
+          method: 'POST',
+          headers: requestHeaders,
+          lookup: pinnedLookup as unknown as http.RequestOptions['lookup'],
+          agent: transportOptions.httpAgent ?? false,
+          ...(signal !== undefined ? { signal } : {}),
+        };
+        req = http.request(httpOptions, onResponse);
+      }
+
+      req.setTimeout(timeoutMs, () => {
+        req.destroy(new Error(`Webhook delivery timed out after ${String(timeoutMs)}ms`));
+      });
+
+      req.on('error', (error) => {
+        reject(error);
+      });
+
+      req.end(body);
+    });
+  };
 }
 
 const BLOCKED_HOSTNAMES = new Set<string>([
@@ -346,9 +501,28 @@ export function createNotificationDispatcher(
   options: NotificationDispatcherOptions,
 ): NotificationDispatcher {
   const { database, clock, eventHub } = options;
-  const doFetch = options.fetchImpl ?? globalThis.fetch;
   const policy = options.policy ?? {};
   const resolveHost = options.resolveHost ?? defaultResolveHost;
+  const sendRequest: WebhookTransport =
+    options.transport ??
+    (options.fetchImpl !== undefined
+      ? async (req) => {
+          const response = await options.fetchImpl!(req.url.toString(), {
+            method: 'POST',
+            redirect: 'manual',
+            headers: { ...req.headers },
+            body: req.body,
+            signal:
+              typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                ? AbortSignal.timeout(req.timeoutMs)
+                : null,
+          });
+          if (response.type === 'opaqueredirect') {
+            return { status: response.status >= 300 && response.status < 400 ? response.status : 302 };
+          }
+          return { status: response.status };
+        }
+      : createPinnedWebhookTransport());
   const inFlight = new Set<Promise<void>>();
   let closed = false;
 
@@ -367,7 +541,8 @@ export function createNotificationDispatcher(
 
     try {
       // Enforce destination policy at delivery time for both test and incident
-      // notifications (guards against legacy stored URLs and DNS rebinding).
+      // notifications, then bind the connection directly to the validated IP(s)
+      // so no second unrestricted DNS lookup occurs.
       const staticVerdict = checkStaticDestinationPolicy(targetUrl, policy);
       if (!staticVerdict.ok) {
         errorMessage = `Webhook destination blocked by outbound policy: ${staticVerdict.reason}`;
@@ -381,29 +556,35 @@ export function createNotificationDispatcher(
           if (blockedIp !== undefined) {
             errorMessage = `Webhook destination blocked by outbound policy: host "${hostname}" resolved to non-public address`;
           } else {
-            const response = await doFetch(staticVerdict.url.toString(), {
-              method: 'POST',
-              redirect: 'manual',
-              headers: {
-                'content-type': 'application/json',
-                'user-agent': 'PulseBoard-Webhook/1.0',
-              },
-              body: JSON.stringify(payload),
-              signal:
-                typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-                  ? AbortSignal.timeout(DELIVERY_TIMEOUT_MS)
-                  : null,
-            });
-            httpStatus = response.status;
-            if (
-              response.type === 'opaqueredirect' ||
-              (response.status >= 300 && response.status < 400)
-            ) {
-              errorMessage = `Webhook redirects are not allowed (HTTP ${String(response.status)})`;
-            } else if (response.ok) {
-              status = 'delivered';
+            const pinnedAddresses: PinnedAddress[] = [];
+            for (const rawIp of resolvedIps) {
+              const normalizedIp = normalizeHostname(rawIp);
+              const family = isIP(normalizedIp);
+              if (family === 4 || family === 6) {
+                pinnedAddresses.push({ address: normalizedIp, family });
+              }
+            }
+            if (pinnedAddresses.length === 0) {
+              errorMessage = `Webhook destination blocked: no valid IP addresses resolved for "${hostname}"`;
             } else {
-              errorMessage = `Webhook responded with HTTP ${String(response.status)}`;
+              const response = await sendRequest({
+                url: staticVerdict.url,
+                addresses: pinnedAddresses,
+                body: JSON.stringify(payload),
+                headers: {
+                  'content-type': 'application/json',
+                  'user-agent': 'PulseBoard-Webhook/1.0',
+                },
+                timeoutMs: DELIVERY_TIMEOUT_MS,
+              });
+              httpStatus = response.status;
+              if (response.status >= 300 && response.status < 400) {
+                errorMessage = `Webhook redirects are not allowed (HTTP ${String(response.status)})`;
+              } else if (response.status >= 200 && response.status < 300) {
+                status = 'delivered';
+              } else {
+                errorMessage = `Webhook responded with HTTP ${String(response.status)}`;
+              }
             }
           }
         }
