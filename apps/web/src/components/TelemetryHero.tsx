@@ -59,19 +59,15 @@ const FRAGMENT_SHADER_SOURCE = `
     // Fade waves gently toward the left where hero typography sits
     float rightBias = smoothstep(0.08, 0.62, uv.x);
 
-    vec3 darkBg = vec3(0.063, 0.082, 0.122);
-    vec3 lightBg = vec3(0.955, 0.968, 0.988);
-    vec3 bg = mix(darkBg, lightBg, u_light);
+    // Corbel signature obsidian monochrome card with crisp alabaster/silver telemetry traces
+    vec3 bg = vec3(0.071, 0.071, 0.075);
+    vec3 accent = vec3(0.92, 0.915, 0.895);
 
-    vec3 darkAccent = vec3(0.24, 0.52, 0.98);
-    vec3 lightAccent = vec3(0.114, 0.306, 0.847);
-    vec3 accent = mix(darkAccent, lightAccent, u_light);
-
-    float gridOpacity = mix(0.06, 0.075, u_light) * rightBias;
+    float gridOpacity = 0.07 * rightBias;
     vec3 color = mix(bg, accent, gridLine * gridOpacity);
 
-    float traceEnergy = (w1 * 0.9 + w2 * 0.45 + w3 * 0.28 + glow) * rightBias;
-    float traceMix = clamp(traceEnergy * mix(0.82, 0.55, u_light), 0.0, 0.92);
+    float traceEnergy = (w1 * 0.92 + w2 * 0.46 + w3 * 0.28 + glow) * rightBias;
+    float traceMix = clamp(traceEnergy * 0.82, 0.0, 0.92);
     color = mix(color, accent, traceMix);
 
     gl_FragColor = vec4(color, 1.0);

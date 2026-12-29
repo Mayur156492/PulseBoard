@@ -762,14 +762,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
   });
 
-  it('toggles between dark and light themes on the document root', () => {
+  it('toggles between light and dark themes on the document root', () => {
     render(<App client={fakeClient()} />);
 
-    expect(document.documentElement.dataset['theme']).toBe('dark');
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
     expect(document.documentElement.dataset['theme']).toBe('light');
     fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }));
     expect(document.documentElement.dataset['theme']).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+    expect(document.documentElement.dataset['theme']).toBe('light');
   });
 
   it('loads authoritative service statuses on entry, keeps METRIC_THRESHOLD separate from stale status, and reconciles after reconnect', async () => {

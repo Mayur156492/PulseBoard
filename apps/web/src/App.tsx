@@ -57,7 +57,7 @@ function readInitialTheme(): ThemeMode {
   ) {
     return 'light';
   }
-  return 'dark';
+  return 'light';
 }
 
 function mergeService(
@@ -617,62 +617,64 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
 
       <header className="top-bar">
         <div className="scroll-progress-bar" aria-hidden="true" />
-        <div className="top-bar-left">
+        <div className="top-bar-brand">
           <div className="brand-title-row">
             <span className="brand-mark" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M3 12.5H7.5L10 6.5L14 17.5L16.5 12.5H21"
                   stroke="currentColor"
-                  strokeWidth="2.2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
             </span>
-            <h1>PulseBoard</h1>
+            <div>
+              <h1>PulseBoard</h1>
+            </div>
           </div>
-
-          <nav className="primary-nav" aria-label="Primary">
-            <button
-              type="button"
-              className="nav-tab"
-              aria-pressed={activeView === 'overview'}
-              onClick={() => setActiveView('overview')}
-            >
-              Overview
-            </button>
-            <button
-              type="button"
-              className="nav-tab"
-              aria-pressed={activeView === 'incidents'}
-              onClick={() => setActiveView('incidents')}
-            >
-              <span>Incidents</span>
-              {totalOpenIncidents > 0 && (
-                <span className="nav-count tabular" aria-label={`${String(totalOpenIncidents)} open`}>
-                  {totalOpenIncidents}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              className="nav-tab"
-              aria-pressed={activeView === 'dependencies'}
-              onClick={() => setActiveView('dependencies')}
-            >
-              Dependencies
-            </button>
-            <button
-              type="button"
-              className="nav-tab"
-              aria-pressed={activeView === 'notifications'}
-              onClick={() => setActiveView('notifications')}
-            >
-              Notifications
-            </button>
-          </nav>
         </div>
+
+        <nav className="primary-nav" aria-label="Primary">
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'overview'}
+            onClick={() => setActiveView('overview')}
+          >
+            Overview
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'incidents'}
+            onClick={() => setActiveView('incidents')}
+          >
+            <span>Incidents</span>
+            {totalOpenIncidents > 0 && (
+              <span className="nav-count tabular" aria-label={`${String(totalOpenIncidents)} open`}>
+                {totalOpenIncidents}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'dependencies'}
+            onClick={() => setActiveView('dependencies')}
+          >
+            Dependencies
+          </button>
+          <button
+            type="button"
+            className="nav-tab"
+            aria-pressed={activeView === 'notifications'}
+            onClick={() => setActiveView('notifications')}
+          >
+            Notifications
+          </button>
+        </nav>
 
         <div className="top-bar-right">
           <HealthBanner
@@ -703,6 +705,80 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           )}
         </div>
       </header>
+
+      <aside className="corbel-rail" aria-label="Quick navigation">
+        <button
+          type="button"
+          className="corbel-rail-btn"
+          data-active={activeView === 'overview' ? 'true' : undefined}
+          title="Overview"
+          aria-label="Quick: fleet"
+          onClick={() => setActiveView('overview')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="corbel-rail-btn"
+          data-active={activeView === 'incidents' ? 'true' : undefined}
+          title="Incidents"
+          aria-label="Quick: alerts"
+          onClick={() => setActiveView('incidents')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          {totalOpenIncidents > 0 && <span className="corbel-rail-dot" aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          className="corbel-rail-btn"
+          data-active={activeView === 'dependencies' ? 'true' : undefined}
+          title="Dependencies"
+          aria-label="Quick: topology"
+          onClick={() => setActiveView('dependencies')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="6" r="3" />
+            <circle cx="18" cy="18" r="3" />
+            <line x1="8.7" y1="10.7" x2="15.3" y2="7.3" />
+            <line x1="8.7" y1="13.3" x2="15.3" y2="16.7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="corbel-rail-btn"
+          data-active={activeView === 'notifications' ? 'true' : undefined}
+          title="Notifications"
+          aria-label="Quick: webhooks"
+          onClick={() => setActiveView('notifications')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+        </button>
+        <span className="corbel-rail-divider" aria-hidden="true" />
+        <button
+          type="button"
+          className="corbel-rail-btn"
+          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label="Toggle appearance"
+          onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </aside>
 
       <main id="main-content" className="workspace">
         {healthState.kind === 'error' && (
