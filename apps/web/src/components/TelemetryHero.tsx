@@ -108,7 +108,7 @@ export function TelemetryHero({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas === null) return;
+    if (canvas === null || typeof WebGLRenderingContext === 'undefined') return;
 
     let gl: WebGLRenderingContext | null = null;
     try {
