@@ -62,6 +62,21 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 
+  /* Modular type scale (Minor Third ~1.2 with fluid display steps) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: clamp(1.125rem, 1.05rem + 0.25vw, 1.25rem);
+  --text-xl: clamp(1.375rem, 1.18rem + 0.75vw, 1.75rem);
+  --text-metric: clamp(1.05rem, 0.98rem + 0.35vw, 1.28rem);
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.01em;
+
   color-scheme: dark;
 }
 
@@ -129,7 +144,8 @@ body {
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1019,22 +1035,25 @@ body {
 
 .panel h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   font-weight: 650;
-  letter-spacing: -0.015em;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
 }
 
 .panel h3 {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: var(--text-md);
   font-weight: 650;
-  letter-spacing: -0.01em;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
 }
 
 .panel-subtitle {
   margin: 0.2rem 0 0;
   max-width: 68ch;
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
   color: var(--text-secondary);
 }
 
@@ -1360,10 +1379,11 @@ select:focus-visible,
 }
 
 .metric-chart-reading-value {
-  font-size: 1.05rem;
+  font-size: var(--text-metric);
   font-weight: 700;
+  line-height: var(--leading-tight);
   color: var(--text-primary);
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-tight);
 }
 
 .btn-primary {
@@ -2348,7 +2368,9 @@ input[aria-invalid="true"] {
 }
 
 .incident-lead-title {
-  font-size: 0.96rem;
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-snug);
   color: var(--text-primary);
 }
 
