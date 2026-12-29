@@ -2870,6 +2870,56 @@ input[aria-invalid="true"] {
   }
 }
 
+/* Orchestrated staggered entrance reveals (GPU-composited, reduced-motion safe) */
+
+@keyframes console-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.workspace > *,
+.triage-row,
+.service-table tbody tr,
+.timeline-step,
+.notif-section {
+  animation: console-reveal 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.workspace > *:nth-child(1) { --stagger: 0; }
+.workspace > *:nth-child(2) { --stagger: 1; }
+.workspace > *:nth-child(3) { --stagger: 2; }
+.workspace > *:nth-child(4) { --stagger: 3; }
+.workspace > *:nth-child(5) { --stagger: 4; }
+
+.triage-row:nth-child(1),
+.service-table tbody tr:nth-child(1),
+.timeline-step:nth-child(1),
+.notif-section:nth-child(1) { --stagger: 1; }
+.triage-row:nth-child(2),
+.service-table tbody tr:nth-child(2),
+.timeline-step:nth-child(2),
+.notif-section:nth-child(2) { --stagger: 2; }
+.triage-row:nth-child(3),
+.service-table tbody tr:nth-child(3),
+.timeline-step:nth-child(3),
+.notif-section:nth-child(3) { --stagger: 3; }
+.triage-row:nth-child(4),
+.service-table tbody tr:nth-child(4),
+.timeline-step:nth-child(4) { --stagger: 4; }
+.triage-row:nth-child(5),
+.service-table tbody tr:nth-child(5),
+.timeline-step:nth-child(5) { --stagger: 5; }
+.triage-row:nth-child(6),
+.service-table tbody tr:nth-child(6),
+.timeline-step:nth-child(6) { --stagger: 6; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
