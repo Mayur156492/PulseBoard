@@ -24,6 +24,7 @@ import {
   type ServiceEvidenceTarget,
 } from './components/ServiceDetailPanel.js';
 import { ServicesPanel, type ServicesLoadState } from './components/ServicesPanel.js';
+import { TelemetryHero } from './components/TelemetryHero.js';
 import {
   buildInvestigationUrl,
   DEFAULT_WINDOW_MS,
@@ -741,6 +742,22 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </section>
         ) : activeView === 'overview' ? (
           <>
+            <TelemetryHero
+              serviceCount={servicesState.kind === 'ready' ? servicesState.services.length : 0}
+              healthyCount={
+                servicesState.kind === 'ready'
+                  ? servicesState.services.filter((s) => statusByServiceId[s.id] === 'healthy')
+                      .length
+                  : 0
+              }
+              staleCount={
+                servicesState.kind === 'ready'
+                  ? servicesState.services.filter((s) => statusByServiceId[s.id] === 'stale').length
+                  : 0
+              }
+              openIncidentCount={totalOpenIncidents}
+              theme={theme}
+            />
             <ActiveIssuesBanner
               openIncidents={openIncidentsList}
               services={servicesState.kind === 'ready' ? servicesState.services : []}
