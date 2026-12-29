@@ -18,8 +18,6 @@ import { describeApiError, type ApiClient } from '../api/client.js';
 import { apiBaseUrl } from '../config.js';
 import {
   describeUpstreamClue,
-  formatExactUtc,
-  formatLocalDateTime,
 } from '../utils/format.js';
 import type { IncidentEvidenceRequest } from './IncidentDetailCard.js';
 import {
@@ -1818,58 +1816,6 @@ export function ServiceDetailPanel({
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      <div className="sub-section">
-        <h3>Service incidents</h3>
-        {incidentsState.kind === 'loading' && <p className="state-message">Loading incidents…</p>}
-        {incidentsState.kind === 'error' && (
-          <p role="alert" className="state-message">
-            {incidentsState.message}
-          </p>
-        )}
-        {incidentsState.kind === 'ready' && incidentsState.items.length === 0 && (
-          <p className="empty-inline">No incidents recorded for this service.</p>
-        )}
-        {incidentsState.kind === 'ready' && incidentsState.items.length > 0 && (
-          <div className="table-well">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Status</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Opened</th>
-                  <th scope="col">Resolved</th>
-                </tr>
-              </thead>
-              <tbody>
-                {incidentsState.items.map((incident) => (
-                  <tr key={incident.id}>
-                    <td>
-                      <StatusBadge status={incident.status} />
-                    </td>
-                    <td className="mono-cell">{incident.incidentType}</td>
-                    <td className="tabular" title={formatExactUtc(incident.openedAt)}>
-                      {formatLocalDateTime(incident.openedAt)}
-                    </td>
-                    <td
-                      className="tabular"
-                      title={
-                        incident.resolvedAt !== null
-                          ? formatExactUtc(incident.resolvedAt)
-                          : undefined
-                      }
-                    >
-                      {incident.resolvedAt !== null
-                        ? formatLocalDateTime(incident.resolvedAt)
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>

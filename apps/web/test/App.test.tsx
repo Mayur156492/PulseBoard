@@ -376,7 +376,9 @@ describe('App', () => {
     expect(await screen.findByRole('img', { name: /Time-series chart for latency_ms/ })).toBeDefined();
     expect(screen.getAllByText('latency_ms').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/142\.5/).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('SERVICE_STALE')).toBeDefined();
+    expect(screen.getByTestId('recent-incidents-card').textContent).toContain(
+      'payment-api — Stale heartbeat',
+    );
     expect(screen.getByRole('button', { name: 'Load more measurements' })).toBeDefined();
   });
 
