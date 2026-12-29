@@ -1,28 +1,37 @@
 :root {
-  /* Corbel Obsidian Dark Mode */
-  --bg-canvas: #0c0c0d;
-  --bg-canvas-glow: none;
-  --bg-panel: #151517;
-  --bg-inset: #1d1d20;
-  --bg-hover: #252529;
-  --bg-selected: #232327;
-  --bg-header: #0c0c0d;
-  --bg-pill-nav: #161619;
+  /* Corbel Obsidian Dark Mode + Smoked Glassmorphism */
+  --bg-canvas: #0a0b0e;
+  --bg-canvas-glow:
+    radial-gradient(62% 48% at 12% 10%, rgba(148, 163, 184, 0.15) 0%, transparent 70%),
+    radial-gradient(50% 44% at 86% 18%, rgba(255, 255, 255, 0.08) 0%, transparent 68%),
+    radial-gradient(58% 52% at 62% 84%, rgba(100, 116, 139, 0.14) 0%, transparent 72%);
+  --bg-panel: rgba(22, 23, 27, 0.62);
+  --bg-inset: rgba(30, 31, 36, 0.54);
+  --bg-hover: rgba(44, 46, 54, 0.68);
+  --bg-selected: rgba(48, 50, 58, 0.74);
+  --bg-header: #0d0e12;
+  --bg-pill-nav: rgba(24, 25, 30, 0.64);
+
+  /* Glassmorphism tokens (inspired by Car Sales Dashboard) */
+  --glass-blur: blur(16px) saturate(1.65);
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+  --glass-shadow: var(--glass-specular), 0 12px 32px rgba(0, 0, 0, 0.45);
 
   /* 4-tier surface elevation & spacing hierarchy */
   --surface-0: var(--bg-canvas);
-  --surface-1: #121214;
+  --surface-1: rgba(18, 19, 23, 0.56);
   --surface-2: var(--bg-panel);
-  --surface-3: #1b1b1f;
+  --surface-3: rgba(30, 32, 38, 0.68);
 
-  --corbel-obsidian: #121212;
+  --corbel-obsidian: rgba(16, 17, 20, 0.82);
   --corbel-obsidian-ink: #f6f5f2;
-  --corbel-white: #17171a;
-  --corbel-mist: #1e1e22;
-  --corbel-stone: #26262b;
+  --corbel-white: rgba(26, 27, 32, 0.62);
+  --corbel-mist: rgba(34, 35, 42, 0.58);
+  --corbel-stone: rgba(42, 43, 51, 0.56);
 
-  --elev-1: 0 2px 10px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  --elev-2: 0 14px 34px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.34);
+  --elev-1: var(--glass-shadow);
+  --elev-2: var(--glass-specular), 0 16px 38px rgba(0, 0, 0, 0.56);
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -93,29 +102,38 @@
 }
 
 :root[data-theme="light"] {
-  /* Corbel Signature Warm Alabaster & Obsidian Light Mode */
-  --bg-canvas: #f3f2ee;
-  --bg-canvas-glow: none;
-  --bg-panel: #ffffff;
-  --bg-inset: #eeede8;
-  --bg-hover: #e8e7e1;
-  --bg-selected: #eae9e4;
+  /* Corbel Signature Warm Alabaster + Liquid Frosted Glassmorphism */
+  --bg-canvas: #eceae4;
+  --bg-canvas-glow:
+    radial-gradient(58% 48% at 14% 12%, rgba(212, 206, 194, 0.72) 0%, transparent 68%),
+    radial-gradient(52% 46% at 86% 16%, rgba(196, 208, 224, 0.58) 0%, transparent 66%),
+    radial-gradient(56% 50% at 54% 86%, rgba(218, 210, 198, 0.65) 0%, transparent 72%);
+  --bg-panel: rgba(255, 255, 255, 0.56);
+  --bg-inset: rgba(244, 243, 239, 0.52);
+  --bg-hover: rgba(255, 255, 255, 0.74);
+  --bg-selected: rgba(255, 255, 255, 0.8);
   --bg-header: #f3f2ee;
-  --bg-pill-nav: #ffffff;
+  --bg-pill-nav: rgba(255, 255, 255, 0.58);
+
+  /* Glassmorphism tokens (inspired by Car Sales Dashboard) */
+  --glass-blur: blur(16px) saturate(1.7);
+  --glass-border: rgba(255, 255, 255, 0.88);
+  --glass-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+  --glass-shadow: var(--glass-specular), 0 10px 28px rgba(60, 70, 100, 0.13);
 
   --surface-0: var(--bg-canvas);
-  --surface-1: #efeee9;
-  --surface-2: #ffffff;
-  --surface-3: #ffffff;
+  --surface-1: rgba(242, 241, 236, 0.5);
+  --surface-2: var(--bg-panel);
+  --surface-3: rgba(255, 255, 255, 0.64);
 
-  --corbel-obsidian: #121212;
+  --corbel-obsidian: rgba(18, 18, 20, 0.84);
   --corbel-obsidian-ink: #ffffff;
-  --corbel-white: #ffffff;
-  --corbel-mist: #e8e7e2;
-  --corbel-stone: #dddcd6;
+  --corbel-white: rgba(255, 255, 255, 0.58);
+  --corbel-mist: rgba(235, 234, 228, 0.56);
+  --corbel-stone: rgba(223, 221, 214, 0.56);
 
-  --elev-1: 0 2px 10px rgba(18, 18, 18, 0.045), 0 0 0 1px rgba(18, 18, 18, 0.04);
-  --elev-2: 0 14px 32px rgba(18, 18, 18, 0.1), 0 2px 8px rgba(18, 18, 18, 0.05);
+  --elev-1: var(--glass-shadow);
+  --elev-2: var(--glass-specular), 0 14px 34px rgba(60, 70, 100, 0.18);
 
   --border-subtle: rgba(18, 18, 18, 0.08);
   --border-strong: rgba(18, 18, 18, 0.16);
@@ -3233,6 +3251,48 @@ input[aria-invalid="true"] {
     font-size: 0.74rem;
     color: var(--text-muted);
   }
+}
+
+/* Frosted liquid glassmorphism applied across all dashboard cards & floating controls */
+
+.panel,
+.corbel-stat-card,
+.triage-strip,
+.metric-chart-card,
+.incident-detail-card,
+.notif-section,
+.graph-selection-card,
+.primary-nav,
+.status-trigger,
+.status-popover,
+.corbel-rail {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.panel,
+.corbel-stat-white,
+.corbel-stat-mist,
+.corbel-stat-stone,
+.corbel-stat-card.fleet-incidents-btn,
+.corbel-stat-card.fleet-incidents-btn[data-tone="danger"],
+.corbel-stat-card.fleet-incidents-btn[data-tone="neutral"],
+.metric-chart-card,
+.notif-section,
+.primary-nav,
+.status-trigger,
+.status-popover {
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.corbel-stat-obsidian {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 12px 28px rgba(18, 18, 22, 0.24);
+}
+
+.corbel-stat-card:hover {
+  box-shadow: var(--elev-2);
 }
 
 /* Orchestrated staggered entrance reveals (GPU-composited, reduced-motion safe) */
