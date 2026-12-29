@@ -109,6 +109,46 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [summaryWindowMs, setSummaryWindowMs] = useState<number>(initialUrlState.windowMs);
   const [invalidServiceLinkId, setInvalidServiceLinkId] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Scroll-linked motion: rAF-throttled CSS variables for progress bar, header depth, and hero parallax.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let rafId = 0;
+
+    const update = (): void => {
+      rafId = 0;
+      const y = window.scrollY || 0;
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      const progress = Math.min(1, Math.max(0, y / maxScroll));
+      const heroShift = Math.min(24, y * 0.16);
+      const el = shellRef.current;
+      if (el !== null) {
+        el.style.setProperty('--scroll-progress', progress.toFixed(4));
+        el.style.setProperty('--scroll-hero-shift', `${heroShift.toFixed(1)}px`);
+      }
+      setScrolled(y > 6);
+    };
+
+    const onScroll = (): void => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
   const applyingPopstateRef = useRef(false);
   const hasHydratedUrlRef = useRef(false);
   const [evidenceTarget, setEvidenceTarget] = useState<ServiceEvidenceTarget | null>(null);
@@ -570,12 +610,13 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const isRefreshing = healthState.kind === 'loading' || servicesState.kind === 'loading';
 
   return (
-    <div className="app-shell">
+    <div ref={shellRef} className="app-shell" data-scrolled={scrolled ? 'true' : 'false'}>
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
 
       <header className="top-bar">
+        <div className="scroll-progress-bar" aria-hidden="true" />
         <div className="top-bar-left">
           <div className="brand-title-row">
             <span className="brand-mark" aria-hidden="true">
