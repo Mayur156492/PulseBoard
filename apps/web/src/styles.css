@@ -959,13 +959,43 @@ body {
   gap: 0.2rem 1.5rem;
 }
 
-/* Overview split grid */
+/* 12-column responsive layout grid system */
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.col-span-4 { grid-column: span 4; }
+.col-span-5 { grid-column: span 5; }
+.col-span-6 { grid-column: span 6; }
+.col-span-7 { grid-column: span 7; }
+.col-span-8 { grid-column: span 8; }
+.col-span-12 { grid-column: span 12; }
+
+/* Overview 12-column split grid (4 cols services / 8 cols detail) */
 
 .overview-grid {
   display: grid;
-  grid-template-columns: minmax(23rem, 27rem) minmax(0, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-4);
   align-items: start;
+}
+
+.overview-grid > .services-panel {
+  grid-column: span 4;
+}
+
+.overview-grid > .detail-panel {
+  grid-column: span 8;
+}
+
+.overview-grid-empty > .services-panel,
+.overview-grid-narrow > .services-panel,
+.overview-grid-narrow > .detail-panel {
+  grid-column: 1 / -1;
 }
 
 /* Panels */
@@ -2169,8 +2199,6 @@ input[aria-invalid="true"] {
 /* Task C: Structured Notifications sections */
 
 .notifications-stack {
-  display: flex;
-  flex-direction: column;
   gap: 0.9rem;
 }
 
@@ -2575,8 +2603,20 @@ input[aria-invalid="true"] {
     font-size: 0.77rem;
   }
 
-  .overview-grid {
+  .overview-grid,
+  .grid-12 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-grid > .services-panel,
+  .overview-grid > .detail-panel,
+  .col-span-4,
+  .col-span-5,
+  .col-span-6,
+  .col-span-7,
+  .col-span-8,
+  .col-span-12 {
+    grid-column: 1 / -1;
   }
 
   .panel {

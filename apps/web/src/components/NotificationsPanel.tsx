@@ -132,8 +132,8 @@ export function NotificationsPanel({
           </button>
         </div>
       ) : (
-        <div className="notifications-stack">
-          <section className="notif-section" aria-labelledby="webhook-config-heading">
+        <div className="notifications-stack grid-12">
+          <section className="notif-section col-span-7" aria-labelledby="webhook-config-heading">
             <h3 id="webhook-config-heading">Webhook configuration</h3>
             <form className="notif-form" onSubmit={(e) => void handleSave(e)} noValidate>
               <div className="form-field">
@@ -174,7 +174,7 @@ export function NotificationsPanel({
             </form>
           </section>
 
-          <section className="notif-section notif-test-section" aria-labelledby="webhook-test-heading">
+          <section className="notif-section notif-test-section col-span-5" aria-labelledby="webhook-test-heading">
             <div className="notif-test-row">
               <div>
                 <h3 id="webhook-test-heading">Test delivery</h3>
@@ -203,7 +203,7 @@ export function NotificationsPanel({
             )}
           </section>
 
-          <section className="sub-section notif-history-section" aria-labelledby="deliveries-heading">
+          <section className="sub-section notif-history-section col-span-12" aria-labelledby="deliveries-heading">
             <div className="sub-section-header">
               <h3 id="deliveries-heading">Delivery history</h3>
               <button

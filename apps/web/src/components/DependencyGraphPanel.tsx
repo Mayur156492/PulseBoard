@@ -221,8 +221,8 @@ export function DependencyGraphPanel({
       {state.kind === 'ready' && state.graph.nodes.length >= 2 && (
         <>
           <form className="register-form dep-add-form" onSubmit={(e) => void handleAddDependency(e)} noValidate>
-            <div className="rule-form-grid">
-              <div className="form-field">
+            <div className="grid-12">
+              <div className="form-field col-span-6">
                 <label htmlFor="dep-source-select">Service</label>
                 <select
                   id="dep-source-select"
@@ -237,7 +237,7 @@ export function DependencyGraphPanel({
                   ))}
                 </select>
               </div>
-              <div className="form-field">
+              <div className="form-field col-span-6">
                 <label htmlFor="dep-target-select">Depends on</label>
                 <select
                   id="dep-target-select"
