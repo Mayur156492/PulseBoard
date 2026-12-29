@@ -1401,8 +1401,13 @@ body {
   align-items: start;
 }
 
-.overview-grid > .services-panel {
+.overview-grid > .services-panel,
+.overview-grid > .overview-left-rail {
   grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .overview-grid > .detail-panel {
@@ -1410,7 +1415,9 @@ body {
 }
 
 .overview-grid-empty > .services-panel,
+.overview-grid-empty > .overview-left-rail,
 .overview-grid-narrow > .services-panel,
+.overview-grid-narrow > .overview-left-rail,
 .overview-grid-narrow > .detail-panel {
   grid-column: 1 / -1;
 }
@@ -3081,6 +3088,7 @@ input[aria-invalid="true"] {
   }
 
   .overview-grid > .services-panel,
+  .overview-grid > .overview-left-rail,
   .overview-grid > .detail-panel,
   .col-span-4,
   .col-span-5,
@@ -3293,6 +3301,192 @@ input[aria-invalid="true"] {
 
 .corbel-stat-card:hover {
   box-shadow: var(--elev-2);
+}
+
+/* Overview left rail operational cards (Live activity, Recent incidents, Dependencies) */
+
+.panel.rail-card {
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.rail-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rail-card-header h3 {
+  font-size: 0.92rem;
+}
+
+.rail-header-link {
+  font-size: 0.78rem;
+  text-decoration: none;
+  color: var(--text-secondary);
+}
+
+.rail-header-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.rail-stream-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--status-neutral-bg);
+  color: var(--text-secondary);
+}
+
+.rail-stream-pill[data-tone="ok"] {
+  background: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.rail-empty {
+  margin: 0;
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.rail-activity-list,
+.rail-incident-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+}
+
+.rail-activity-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.rail-activity-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-top: 0.36rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.rail-activity-item[data-kind="heartbeat"] .rail-activity-dot,
+.rail-activity-item[data-kind="incident_resolved"] .rail-activity-dot {
+  background: var(--status-ok);
+}
+
+.rail-activity-item[data-kind="incident_open"] .rail-activity-dot {
+  background: var(--status-danger);
+}
+
+.rail-activity-item[data-kind="measurement"] .rail-activity-dot {
+  background: var(--accent);
+}
+
+.rail-activity-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rail-activity-service {
+  font-weight: 650;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-activity-summary {
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.rail-activity-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rail-incident-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.rail-incident-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.rail-incident-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rail-incident-btn {
+  text-align: left;
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.rail-incident-btn:hover {
+  text-decoration: underline;
+}
+
+.rail-dep-subject {
+  margin: -0.25rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rail-dep-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.81rem;
+}
+
+.rail-dep-list dt {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.1rem;
+}
+
+.rail-dep-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Orchestrated staggered entrance reveals (GPU-composited, reduced-motion safe) */

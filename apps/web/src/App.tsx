@@ -28,6 +28,7 @@ import type { IncidentEvidenceRequest } from './components/IncidentDetailCard.js
 import { IncidentsPanel } from './components/IncidentsPanel.js';
 import { NotificationsPanel } from './components/NotificationsPanel.js';
 import { OverviewMetricsStrip } from './components/OverviewMetricsStrip.js';
+import { OverviewSideRail, type LiveActivityEntry } from './components/OverviewSideRail.js';
 import {
   ServiceDetailPanel,
   type ServiceEvidenceTarget,
@@ -102,6 +103,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [signingIn, setSigningIn] = useState(false);
   const [liveDetailToken, setLiveDetailToken] = useState(0);
   const [liveIncidentsToken, setLiveIncidentsToken] = useState(0);
+  const [liveEvents, setLiveEvents] = useState<readonly LiveActivityEntry[]>([]);
+  const liveEventSeqRef = useRef(0);
+  const serviceNameByIdRef = useRef<Record<string, string>>({});
   const [streamStatus, setStreamStatus] = useState<RealtimeConnectionStatus | null>(
     connectRealtime !== undefined ? 'connecting' : null,
   );
@@ -533,6 +537,25 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     if (connectRealtime === undefined || authRequired) return;
     let active = true;
 
+    const pushLiveEvent = (
+      kind: LiveActivityEntry['kind'],
+      serviceId: string,
+      summary: string,
+      timestamp: number,
+      explicitName?: string,
+    ): void => {
+      liveEventSeqRef.current += 1;
+      const serviceName = explicitName ?? serviceNameByIdRef.current[serviceId] ?? serviceId;
+      const entry: LiveActivityEntry = {
+        id: `evt_${String(liveEventSeqRef.current)}`,
+        timestamp,
+        kind,
+        serviceName,
+        summary,
+      };
+      setLiveEvents((prev) => [entry, ...prev].slice(0, 8));
+    };
+
     const handleMessage = (message: ServerRealtimeMessage): void => {
       if (!active) return;
 
@@ -544,6 +567,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           setStatusByServiceId((prev) =>
             prev[service.id] !== undefined ? prev : { ...prev, [service.id]: 'unknown' },
           );
+          pushLiveEvent('service', service.id, 'Service registered', service.createdAt, service.name);
           break;
         }
         case 'service.heartbeat': {
@@ -559,12 +583,20 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           if (selectedServiceIdRef.current === heartbeat.serviceId) {
             setLiveDetailToken((t) => t + 1);
           }
+          pushLiveEvent('heartbeat', heartbeat.serviceId, 'Heartbeat received', heartbeat.receivedAt);
           break;
         }
         case 'measurement.created': {
-          if (selectedServiceIdRef.current === message.measurement.serviceId) {
+          const { measurement } = message;
+          if (selectedServiceIdRef.current === measurement.serviceId) {
             setLiveDetailToken((t) => t + 1);
           }
+          pushLiveEvent(
+            'measurement',
+            measurement.serviceId,
+            `${measurement.metric} = ${String(measurement.value)}`,
+            measurement.receivedAt,
+          );
           break;
         }
         case 'incident.opened': {
@@ -585,6 +617,14 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           if (selectedServiceIdRef.current === incident.serviceId) {
             setLiveDetailToken((t) => t + 1);
           }
+          pushLiveEvent(
+            'incident_open',
+            incident.serviceId,
+            incident.incidentType === 'SERVICE_STALE'
+              ? 'Stale heartbeat incident opened'
+              : 'Metric threshold incident opened',
+            incident.openedAt,
+          );
           break;
         }
         case 'incident.resolved': {
@@ -601,6 +641,12 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           if (selectedServiceIdRef.current === incident.serviceId) {
             setLiveDetailToken((t) => t + 1);
           }
+          pushLiveEvent(
+            'incident_resolved',
+            incident.serviceId,
+            'Incident resolved',
+            incident.resolvedAt ?? Date.now(),
+          );
           break;
         }
         case 'connected':
@@ -640,6 +686,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     }
     return map;
   }, [servicesState]);
+  serviceNameByIdRef.current = serviceNameById;
 
   const totalOpenIncidents = useMemo(
     () =>
@@ -1208,19 +1255,35 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
               data-narrow-mode={isNarrowViewport ? (mobileDetailOpen ? 'detail' : 'list') : 'split'}
             >
               {(!isNarrowViewport || !mobileDetailOpen || selectedServiceId === null) && (
-                <ServicesPanel
-                  client={client}
-                  state={servicesState}
-                  selectedServiceId={selectedServiceId}
-                  statusByServiceId={statusByServiceId}
-                  lastHeartbeatAtByServiceId={lastHeartbeatAtByServiceId}
-                  openIncidentCountByServiceId={openIncidentCountByServiceId}
-                  focusServiceId={returnFocusServiceId}
-                  onFocusServiceHandled={handleFocusServiceHandled}
-                  onSelectService={handleSelectServiceFromList}
-                  onServiceCreated={handleServiceCreated}
-                  onRetry={handleRefresh}
-                />
+                <div className="overview-left-rail">
+                  <ServicesPanel
+                    client={client}
+                    state={servicesState}
+                    selectedServiceId={selectedServiceId}
+                    statusByServiceId={statusByServiceId}
+                    lastHeartbeatAtByServiceId={lastHeartbeatAtByServiceId}
+                    openIncidentCountByServiceId={openIncidentCountByServiceId}
+                    focusServiceId={returnFocusServiceId}
+                    onFocusServiceHandled={handleFocusServiceHandled}
+                    onSelectService={handleSelectServiceFromList}
+                    onServiceCreated={handleServiceCreated}
+                    onRetry={handleRefresh}
+                  />
+                  {servicesState.kind === 'ready' && servicesState.services.length > 0 && (
+                    <OverviewSideRail
+                      client={client}
+                      refreshToken={refreshToken + liveIncidentsToken}
+                      selectedServiceId={selectedServiceId}
+                      serviceNameById={serviceNameById}
+                      liveEvents={liveEvents}
+                      streamStatus={streamStatus}
+                      onOpenIncident={handleOpenIncidentFromOverview}
+                      onSelectService={handleInspectService}
+                      onOpenIncidentsView={() => setActiveView('incidents')}
+                      onOpenDependenciesView={() => setActiveView('dependencies')}
+                    />
+                  )}
+                </div>
               )}
               {!(servicesState.kind === 'ready' && servicesState.services.length === 0) &&
                 (!isNarrowViewport || (mobileDetailOpen && selectedServiceId !== null)) && (
