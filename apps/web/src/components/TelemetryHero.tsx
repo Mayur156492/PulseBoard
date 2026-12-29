@@ -36,10 +36,13 @@ const FRAGMENT_SHADER_SOURCE = `
     vec2 uv = v_uv;
     float aspect = u_resolution.x / max(u_resolution.y, 1.0);
 
-    // Subtle oscilloscope grid
-    vec2 gridUv = vec2(uv.x * aspect * 6.0, uv.y * 4.0);
-    vec2 gridCell = abs(fract(gridUv - 0.5) - 0.5) / fwidth(gridUv);
-    float gridLine = 1.0 - min(min(gridCell.x, gridCell.y), 1.0);
+    // Subtle oscilloscope grid (WebGL1-safe, no derivatives extension required)
+    vec2 gridUv = vec2(uv.x * aspect * 5.0, uv.y * 4.0);
+    vec2 gridCell = abs(fract(gridUv - 0.5) - 0.5);
+    float gridLine = max(
+      smoothstep(0.022, 0.0, gridCell.x),
+      smoothstep(0.028, 0.0, gridCell.y)
+    );
 
     // Layered cobalt telemetry traces (single primary accent hue)
     float speedScale = mix(0.65, 1.25, u_activity);
