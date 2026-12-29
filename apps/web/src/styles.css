@@ -27,8 +27,6 @@
   --border-strong: #374359;
 
   --shadow-panel: none;
-  --shadow-focus: 0 0 0 2px rgba(96, 165, 250, 0.35);
-  --focus-ring: #60a5fa;
 
   --text-primary: #eef2f6;
   --text-secondary: #a8b4c7;
@@ -36,11 +34,16 @@
   --bg-disabled: #151922;
   --text-disabled: #7d899d;
 
-  /* #2563eb with #ffffff ink = 5.17:1 contrast (>= 4.5:1 WCAG AA) */
-  --accent: #2563eb;
-  --accent-strong: #1d4ed8;
+  /* Single primary interactive accent hue (cobalt 221°) — WCAG AA >= 4.5:1 */
+  --accent-hue: 221;
+  --accent: hsl(var(--accent-hue), 83%, 53%);
+  --accent-strong: hsl(var(--accent-hue), 76%, 48%);
+  --accent-soft: hsla(var(--accent-hue), 83%, 58%, 0.42);
+  --accent-tint: hsla(var(--accent-hue), 83%, 53%, 0.14);
   --accent-ink: #ffffff;
-  --link-color: #60a5fa;
+  --link-color: hsl(var(--accent-hue), 92%, 70%);
+  --focus-ring: hsl(var(--accent-hue), 92%, 70%);
+  --shadow-focus: 0 0 0 2px hsla(var(--accent-hue), 92%, 68%, 0.35);
 
   --status-ok: #4ade80;
   --status-ok-bg: rgba(34, 197, 94, 0.14);
@@ -101,8 +104,6 @@
   --border-strong: #bcc5d4;
 
   --shadow-panel: none;
-  --shadow-focus: 0 0 0 2px rgba(29, 78, 216, 0.25);
-  --focus-ring: #1d4ed8;
 
   --text-primary: #111827;
   --text-secondary: #374151;
@@ -110,11 +111,16 @@
   --bg-disabled: #eceff4;
   --text-disabled: #525d6f;
 
-  /* #1d4ed8 with #ffffff ink = 6.70:1 contrast (>= 4.5:1 WCAG AA) */
-  --accent: #1d4ed8;
-  --accent-strong: #1e40af;
+  /* Single primary interactive accent hue (cobalt 221°) — 6.7:1 with #fff */
+  --accent-hue: 221;
+  --accent: hsl(var(--accent-hue), 76%, 48%);
+  --accent-strong: hsl(var(--accent-hue), 74%, 40%);
+  --accent-soft: hsla(var(--accent-hue), 76%, 48%, 0.36);
+  --accent-tint: hsla(var(--accent-hue), 76%, 48%, 0.1);
   --accent-ink: #ffffff;
-  --link-color: #1d4ed8;
+  --link-color: hsl(var(--accent-hue), 76%, 48%);
+  --focus-ring: hsl(var(--accent-hue), 76%, 48%);
+  --shadow-focus: 0 0 0 2px hsla(var(--accent-hue), 76%, 48%, 0.25);
 
   --status-ok: #166534;
   --status-ok-bg: rgba(22, 101, 52, 0.1);
