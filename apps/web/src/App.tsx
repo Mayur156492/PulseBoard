@@ -5,6 +5,7 @@ import type {
   ServiceStatus,
 } from '@pulseboard/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 
 import { describeApiError, type ApiClient } from './api/client.js';
 import type {
@@ -607,6 +608,66 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     setServicesState({ kind: 'loading' });
   };
 
+  const handleToggleTheme = useCallback(
+    (triggerEl: HTMLElement | null) => {
+      const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+      const applyTheme = (): void => {
+        document.documentElement.dataset['theme'] = nextTheme;
+        flushSync(() => {
+          setTheme(nextTheme);
+        });
+      };
+
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const docWithTransition = document as Document & {
+        startViewTransition?: (callback: () => void) => { readonly ready: Promise<void> };
+      };
+
+      if (
+        typeof docWithTransition.startViewTransition !== 'function' ||
+        reducedMotion ||
+        triggerEl === null
+      ) {
+        applyTheme();
+        return;
+      }
+
+      const rect = triggerEl.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      docWithTransition
+        .startViewTransition(applyTheme)
+        .ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${String(x)}px ${String(y)}px)`,
+                `circle(${String(maxRadius)}px at ${String(x)}px ${String(y)}px)`,
+              ],
+            },
+            {
+              duration: 620,
+              easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            },
+          );
+        })
+        .catch(() => {
+          // Graceful fallback if the view transition is interrupted.
+        });
+    },
+    [theme],
+  );
+
   const isRefreshing = healthState.kind === 'loading' || servicesState.kind === 'loading';
 
   return (
@@ -694,7 +755,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             type="button"
             className="btn btn-secondary btn-compact theme-toggle-btn"
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+            onClick={(e) => handleToggleTheme(e.currentTarget)}
           >
             {theme === 'dark' ? 'Light theme' : 'Dark theme'}
           </button>
@@ -772,7 +833,7 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           className="corbel-rail-btn"
           title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           aria-label="Toggle appearance"
-          onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+          onClick={(e) => handleToggleTheme(e.currentTarget)}
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
