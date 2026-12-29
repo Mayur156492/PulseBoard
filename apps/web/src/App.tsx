@@ -121,9 +121,11 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
-  // Sliding rubbery pill gliders for horizontal top nav and vertical left rail
+  // Sliding stretchy rubber pill gliders for horizontal top nav and vertical left rail
   const navRef = useRef<HTMLElement | null>(null);
+  const navGliderElRef = useRef<HTMLSpanElement | null>(null);
   const navTabRefs = useRef<Partial<Record<ActiveView, HTMLButtonElement | null>>>({});
+  const navRectRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const [navGlider, setNavGlider] = useState<{
     readonly x: number;
     readonly y: number;
@@ -131,10 +133,11 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     readonly height: number;
     readonly ready: boolean;
   }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
-  const [navGliding, setNavGliding] = useState(false);
 
   const railRef = useRef<HTMLElement | null>(null);
+  const railGliderElRef = useRef<HTMLSpanElement | null>(null);
   const railBtnRefs = useRef<Partial<Record<ActiveView, HTMLButtonElement | null>>>({});
+  const railRectRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const [railGlider, setRailGlider] = useState<{
     readonly x: number;
     readonly y: number;
@@ -142,61 +145,137 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     readonly height: number;
     readonly ready: boolean;
   }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
-  const [railGliding, setRailGliding] = useState(false);
+
+  const animateStretchyGlide = useCallback(
+    (
+      el: HTMLSpanElement | null,
+      from: { x: number; y: number; width: number; height: number },
+      to: { x: number; y: number; width: number; height: number },
+      axis: 'horizontal' | 'vertical',
+    ) => {
+      if (el === null || typeof el.animate !== 'function') return;
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) return;
+
+      for (const anim of el.getAnimations?.() ?? []) {
+        anim.cancel();
+      }
+
+      if (axis === 'horizontal') {
+        // Stretch from source tab all the way to destination tab, pinching vertically, then shrink into destination
+        const sameRow = Math.abs(from.y - to.y) < 4;
+        const bridgeLeft = sameRow ? Math.min(from.x, to.x) : to.x;
+        const bridgeRight = sameRow
+          ? Math.max(from.x + from.width, to.x + to.width)
+          : to.x + to.width;
+        const stretchedW = sameRow ? bridgeRight - bridgeLeft : Math.max(from.width, to.width) * 1.2;
+
+        el.animate(
+          [
+            {
+              transform: `translate3d(${String(from.x)}px, ${String(from.y)}px, 0) scaleY(1)`,
+              width: `${String(from.width)}px`,
+              height: `${String(from.height)}px`,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            },
+            {
+              offset: 0.44,
+              transform: `translate3d(${String(bridgeLeft)}px, ${String(to.y)}px, 0) scaleY(0.82)`,
+              width: `${String(stretchedW)}px`,
+              height: `${String(to.height)}px`,
+              easing: 'cubic-bezier(0.34, 1.48, 0.64, 1)',
+            },
+            {
+              transform: `translate3d(${String(to.x)}px, ${String(to.y)}px, 0) scaleY(1)`,
+              width: `${String(to.width)}px`,
+              height: `${String(to.height)}px`,
+            },
+          ],
+          { duration: 480, fill: 'none' },
+        );
+      } else {
+        // Stretch vertically from source icon to destination icon, pinching horizontally, then shrink back to circle
+        const bridgeTop = Math.min(from.y, to.y);
+        const bridgeBottom = Math.max(from.y + from.height, to.y + to.height);
+        const stretchedH = bridgeBottom - bridgeTop;
+
+        el.animate(
+          [
+            {
+              transform: `translate3d(${String(from.x)}px, ${String(from.y)}px, 0) scaleX(1)`,
+              width: `${String(from.width)}px`,
+              height: `${String(from.height)}px`,
+              borderRadius: '999px',
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            },
+            {
+              offset: 0.44,
+              transform: `translate3d(${String(to.x)}px, ${String(bridgeTop)}px, 0) scaleX(0.78)`,
+              width: `${String(to.width)}px`,
+              height: `${String(stretchedH)}px`,
+              borderRadius: '999px',
+              easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            },
+            {
+              transform: `translate3d(${String(to.x)}px, ${String(to.y)}px, 0) scaleX(1)`,
+              width: `${String(to.width)}px`,
+              height: `${String(to.height)}px`,
+              borderRadius: '999px',
+            },
+          ],
+          { duration: 480, fill: 'none' },
+        );
+      }
+    },
+    [],
+  );
 
   const measureGliders = useCallback(
     (animate: boolean) => {
       const activeNavBtn = navTabRefs.current[activeView];
       if (activeNavBtn !== null && activeNavBtn !== undefined) {
-        const nextX = activeNavBtn.offsetLeft;
-        const nextY = activeNavBtn.offsetTop;
-        const nextW = activeNavBtn.offsetWidth;
-        const nextH = activeNavBtn.offsetHeight;
-        if (nextW > 0 && nextH > 0) {
-          setNavGlider((prev) => {
-            if (
-              prev.ready &&
-              prev.x === nextX &&
-              prev.y === nextY &&
-              prev.width === nextW &&
-              prev.height === nextH
-            ) {
-              return prev;
-            }
-            if (animate && prev.ready && (prev.x !== nextX || prev.y !== nextY)) {
-              setNavGliding(true);
-            }
-            return { x: nextX, y: nextY, width: nextW, height: nextH, ready: true };
-          });
+        const nextRect = {
+          x: activeNavBtn.offsetLeft,
+          y: activeNavBtn.offsetTop,
+          width: activeNavBtn.offsetWidth,
+          height: activeNavBtn.offsetHeight,
+        };
+        if (nextRect.width > 0 && nextRect.height > 0) {
+          const prevRect = navRectRef.current;
+          const moved =
+            prevRect !== null && (prevRect.x !== nextRect.x || prevRect.y !== nextRect.y);
+          navRectRef.current = nextRect;
+          setNavGlider({ ...nextRect, ready: true });
+          if (animate && moved && prevRect !== null) {
+            animateStretchyGlide(navGliderElRef.current, prevRect, nextRect, 'horizontal');
+          }
         }
       }
 
       const activeRailBtn = railBtnRefs.current[activeView];
       if (activeRailBtn !== null && activeRailBtn !== undefined) {
-        const nextX = activeRailBtn.offsetLeft;
-        const nextY = activeRailBtn.offsetTop;
-        const nextW = activeRailBtn.offsetWidth;
-        const nextH = activeRailBtn.offsetHeight;
-        if (nextW > 0 && nextH > 0) {
-          setRailGlider((prev) => {
-            if (
-              prev.ready &&
-              prev.x === nextX &&
-              prev.y === nextY &&
-              prev.width === nextW &&
-              prev.height === nextH
-            ) {
-              return prev;
-            }
-            if (animate && prev.ready && (prev.y !== nextY || prev.x !== nextX)) {
-              setRailGliding(true);
-            }
-            return { x: nextX, y: nextY, width: nextW, height: nextH, ready: true };
-          });
+        const nextRect = {
+          x: activeRailBtn.offsetLeft,
+          y: activeRailBtn.offsetTop,
+          width: activeRailBtn.offsetWidth,
+          height: activeRailBtn.offsetHeight,
+        };
+        if (nextRect.width > 0 && nextRect.height > 0) {
+          const prevRect = railRectRef.current;
+          const moved =
+            prevRect !== null && (prevRect.y !== nextRect.y || prevRect.x !== nextRect.x);
+          railRectRef.current = nextRect;
+          setRailGlider({ ...nextRect, ready: true });
+          if (animate && moved && prevRect !== null) {
+            animateStretchyGlide(railGliderElRef.current, prevRect, nextRect, 'vertical');
+          }
         }
       }
     },
-    [activeView],
+    [activeView, animateStretchyGlide],
   );
 
   useLayoutEffect(() => {
@@ -212,18 +291,6 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
     if (railRef.current !== null) ro.observe(railRef.current);
     return () => ro.disconnect();
   }, [measureGliders]);
-
-  useEffect(() => {
-    if (!navGliding) return;
-    const id = window.setTimeout(() => setNavGliding(false), 360);
-    return () => window.clearTimeout(id);
-  }, [navGliding, activeView]);
-
-  useEffect(() => {
-    if (!railGliding) return;
-    const id = window.setTimeout(() => setRailGliding(false), 360);
-    return () => window.clearTimeout(id);
-  }, [railGliding, activeView]);
 
   // Scroll-linked motion: rAF-throttled CSS variables for progress bar, header depth, and hero parallax.
   useEffect(() => {
@@ -817,7 +884,8 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         >
           {navGlider.ready && (
             <span
-              className={`nav-pill-glider${navGliding ? ' is-gliding' : ''}`}
+              ref={navGliderElRef}
+              className="nav-pill-glider"
               aria-hidden="true"
               style={{
                 width: `${String(navGlider.width)}px`,
@@ -915,7 +983,8 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
       >
         {railGlider.ready && (
           <span
-            className={`rail-pill-glider${railGliding ? ' is-gliding' : ''}`}
+            ref={railGliderElRef}
+            className="rail-pill-glider"
             aria-hidden="true"
             style={{
               width: `${String(railGlider.width)}px`,

@@ -307,24 +307,10 @@ body {
   top: 0;
   left: 0;
   z-index: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: #ffffff;
   pointer-events: none;
-  will-change: transform;
-  transition:
-    transform 460ms cubic-bezier(0.34, 1.52, 0.64, 1),
-    width 360ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    height 360ms cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-
-.rail-pill-glider.is-gliding {
-  animation: rail-rubber-stretch 360ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes rail-rubber-stretch {
-  0% { border-radius: 50%; }
-  38% { border-radius: 42% / 50%; }
-  100% { border-radius: 50%; }
+  will-change: transform, height;
 }
 
 .corbel-rail-btn:active {
@@ -449,20 +435,6 @@ body {
   background: var(--accent);
   pointer-events: none;
   will-change: transform, width;
-  transition:
-    transform 460ms cubic-bezier(0.34, 1.48, 0.64, 1),
-    width 420ms cubic-bezier(0.34, 1.38, 0.64, 1),
-    height 340ms cubic-bezier(0.34, 1.38, 0.64, 1);
-}
-
-.nav-pill-glider.is-gliding {
-  animation: nav-rubber-squash 340ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes nav-rubber-squash {
-  0% { filter: none; }
-  40% { box-shadow: 0 3px 12px rgba(18, 18, 18, 0.18); }
-  100% { box-shadow: none; }
 }
 
 .nav-tab {
