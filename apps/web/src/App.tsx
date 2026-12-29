@@ -4,7 +4,15 @@ import type {
   ServiceRegistrationResponse,
   ServiceStatus,
 } from '@pulseboard/shared';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { describeApiError, type ApiClient } from './api/client.js';
@@ -112,6 +120,110 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
   const [linkCopied, setLinkCopied] = useState(false);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
+
+  // Sliding rubbery pill gliders for horizontal top nav and vertical left rail
+  const navRef = useRef<HTMLElement | null>(null);
+  const navTabRefs = useRef<Partial<Record<ActiveView, HTMLButtonElement | null>>>({});
+  const [navGlider, setNavGlider] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly ready: boolean;
+  }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
+  const [navGliding, setNavGliding] = useState(false);
+
+  const railRef = useRef<HTMLElement | null>(null);
+  const railBtnRefs = useRef<Partial<Record<ActiveView, HTMLButtonElement | null>>>({});
+  const [railGlider, setRailGlider] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly ready: boolean;
+  }>({ x: 0, y: 0, width: 0, height: 0, ready: false });
+  const [railGliding, setRailGliding] = useState(false);
+
+  const measureGliders = useCallback(
+    (animate: boolean) => {
+      const activeNavBtn = navTabRefs.current[activeView];
+      if (activeNavBtn !== null && activeNavBtn !== undefined) {
+        const nextX = activeNavBtn.offsetLeft;
+        const nextY = activeNavBtn.offsetTop;
+        const nextW = activeNavBtn.offsetWidth;
+        const nextH = activeNavBtn.offsetHeight;
+        if (nextW > 0 && nextH > 0) {
+          setNavGlider((prev) => {
+            if (
+              prev.ready &&
+              prev.x === nextX &&
+              prev.y === nextY &&
+              prev.width === nextW &&
+              prev.height === nextH
+            ) {
+              return prev;
+            }
+            if (animate && prev.ready && (prev.x !== nextX || prev.y !== nextY)) {
+              setNavGliding(true);
+            }
+            return { x: nextX, y: nextY, width: nextW, height: nextH, ready: true };
+          });
+        }
+      }
+
+      const activeRailBtn = railBtnRefs.current[activeView];
+      if (activeRailBtn !== null && activeRailBtn !== undefined) {
+        const nextX = activeRailBtn.offsetLeft;
+        const nextY = activeRailBtn.offsetTop;
+        const nextW = activeRailBtn.offsetWidth;
+        const nextH = activeRailBtn.offsetHeight;
+        if (nextW > 0 && nextH > 0) {
+          setRailGlider((prev) => {
+            if (
+              prev.ready &&
+              prev.x === nextX &&
+              prev.y === nextY &&
+              prev.width === nextW &&
+              prev.height === nextH
+            ) {
+              return prev;
+            }
+            if (animate && prev.ready && (prev.y !== nextY || prev.x !== nextX)) {
+              setRailGliding(true);
+            }
+            return { x: nextX, y: nextY, width: nextW, height: nextH, ready: true };
+          });
+        }
+      }
+    },
+    [activeView],
+  );
+
+  useLayoutEffect(() => {
+    measureGliders(true);
+  }, [measureGliders]);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      measureGliders(false);
+    });
+    if (navRef.current !== null) ro.observe(navRef.current);
+    if (railRef.current !== null) ro.observe(railRef.current);
+    return () => ro.disconnect();
+  }, [measureGliders]);
+
+  useEffect(() => {
+    if (!navGliding) return;
+    const id = window.setTimeout(() => setNavGliding(false), 360);
+    return () => window.clearTimeout(id);
+  }, [navGliding, activeView]);
+
+  useEffect(() => {
+    if (!railGliding) return;
+    const id = window.setTimeout(() => setRailGliding(false), 360);
+    return () => window.clearTimeout(id);
+  }, [railGliding, activeView]);
 
   // Scroll-linked motion: rAF-throttled CSS variables for progress bar, header depth, and hero parallax.
   useEffect(() => {
@@ -697,8 +809,27 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </div>
         </div>
 
-        <nav className="primary-nav" aria-label="Primary">
+        <nav
+          ref={navRef}
+          className="primary-nav"
+          data-glider-ready={navGlider.ready ? 'true' : undefined}
+          aria-label="Primary"
+        >
+          {navGlider.ready && (
+            <span
+              className={`nav-pill-glider${navGliding ? ' is-gliding' : ''}`}
+              aria-hidden="true"
+              style={{
+                width: `${String(navGlider.width)}px`,
+                height: `${String(navGlider.height)}px`,
+                transform: `translate3d(${String(navGlider.x)}px, ${String(navGlider.y)}px, 0)`,
+              }}
+            />
+          )}
           <button
+            ref={(el) => {
+              navTabRefs.current.overview = el;
+            }}
             type="button"
             className="nav-tab"
             aria-pressed={activeView === 'overview'}
@@ -707,6 +838,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             Overview
           </button>
           <button
+            ref={(el) => {
+              navTabRefs.current.incidents = el;
+            }}
             type="button"
             className="nav-tab"
             aria-pressed={activeView === 'incidents'}
@@ -720,6 +854,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             )}
           </button>
           <button
+            ref={(el) => {
+              navTabRefs.current.dependencies = el;
+            }}
             type="button"
             className="nav-tab"
             aria-pressed={activeView === 'dependencies'}
@@ -728,6 +865,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
             Dependencies
           </button>
           <button
+            ref={(el) => {
+              navTabRefs.current.notifications = el;
+            }}
             type="button"
             className="nav-tab"
             aria-pressed={activeView === 'notifications'}
@@ -767,8 +907,27 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
         </div>
       </header>
 
-      <aside className="corbel-rail" aria-label="Quick navigation">
+      <aside
+        ref={railRef}
+        className="corbel-rail"
+        data-glider-ready={railGlider.ready ? 'true' : undefined}
+        aria-label="Quick navigation"
+      >
+        {railGlider.ready && (
+          <span
+            className={`rail-pill-glider${railGliding ? ' is-gliding' : ''}`}
+            aria-hidden="true"
+            style={{
+              width: `${String(railGlider.width)}px`,
+              height: `${String(railGlider.height)}px`,
+              transform: `translate3d(${String(railGlider.x)}px, ${String(railGlider.y)}px, 0)`,
+            }}
+          />
+        )}
         <button
+          ref={(el) => {
+            railBtnRefs.current.overview = el;
+          }}
           type="button"
           className="corbel-rail-btn"
           data-active={activeView === 'overview' ? 'true' : undefined}
@@ -784,6 +943,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </svg>
         </button>
         <button
+          ref={(el) => {
+            railBtnRefs.current.incidents = el;
+          }}
           type="button"
           className="corbel-rail-btn"
           data-active={activeView === 'incidents' ? 'true' : undefined}
@@ -799,6 +961,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           {totalOpenIncidents > 0 && <span className="corbel-rail-dot" aria-hidden="true" />}
         </button>
         <button
+          ref={(el) => {
+            railBtnRefs.current.dependencies = el;
+          }}
           type="button"
           className="corbel-rail-btn"
           data-active={activeView === 'dependencies' ? 'true' : undefined}
@@ -815,6 +980,9 @@ export function App({ client, connectRealtime, onAuthTokenChange }: AppProps) {
           </svg>
         </button>
         <button
+          ref={(el) => {
+            railBtnRefs.current.notifications = el;
+          }}
           type="button"
           className="corbel-rail-btn"
           data-active={activeView === 'notifications' ? 'true' : undefined}

@@ -268,6 +268,7 @@ body {
 
 .corbel-rail-btn {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -278,7 +279,7 @@ body {
   background: transparent;
   color: rgba(255, 255, 255, 0.68);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
+  transition: background-color 140ms ease, color 180ms ease, transform 100ms ease;
 }
 
 .corbel-rail-btn:hover {
@@ -289,6 +290,41 @@ body {
 .corbel-rail-btn[data-active="true"] {
   background: #ffffff;
   color: #121212;
+}
+
+.corbel-rail[data-glider-ready="true"] .corbel-rail-btn[data-active="true"] {
+  background: transparent;
+  color: #121212;
+}
+
+.corbel-rail[data-glider-ready="true"] .corbel-rail-btn[data-active="true"]:hover {
+  background: transparent;
+  color: #121212;
+}
+
+.rail-pill-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  pointer-events: none;
+  will-change: transform;
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.52, 0.64, 1),
+    width 360ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    height 360ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.rail-pill-glider.is-gliding {
+  animation: rail-rubber-stretch 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes rail-rubber-stretch {
+  0% { border-radius: 50%; }
+  38% { border-radius: 42% / 50%; }
+  100% { border-radius: 50%; }
 }
 
 .corbel-rail-btn:active {
@@ -389,9 +425,10 @@ body {
   line-height: 1.2;
 }
 
-/* Corbel floating pill navigation */
+/* Corbel floating pill navigation with rubbery spring glider */
 
 .primary-nav {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -403,8 +440,34 @@ body {
   box-shadow: var(--elev-1);
 }
 
+.nav-pill-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.48, 0.64, 1),
+    width 420ms cubic-bezier(0.34, 1.38, 0.64, 1),
+    height 340ms cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+
+.nav-pill-glider.is-gliding {
+  animation: nav-rubber-squash 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nav-rubber-squash {
+  0% { filter: none; }
+  40% { box-shadow: 0 3px 12px rgba(18, 18, 18, 0.18); }
+  100% { box-shadow: none; }
+}
+
 .nav-tab {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -418,7 +481,7 @@ body {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  transition: color 140ms ease, background-color 140ms ease, transform 100ms ease;
+  transition: color 180ms ease, background-color 140ms ease, transform 100ms ease;
 }
 
 .nav-tab::after {
@@ -436,8 +499,9 @@ body {
   font-weight: 650;
 }
 
-.nav-tab[aria-pressed="true"]:hover {
-  background: var(--accent-strong);
+.primary-nav[data-glider-ready="true"] .nav-tab[aria-pressed="true"],
+.primary-nav[data-glider-ready="true"] .nav-tab[aria-pressed="true"]:hover {
+  background: transparent;
   color: var(--accent-ink);
 }
 
