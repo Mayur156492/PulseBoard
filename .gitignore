@@ -16,3 +16,9 @@ test-results/
 *.sqlite-wal
 *.sqlite-shm
 data/
+
+# Understand Anything transient cache and scratch artifacts (keep core graph files).
+.ua/.trash-*/
+.ua/cache/
+.ua/tmp/
+.ua/intermediate/

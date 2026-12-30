@@ -1,0 +1,6381 @@
+{
+  "version": "1.0.0",
+  "analysisPolicy": "raw-bytes-v3",
+  "gitCommitHash": "76a4c0d1bbf9988dd053e0e6efb63e52afe3e900",
+  "generatedAt": "2026-12-30T20:58:54.888Z",
+  "files": {
+    ".dockerignore": {
+      "filePath": ".dockerignore",
+      "contentHash": "b28eef5814851b99031d19fd1f5a16b3cb8c2da4f049246327727ead895fe94a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": false
+    },
+    ".env.example": {
+      "filePath": ".env.example",
+      "contentHash": "72db73bd0527a2d2fbba3f7dd903b448e08a7f4a2abc8d7046eb4a35d764ae67",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 56,
+      "hasStructuralAnalysis": false
+    },
+    "Dockerfile": {
+      "filePath": "Dockerfile",
+      "contentHash": "681122aa6200ddef5b7bc46bb241a49ae95419d201c054b4cbdfed79c31a6dd5",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 45,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "29d01fd195f54c754e0c83548f96e9b09508630288b3fd606274f975f5f75622",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 581,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/001_baseline.sql": {
+      "filePath": "apps/api/migrations/001_baseline.sql",
+      "contentHash": "328f8db89ffba1aab29a05bfc9a6cd2f23c208c3b9ecc9df90946e7160670ffc",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 14,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/002_service_registry.sql": {
+      "filePath": "apps/api/migrations/002_service_registry.sql",
+      "contentHash": "3ecb4752c8194fd2e81818362374415507400b5ef16ae8d44ea20669ddee4085",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 26,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/003_telemetry.sql": {
+      "filePath": "apps/api/migrations/003_telemetry.sql",
+      "contentHash": "e8ded1114ea84cebf234dbfb0711205ecec66895d7eb30325dfb4de975492c19",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 41,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/004_incident_tracking.sql": {
+      "filePath": "apps/api/migrations/004_incident_tracking.sql",
+      "contentHash": "313b5b0b5871f2225104a07ebadf6b668b1e31fb062019ab4727775ee76cfab7",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 31,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/005_metric_rules.sql": {
+      "filePath": "apps/api/migrations/005_metric_rules.sql",
+      "contentHash": "8dda75c3a2c5f8ede24e5f2adea48f3a92fd747c9283298029733dec17a05b47",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/006_service_dependencies.sql": {
+      "filePath": "apps/api/migrations/006_service_dependencies.sql",
+      "contentHash": "99c2cd5bb8a789d0b4d98bbddd9dac947dc6a4be3e46506dd81f177e19710e5a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 22,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/007_service_tokens.sql": {
+      "filePath": "apps/api/migrations/007_service_tokens.sql",
+      "contentHash": "e64fbf540a3d4c171989b7997e6e2ec9bec88472fc33b58d272ed6c9a9034495",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 23,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/008_notifications.sql": {
+      "filePath": "apps/api/migrations/008_notifications.sql",
+      "contentHash": "921406d11d562c324c65789e2cfd617776d9c05eaa1de6826a7ee4ea60438539",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 26,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/009_maintenance_mutes.sql": {
+      "filePath": "apps/api/migrations/009_maintenance_mutes.sql",
+      "contentHash": "8340a1e54397118d0ab9edee9e0a9b986738d16b9e0400d23b8c990f3d6d3a30",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 12,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/010_change_markers.sql": {
+      "filePath": "apps/api/migrations/010_change_markers.sql",
+      "contentHash": "a3b970be78da3fa8faaed975c019c220c6f6d569408e8a3c720721bf287265e0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 13,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/migrations/011_incident_evidence.sql": {
+      "filePath": "apps/api/migrations/011_incident_evidence.sql",
+      "contentHash": "1a98cec61671c93edf6a27ba5a7b00ae17f10f43f8bbe95c6fba92dbb5db0d9b",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/package.json": {
+      "filePath": "apps/api/package.json",
+      "contentHash": "75cb38067353e1a27728d3083f49bdd71cc88ff7dcbc9fde5b5800b7992429ac",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 30,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/src/app.ts": {
+      "filePath": "apps/api/src/app.ts",
+      "contentHash": "80d8048afd38d16dffa56df11560f49e1cf307904bfb3dd8d088026d2b7113c1",
+      "functions": [
+        {
+          "name": "buildApp",
+          "params": [
+            "dependencies"
+          ],
+          "returnType": "FastifyInstance",
+          "exported": true,
+          "lineCount": 126
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fastify/cors",
+          "specifiers": [
+            "cors"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "ServerTimestamp"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "Fastify",
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "./clock.js",
+          "specifiers": [
+            "systemClock"
+          ]
+        },
+        {
+          "source": "./config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "./db/migrations.js",
+          "specifiers": [
+            "MigrationStatus"
+          ]
+        },
+        {
+          "source": "./http/auth-routes.js",
+          "specifiers": [
+            "registerAuthRoutes"
+          ]
+        },
+        {
+          "source": "./http/error-handler.js",
+          "specifiers": [
+            "registerErrorHandling"
+          ]
+        },
+        {
+          "source": "./http/rate-limit.js",
+          "specifiers": [
+            "registerRateLimit"
+          ]
+        },
+        {
+          "source": "./http/health.js",
+          "specifiers": [
+            "registerHealthRoutes"
+          ]
+        },
+        {
+          "source": "./http/services.js",
+          "specifiers": [
+            "registerServiceRoutes"
+          ]
+        },
+        {
+          "source": "./http/measurement-routes.js",
+          "specifiers": [
+            "registerMeasurementRoutes"
+          ]
+        },
+        {
+          "source": "./http/metric-routes.js",
+          "specifiers": [
+            "registerMetricRoutes"
+          ]
+        },
+        {
+          "source": "./http/dependency-routes.js",
+          "specifiers": [
+            "registerDependencyRoutes"
+          ]
+        },
+        {
+          "source": "./http/incident-routes.js",
+          "specifiers": [
+            "registerIncidentRoutes"
+          ]
+        },
+        {
+          "source": "./http/marker-routes.js",
+          "specifiers": [
+            "registerMarkerRoutes"
+          ]
+        },
+        {
+          "source": "./http/mute-routes.js",
+          "specifiers": [
+            "registerMuteRoutes"
+          ]
+        },
+        {
+          "source": "./http/notification-routes.js",
+          "specifiers": [
+            "registerNotificationRoutes"
+          ]
+        },
+        {
+          "source": "./http/ws-routes.js",
+          "specifiers": [
+            "registerWebSocketRoutes"
+          ]
+        },
+        {
+          "source": "./ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "./realtime/event-hub.js",
+          "specifiers": [
+            "createRealtimeEventHub",
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "./server-options.js",
+          "specifiers": [
+            "buildServerOptions"
+          ]
+        },
+        {
+          "source": "./services/mute-service.js",
+          "specifiers": [
+            "isServiceMuted"
+          ]
+        },
+        {
+          "source": "./services/notification-service.js",
+          "specifiers": [
+            "createNotificationDispatcher",
+            "NotificationDispatcher"
+          ]
+        },
+        {
+          "source": "./wiring/incident-wiring.js",
+          "specifiers": [
+            "IncidentSchedulerHandle"
+          ]
+        }
+      ],
+      "exports": [
+        "buildApp"
+      ],
+      "totalLines": 190,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/auth/auth-service.ts": {
+      "filePath": "apps/api/src/auth/auth-service.ts",
+      "contentHash": "b75ccc4b32efe5166a134c7f69be5e7a461fd16e63b927da5268c20193837c30",
+      "functions": [
+        {
+          "name": "hashToken",
+          "params": [
+            "rawToken"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "timingSafeTokenEqual",
+          "params": [
+            "candidate",
+            "expected"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "extractBearerToken",
+          "params": [
+            "authorizationHeader"
+          ],
+          "returnType": "string | null",
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "authenticateToken",
+          "params": [
+            "database",
+            "authConfig",
+            "rawToken"
+          ],
+          "returnType": "Promise<AuthPrincipal | null>",
+          "exported": true,
+          "lineCount": 31
+        },
+        {
+          "name": "mapRow",
+          "params": [
+            "row"
+          ],
+          "returnType": "ServiceTokenSummary",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "createServiceToken",
+          "params": [
+            "database",
+            "serviceId",
+            "label",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceTokenCreatedResponse>",
+          "exported": true,
+          "lineCount": 47
+        },
+        {
+          "name": "listServiceTokens",
+          "params": [
+            "database",
+            "serviceId"
+          ],
+          "returnType": "Promise<ServiceTokenListResponse>",
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "revokeServiceToken",
+          "params": [
+            "database",
+            "serviceId",
+            "tokenId",
+            "nowMs"
+          ],
+          "returnType": "Promise<boolean>",
+          "exported": true,
+          "lineCount": 23
+        },
+        {
+          "name": "isAuthorizedForHttpRequest",
+          "params": [
+            "principal",
+            "method",
+            "urlPath"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 22
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "createHash",
+            "randomBytes",
+            "timingSafeEqual"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "AuthRole",
+            "ServiceTokenCreatedResponse",
+            "ServiceTokenListResponse",
+            "ServiceTokenSummary"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "AuthConfig"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/id-generation.js",
+          "specifiers": [
+            "generateServiceId"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "hashToken",
+        "timingSafeTokenEqual",
+        "extractBearerToken",
+        "authenticateToken",
+        "createServiceToken",
+        "listServiceTokens",
+        "revokeServiceToken",
+        "isAuthorizedForHttpRequest",
+        "AuthRole"
+      ],
+      "totalLines": 214,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/clock.ts": {
+      "filePath": "apps/api/src/clock.ts",
+      "contentHash": "96e71245f1bc7e931ebaf660c81170adcf99b2aaa1a6fb6fe6a21dbca7dfe3bc",
+      "functions": [
+        {
+          "name": "systemClock.now",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./ports.js",
+          "specifiers": [
+            "Clock"
+          ]
+        }
+      ],
+      "exports": [
+        "systemClock"
+      ],
+      "totalLines": 12,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/config.ts": {
+      "filePath": "apps/api/src/config.ts",
+      "contentHash": "01f7096b6f1c5c85efd55023fadcb4813698cd215d715cd1864410e1c51687be",
+      "functions": [
+        {
+          "name": "readString",
+          "params": [
+            "env",
+            "key",
+            "fallback"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "readInteger",
+          "params": [
+            "env",
+            "key",
+            "fallback",
+            "range",
+            "issues"
+          ],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 26
+        },
+        {
+          "name": "readBoolean",
+          "params": [
+            "env",
+            "key",
+            "fallback",
+            "issues"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 16
+        },
+        {
+          "name": "readNodeEnv",
+          "params": [
+            "env",
+            "issues"
+          ],
+          "returnType": "NodeEnv",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "readLogLevel",
+          "params": [
+            "env",
+            "issues"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "readOrigins",
+          "params": [
+            "env",
+            "issues"
+          ],
+          "returnType": "readonly string[]",
+          "exported": false,
+          "lineCount": 32
+        },
+        {
+          "name": "readPackageVersion",
+          "params": [
+            "env"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 30
+        },
+        {
+          "name": "loadApiConfig",
+          "params": [
+            "env"
+          ],
+          "returnType": "ApiConfig",
+          "exported": true,
+          "lineCount": 104
+        }
+      ],
+      "classes": [
+        {
+          "name": "ConfigError",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [
+            "issues"
+          ],
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "readFileSync"
+          ]
+        }
+      ],
+      "exports": [
+        "ConfigError",
+        "readPackageVersion",
+        "loadApiConfig"
+      ],
+      "totalLines": 341,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/db/migrations.ts": {
+      "filePath": "apps/api/src/db/migrations.ts",
+      "contentHash": "d90058a40800390c54a65388c2dd78f852201e894097bc4fe6256b5550a2eeeb",
+      "functions": [
+        {
+          "name": "loadMigrations",
+          "params": [
+            "directory"
+          ],
+          "returnType": "Promise<readonly Migration[]>",
+          "exported": true,
+          "lineCount": 43
+        },
+        {
+          "name": "readAppliedChecksums",
+          "params": [
+            "database"
+          ],
+          "returnType": "Promise<Map<string, string>>",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "runMigrations",
+          "params": [
+            "database",
+            "migrations",
+            "options"
+          ],
+          "returnType": "Promise<MigrationResult>",
+          "exported": true,
+          "lineCount": 44
+        },
+        {
+          "name": "getMigrationStatus",
+          "params": [
+            "database",
+            "migrations"
+          ],
+          "returnType": "Promise<MigrationStatus>",
+          "exported": true,
+          "lineCount": 21
+        }
+      ],
+      "classes": [
+        {
+          "name": "MigrationError",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 6
+        }
+      ],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "createHash"
+          ]
+        },
+        {
+          "source": "node:fs/promises",
+          "specifiers": [
+            "readdir",
+            "readFile"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "join"
+          ]
+        },
+        {
+          "source": "node:url",
+          "specifiers": [
+            "fileURLToPath"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "DEFAULT_MIGRATIONS_DIR",
+        "MigrationError",
+        "loadMigrations",
+        "runMigrations",
+        "getMigrationStatus"
+      ],
+      "totalLines": 194,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/db/sqlite-database.ts": {
+      "filePath": "apps/api/src/db/sqlite-database.ts",
+      "contentHash": "0cf24389ffad6dee438373f0f6e9b3e7bd9fe318326d092b5ff79bafa557a630",
+      "functions": [
+        {
+          "name": "toBindValue",
+          "params": [
+            "value"
+          ],
+          "returnType": "BindValue",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "toBindValues",
+          "params": [
+            "params"
+          ],
+          "returnType": "BindValue[]",
+          "exported": false,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "SqliteDatabase",
+          "methods": [
+            "constructor",
+            "open",
+            "query",
+            "execute",
+            "executeScript",
+            "transaction",
+            "close"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 112
+        }
+      ],
+      "imports": [
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "mkdirSync"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "dirname"
+          ]
+        },
+        {
+          "source": "node:sqlite",
+          "specifiers": [
+            "DatabaseSync"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "SqliteDatabase"
+      ],
+      "totalLines": 165,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/errors.ts": {
+      "filePath": "apps/api/src/errors.ts",
+      "contentHash": "6bae2594862acefa6772fbbf04e356e1102cc5633cad8df3438d4c6f3fd83fcc",
+      "functions": [
+        {
+          "name": "toAppError",
+          "params": [
+            "error"
+          ],
+          "returnType": "AppError",
+          "exported": true,
+          "lineCount": 30
+        },
+        {
+          "name": "extractValidationDetails",
+          "params": [
+            "error"
+          ],
+          "returnType": "readonly FieldError[]",
+          "exported": false,
+          "lineCount": 33
+        },
+        {
+          "name": "readStatusCode",
+          "params": [
+            "error"
+          ],
+          "returnType": "number | undefined",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "toFieldPath",
+          "params": [
+            "instancePath"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "toErrorResponse",
+          "params": [
+            "error",
+            "requestId"
+          ],
+          "returnType": "ErrorMapping",
+          "exported": true,
+          "lineCount": 10
+        }
+      ],
+      "classes": [
+        {
+          "name": "ServiceNameEmptyError",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "ServiceExistsError",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "AppError",
+          "methods": [
+            "constructor",
+            "notFound",
+            "validation",
+            "internal"
+          ],
+          "properties": [
+            "code",
+            "statusCode",
+            "details",
+            "expose"
+          ],
+          "exported": true,
+          "lineCount": 46
+        }
+      ],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "ApiErrorCode",
+            "ApiErrorResponse",
+            "FieldError"
+          ]
+        }
+      ],
+      "exports": [
+        "ServiceNameEmptyError",
+        "ServiceExistsError",
+        "AppError",
+        "toAppError",
+        "toErrorResponse"
+      ],
+      "totalLines": 199,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/auth-routes.ts": {
+      "filePath": "apps/api/src/http/auth-routes.ts",
+      "contentHash": "729439ca9114eb764d4725be1adba8e8b5faf2c2ebaa7815d01b601c0bb5f630",
+      "functions": [
+        {
+          "name": "stripQueryString",
+          "params": [
+            "url"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "registerAuthRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 146
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "AuthStatusResponse",
+            "ServiceTokenCreateRequest"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../auth/auth-service.js",
+          "specifiers": [
+            "authenticateToken",
+            "createServiceToken",
+            "extractBearerToken",
+            "isAuthorizedForHttpRequest",
+            "listServiceTokens",
+            "revokeServiceToken"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/id-generation.js",
+          "specifiers": [
+            "SERVICE_ID_PATTERN"
+          ]
+        }
+      ],
+      "exports": [
+        "registerAuthRoutes"
+      ],
+      "totalLines": 184,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/dependency-routes.ts": {
+      "filePath": "apps/api/src/http/dependency-routes.ts",
+      "contentHash": "339cab79ce215fa4d02b8a3e1318669f801013b7daf52a579c21e9908d1e9b53",
+      "functions": [
+        {
+          "name": "registerDependencyRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 96
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "ServiceDependencyCreateRequest"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/dependency-service.js",
+          "specifiers": [
+            "addServiceDependency",
+            "getDependencyGraph",
+            "getServiceImpact",
+            "removeServiceDependency"
+          ]
+        },
+        {
+          "source": "../services/id-generation.js",
+          "specifiers": [
+            "SERVICE_ID_PATTERN"
+          ]
+        }
+      ],
+      "exports": [
+        "registerDependencyRoutes"
+      ],
+      "totalLines": 124,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/error-handler.ts": {
+      "filePath": "apps/api/src/http/error-handler.ts",
+      "contentHash": "6e249c88f2d694f5498015f505db239944cabb7aa02f144004fb50e304635046",
+      "functions": [
+        {
+          "name": "registerErrorHandling",
+          "params": [
+            "app"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError",
+            "toAppError",
+            "toErrorResponse"
+          ]
+        }
+      ],
+      "exports": [
+        "registerErrorHandling"
+      ],
+      "totalLines": 33,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/health.ts": {
+      "filePath": "apps/api/src/http/health.ts",
+      "contentHash": "6c356711d04943b65d8847616faa1d670e37b6d63b55e897abe397a1a0190c82",
+      "functions": [
+        {
+          "name": "buildReport",
+          "params": [
+            "status",
+            "dependencies",
+            "checks"
+          ],
+          "returnType": "HealthReport",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "registerHealthRoutes",
+          "params": [
+            "app",
+            "dependencies"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 77
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "HealthCheckReport",
+            "HealthReport",
+            "HealthStatus",
+            "ServerTimestamp"
+          ]
+        },
+        {
+          "source": "../db/migrations.js",
+          "specifiers": [
+            "MigrationStatus"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "registerHealthRoutes"
+      ],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/incident-routes.ts": {
+      "filePath": "apps/api/src/http/incident-routes.ts",
+      "contentHash": "2db572537bb482a8d6a2b8af948a3de521c285c244afd7929a63ae691d23b4fb",
+      "functions": [
+        {
+          "name": "registerIncidentRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 205
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/incident-service-horizon.js",
+          "specifiers": [
+            "listIncidentsForService",
+            "findIncidentById"
+          ]
+        },
+        {
+          "source": "../incident-service.js",
+          "specifiers": [
+            "INCIDENT_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "IncidentListQuery",
+            "IncidentContractResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "registerIncidentRoutes"
+      ],
+      "totalLines": 233,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/marker-routes.ts": {
+      "filePath": "apps/api/src/http/marker-routes.ts",
+      "contentHash": "b26512a6e13f4e9bc9d076406041e08f6fcf8619e46ada75d7372c7fa23e2be1",
+      "functions": [
+        {
+          "name": "parseOptionalInt",
+          "params": [
+            "raw",
+            "name"
+          ],
+          "returnType": "number | undefined",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "registerMarkerRoutes",
+          "params": [
+            "app",
+            "dependencies"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 43
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/marker-service.js",
+          "specifiers": [
+            "createChangeMarker",
+            "listChangeMarkers"
+          ]
+        }
+      ],
+      "exports": [
+        "registerMarkerRoutes"
+      ],
+      "totalLines": 69,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/measurement-routes.ts": {
+      "filePath": "apps/api/src/http/measurement-routes.ts",
+      "contentHash": "596e8cd192d11429888c97102817127e2c3a9d0c313d480e506bac77fb93e1a3",
+      "functions": [
+        {
+          "name": "registerMeasurementRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 143
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/measurement-service.js",
+          "specifiers": [
+            "createMeasurement",
+            "listMeasurementsForService"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        },
+        {
+          "source": "../services/measurement-id.js",
+          "specifiers": [
+            "MEASUREMENT_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "MeasurementCreateRequest",
+            "MeasurementListQuery"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "../services/metric-rules.js",
+          "specifiers": [
+            "evaluateServiceMetricRules"
+          ]
+        }
+      ],
+      "exports": [
+        "registerMeasurementRoutes"
+      ],
+      "totalLines": 175,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/metric-routes.ts": {
+      "filePath": "apps/api/src/http/metric-routes.ts",
+      "contentHash": "90bd4b30343354ad25279dd686f3253eb78d10a3afd16c2d05baa3df644da718",
+      "functions": [
+        {
+          "name": "registerMetricRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 159
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "MetricRuleCreateRequest"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "../services/id-generation.js",
+          "specifiers": [
+            "SERVICE_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "../services/metric-aggregation.js",
+          "specifiers": [
+            "getServiceMetricSummary",
+            "normalizeWindowMs"
+          ]
+        },
+        {
+          "source": "../services/metric-rules.js",
+          "specifiers": [
+            "deleteMetricRule",
+            "evaluateServiceMetricRules",
+            "listMetricRules",
+            "upsertMetricRule"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "registerMetricRoutes"
+      ],
+      "totalLines": 194,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/mute-routes.ts": {
+      "filePath": "apps/api/src/http/mute-routes.ts",
+      "contentHash": "175888ae55394638a1358798fb37fbbd445ff860a0ae469318f22b7562e405bc",
+      "functions": [
+        {
+          "name": "registerMuteRoutes",
+          "params": [
+            "app",
+            "dependencies"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 39
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/mute-service.js",
+          "specifiers": [
+            "createServiceMute",
+            "endServiceMute",
+            "readServiceMuteResponse"
+          ]
+        }
+      ],
+      "exports": [
+        "registerMuteRoutes"
+      ],
+      "totalLines": 54,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/notification-routes.ts": {
+      "filePath": "apps/api/src/http/notification-routes.ts",
+      "contentHash": "debec26fe8e8462af0f111057647b8d0b8d478a3816dca9943d15a62ea3d1888",
+      "functions": [
+        {
+          "name": "registerNotificationRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 66
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "NotificationConfigUpdateRequest"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/notification-service.js",
+          "specifiers": [
+            "getNotificationConfig",
+            "listNotificationDeliveries",
+            "updateNotificationConfig",
+            "NotificationDispatcher"
+          ]
+        }
+      ],
+      "exports": [
+        "registerNotificationRoutes"
+      ],
+      "totalLines": 93,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/rate-limit.ts": {
+      "filePath": "apps/api/src/http/rate-limit.ts",
+      "contentHash": "63b955dad5b1ba4a159d5bddecbe8f36889ae1f5dc47f8b8810bbc45890c9f07",
+      "functions": [
+        {
+          "name": "stripQuery",
+          "params": [
+            "url"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "registerRateLimit",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 57
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "RateLimitConfig"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock"
+          ]
+        }
+      ],
+      "exports": [
+        "registerRateLimit"
+      ],
+      "totalLines": 85,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/services.ts": {
+      "filePath": "apps/api/src/http/services.ts",
+      "contentHash": "2ce7ff6c4eb879b67de90c7c20c79f116243620629fd223f40ebb120983e5143",
+      "functions": [
+        {
+          "name": "registerServiceRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 254
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "createService",
+            "listServices",
+            "findServiceById",
+            "recordHeartbeat",
+            "getServiceDetail"
+          ]
+        },
+        {
+          "source": "../wiring/incident-wiring.js",
+          "specifiers": [
+            "IncidentSchedulerHandle"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "../services/id-generation.js",
+          "specifiers": [
+            "SERVICE_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "ServiceDetailResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        }
+      ],
+      "exports": [
+        "registerServiceRoutes"
+      ],
+      "totalLines": 282,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/http/ws-routes.ts": {
+      "filePath": "apps/api/src/http/ws-routes.ts",
+      "contentHash": "def252fabbb11503cf0066e39d427ebd7d8a0d49a8677df02fd1a1ad5b559925",
+      "functions": [
+        {
+          "name": "eventServiceId",
+          "params": [
+            "event"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "sendJson",
+          "params": [
+            "socket",
+            "msg"
+          ],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "registerWebSocketRoutes",
+          "params": [
+            "app",
+            "deps"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 115
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@fastify/websocket",
+          "specifiers": [
+            "websocket"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "parseClientRealtimeMessage",
+            "toServerTimestamp",
+            "RealtimeDomainEvent",
+            "ServerRealtimeMessage"
+          ]
+        },
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "../auth/auth-service.js",
+          "specifiers": [
+            "authenticateToken",
+            "extractBearerToken"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        }
+      ],
+      "exports": [
+        "registerWebSocketRoutes"
+      ],
+      "totalLines": 175,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/incident-service.ts": {
+      "filePath": "apps/api/src/incident-service.ts",
+      "contentHash": "88cccc154d98b2a49eedf894c8d44f06c4c07ed743200c7fd2e0ac78c1941bd3",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "isValidIncidentId"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "isValidIncidentId",
+            "INCIDENT_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "./services/id-generation.js",
+          "specifiers": [
+            "SERVICE_ID_PATTERN"
+          ]
+        },
+        {
+          "source": "./services/incident-id-generator.js",
+          "specifiers": [
+            "createIncidentId"
+          ]
+        },
+        {
+          "source": "./services/incident-service-horizon.js",
+          "specifiers": [
+            "IncidentRow"
+          ]
+        }
+      ],
+      "exports": [
+        "isValidIncidentId",
+        "INCIDENT_ID_PATTERN",
+        "SERVICE_ID_PATTERN",
+        "createIncidentId",
+        "IncidentRow",
+        "isValidLocalIncidentId"
+      ],
+      "totalLines": 48,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/main.ts": {
+      "filePath": "apps/api/src/main.ts",
+      "contentHash": "de953efb314279946a0b66785cb979b27175bc77121dc52ff1f617e0e7afa3c2",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./config.js",
+          "specifiers": [
+            "ConfigError"
+          ]
+        },
+        {
+          "source": "./server.js",
+          "specifiers": [
+            "main"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 18,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/ports.ts": {
+      "filePath": "apps/api/src/ports.ts",
+      "contentHash": "346acb5a42fec3a9c489c83af80d6dad2029749b4b4cb57e70b92d61611122cd",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 59,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/realtime/event-hub.ts": {
+      "filePath": "apps/api/src/realtime/event-hub.ts",
+      "contentHash": "e22cc661735c3e68d6661182f720c652caf8fda915fceb8acb3561812a0b7476",
+      "functions": [
+        {
+          "name": "createRealtimeEventHub",
+          "params": [],
+          "returnType": "RealtimeEventHub",
+          "exported": true,
+          "lineCount": 36
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "RealtimeDomainEvent"
+          ]
+        }
+      ],
+      "exports": [
+        "createRealtimeEventHub"
+      ],
+      "totalLines": 52,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/server-options.ts": {
+      "filePath": "apps/api/src/server-options.ts",
+      "contentHash": "ac598e14bd4b1220c43ffe6da6deb5b78fc34616e56e005084656ab7fe80f7a0",
+      "functions": [
+        {
+          "name": "buildServerOptions",
+          "params": [
+            "config"
+          ],
+          "returnType": "FastifyServerOptions",
+          "exported": true,
+          "lineCount": 55
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyServerOptions"
+          ]
+        },
+        {
+          "source": "./config.js",
+          "specifiers": [
+            "ApiConfig"
+          ]
+        }
+      ],
+      "exports": [
+        "buildServerOptions"
+      ],
+      "totalLines": 65,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/server.ts": {
+      "filePath": "apps/api/src/server.ts",
+      "contentHash": "89c44643c13f4260ce28feda76122e97f357ef14198a977e511b9a135a4f729e",
+      "functions": [
+        {
+          "name": "registerShutdownHandlers",
+          "params": [
+            "app",
+            "shutdownTimeoutMs",
+            "signals"
+          ],
+          "returnType": "ShutdownController",
+          "exported": true,
+          "lineCount": 49
+        },
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 81
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "fastify",
+          "specifiers": [
+            "FastifyInstance"
+          ]
+        },
+        {
+          "source": "./app.js",
+          "specifiers": [
+            "buildApp"
+          ]
+        },
+        {
+          "source": "./config.js",
+          "specifiers": [
+            "loadApiConfig"
+          ]
+        },
+        {
+          "source": "./db/migrations.js",
+          "specifiers": [
+            "DEFAULT_MIGRATIONS_DIR",
+            "getMigrationStatus",
+            "loadMigrations",
+            "runMigrations"
+          ]
+        },
+        {
+          "source": "./db/sqlite-database.js",
+          "specifiers": [
+            "SqliteDatabase"
+          ]
+        },
+        {
+          "source": "./clock.js",
+          "specifiers": [
+            "systemClock"
+          ]
+        },
+        {
+          "source": "./realtime/event-hub.js",
+          "specifiers": [
+            "createRealtimeEventHub",
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "./wiring/incident-wiring.js",
+          "specifiers": [
+            "createIncidentSchedulerState",
+            "createIncidentScheduler"
+          ]
+        }
+      ],
+      "exports": [
+        "registerShutdownHandlers",
+        "main"
+      ],
+      "totalLines": 186,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/dependency-service.ts": {
+      "filePath": "apps/api/src/services/dependency-service.ts",
+      "contentHash": "79f09a0d0e451ec093566ca4dbc3c57e729f38842a8c96c0315818fa2a54a657",
+      "functions": [
+        {
+          "name": "wouldCreateCycle",
+          "params": [
+            "edges",
+            "serviceId",
+            "dependsOnServiceId"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 35
+        },
+        {
+          "name": "computeReachableIds",
+          "params": [
+            "edges",
+            "startId",
+            "direction"
+          ],
+          "returnType": "string[]",
+          "exported": true,
+          "lineCount": 36
+        },
+        {
+          "name": "listAllEdges",
+          "params": [
+            "database"
+          ],
+          "returnType": "Promise<ServiceDependencyEdge[]>",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "listAllNodes",
+          "params": [
+            "database",
+            "nowMs",
+            "staleThresholdMs"
+          ],
+          "returnType": "Promise<DependencyGraphNode[]>",
+          "exported": false,
+          "lineCount": 24
+        },
+        {
+          "name": "addServiceDependency",
+          "params": [
+            "database",
+            "serviceId",
+            "dependsOnServiceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceDependencyEdge>",
+          "exported": true,
+          "lineCount": 69
+        },
+        {
+          "name": "removeServiceDependency",
+          "params": [
+            "database",
+            "serviceId",
+            "dependsOnServiceId"
+          ],
+          "returnType": "Promise<boolean>",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "getDependencyGraph",
+          "params": [
+            "database",
+            "nowMs"
+          ],
+          "returnType": "Promise<DependencyGraphResponse>",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "getServiceImpact",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceImpactResponse>",
+          "exported": true,
+          "lineCount": 41
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "DependencyGraphNode",
+            "DependencyGraphResponse",
+            "ServiceDependencyEdge",
+            "ServiceImpactResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "./incident-service-horizon.js",
+          "specifiers": [
+            "classifyServiceStatus"
+          ]
+        },
+        {
+          "source": "./service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "wouldCreateCycle",
+        "computeReachableIds",
+        "addServiceDependency",
+        "removeServiceDependency",
+        "getDependencyGraph",
+        "getServiceImpact"
+      ],
+      "totalLines": 302,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/id-generation.ts": {
+      "filePath": "apps/api/src/services/id-generation.ts",
+      "contentHash": "61460c68bff74f957e70d41e9e39abdbfdf0c3b40b71cc3270f0bb86eb71ce97",
+      "functions": [
+        {
+          "name": "generateServiceId",
+          "params": [],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "isValidServiceId",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomBytes"
+          ]
+        }
+      ],
+      "exports": [
+        "SERVICE_ID_PATTERN",
+        "generateServiceId",
+        "isValidServiceId",
+        "SERVICE_ID_PATTERN_SOURCE"
+      ],
+      "totalLines": 25,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/incident-id-generator.ts": {
+      "filePath": "apps/api/src/services/incident-id-generator.ts",
+      "contentHash": "3d67c39f11114fbc931e59068b73ba658a9d9078bf1f0f1d017d78814570ee98",
+      "functions": [
+        {
+          "name": "createIncidentId",
+          "params": [
+            "_database",
+            "_serviceId"
+          ],
+          "returnType": "Promise<string>",
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomBytes"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "createIncidentId"
+      ],
+      "totalLines": 10,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/incident-service-horizon.ts": {
+      "filePath": "apps/api/src/services/incident-service-horizon.ts",
+      "contentHash": "f09f008e420ad21b000f6d449c976c4c81e49c56428af4508816520ab93f0104",
+      "functions": [
+        {
+          "name": "encodeIncidentCursor",
+          "params": [
+            "row",
+            "fingerprint"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "decodeIncidentCursor",
+          "params": [
+            "value"
+          ],
+          "returnType": "IncidentCursor",
+          "exported": true,
+          "lineCount": 112
+        },
+        {
+          "name": "validateIncidentCursorFingerprint",
+          "params": [
+            "cursor",
+            "expectedOpenedAt",
+            "expected"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 45
+        },
+        {
+          "name": "normalizeListQuery",
+          "params": [
+            "query"
+          ],
+          "returnType": "{\r\n  readonly serviceId: string | null;\r\n  readonly status: 'open' | 'resolved' | null;\r\n  readonly limit: number;\r\n  readonly cursorId: string | null;\r\n  readonly cursorOpenedAt: number | null;\r\n}",
+          "exported": false,
+          "lineCount": 99
+        },
+        {
+          "name": "parseEvidenceJson",
+          "params": [
+            "raw"
+          ],
+          "returnType": "IncidentEvidence | undefined",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "mapIncidentRowToResponse",
+          "params": [
+            "row"
+          ],
+          "returnType": "IncidentResponse",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "listIncidentsForService",
+          "params": [
+            "database",
+            "query",
+            "_nowMs"
+          ],
+          "returnType": "Promise<IncidentListResponse>",
+          "exported": true,
+          "lineCount": 29
+        },
+        {
+          "name": "findIncidentById",
+          "params": [
+            "database",
+            "incidentId"
+          ],
+          "returnType": "Promise<IncidentResponse | null>",
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "listIncidentsFirstPage",
+          "params": [
+            "database",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: IncidentRow[]; hasMore: boolean; nextBoundary?: IncidentRow }>",
+          "exported": true,
+          "lineCount": 42
+        },
+        {
+          "name": "listIncidentsSubsequentPage",
+          "params": [
+            "database",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: IncidentRow[]; hasMore: boolean; nextBoundary?: IncidentRow }>",
+          "exported": true,
+          "lineCount": 56
+        },
+        {
+          "name": "listIncidents",
+          "params": [
+            "database",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: IncidentRow[]; hasMore: boolean; nextBoundary?: IncidentRow }>",
+          "exported": true,
+          "lineCount": 22
+        },
+        {
+          "name": "findIncidentRowById",
+          "params": [
+            "database",
+            "incidentId"
+          ],
+          "returnType": "Promise<IncidentRow | null>",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "findOpenIncidentByServiceId",
+          "params": [
+            "database",
+            "serviceId",
+            "incidentType"
+          ],
+          "returnType": "Promise<IncidentRow | null>",
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "createIncident",
+          "params": [
+            "database",
+            "incident"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "updateIncident",
+          "params": [
+            "database",
+            "incidentId",
+            "changes"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 30
+        },
+        {
+          "name": "createIncidentId",
+          "params": [
+            "database",
+            "serviceId"
+          ],
+          "returnType": "Promise<string>",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "latestHeartbeatReceivedAtForService",
+          "params": [
+            "database",
+            "serviceId"
+          ],
+          "returnType": "Promise<number | null>",
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "classifyServiceStatus",
+          "params": [
+            "latestHeartbeatReceivedAt",
+            "nowMs",
+            "staleThresholdMs"
+          ],
+          "returnType": "ServiceOperationalStatus",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "snapshotService",
+          "params": [
+            "latestHeartbeatReceivedAt",
+            "nowMs",
+            "staleThresholdMs"
+          ],
+          "returnType": "ServiceSnapshot",
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "decide",
+          "params": [
+            "currentStatus",
+            "currentOpenedIncident",
+            "nowMs"
+          ],
+          "returnType": "DetectorDecision",
+          "exported": true,
+          "lineCount": 26
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "isIncidentEvidence",
+            "isValidIncidentId",
+            "toServerTimestamp",
+            "IncidentEvidence",
+            "IncidentListQuery",
+            "IncidentListResponse",
+            "IncidentResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "./incident-id-generator.js",
+          "specifiers": []
+        }
+      ],
+      "exports": [
+        "encodeIncidentCursor",
+        "decodeIncidentCursor",
+        "validateIncidentCursorFingerprint",
+        "listIncidentsForService",
+        "findIncidentById",
+        "listIncidentsFirstPage",
+        "listIncidentsSubsequentPage",
+        "listIncidents",
+        "findIncidentRowById",
+        "findOpenIncidentByServiceId",
+        "createIncident",
+        "updateIncident",
+        "createIncidentId",
+        "latestHeartbeatReceivedAtForService",
+        "classifyServiceStatus",
+        "snapshotService",
+        "decide"
+      ],
+      "totalLines": 710,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/marker-service.ts": {
+      "filePath": "apps/api/src/services/marker-service.ts",
+      "contentHash": "a3fbdda2e5fdf32ad01c598d43aa2c0a69c5023c1676dee2b8233909d9bc1c3e",
+      "functions": [
+        {
+          "name": "mapMarkerRow",
+          "params": [
+            "row"
+          ],
+          "returnType": "ChangeMarkerResponse",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "createChangeMarker",
+          "params": [
+            "database",
+            "serviceId",
+            "body",
+            "nowMs"
+          ],
+          "returnType": "Promise<ChangeMarkerResponse>",
+          "exported": true,
+          "lineCount": 114
+        },
+        {
+          "name": "listChangeMarkers",
+          "params": [
+            "database",
+            "serviceId",
+            "query"
+          ],
+          "returnType": "Promise<ChangeMarkerListResponse>",
+          "exported": true,
+          "lineCount": 40
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomUUID"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "ChangeMarkerKind",
+            "ChangeMarkerListResponse",
+            "ChangeMarkerResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "./service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "createChangeMarker",
+        "listChangeMarkers"
+      ],
+      "totalLines": 202,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/measurement-id.ts": {
+      "filePath": "apps/api/src/services/measurement-id.ts",
+      "contentHash": "3e445f89ea63e10d62edff16a65dad724d19cbec2e46ed11b217feef55ba01f4",
+      "functions": [
+        {
+          "name": "generateMeasurementId",
+          "params": [],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "isValidMeasurementId",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomBytes"
+          ]
+        }
+      ],
+      "exports": [
+        "MEASUREMENT_ID_PATTERN",
+        "generateMeasurementId",
+        "isValidMeasurementId"
+      ],
+      "totalLines": 20,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/measurement-repository.ts": {
+      "filePath": "apps/api/src/services/measurement-repository.ts",
+      "contentHash": "6f625c27bd2dd9c25191156abc30bc1691e37fd09de855e18d44bb29f234b9fc",
+      "functions": [
+        {
+          "name": "insertMeasurement",
+          "params": [
+            "database",
+            "id",
+            "serviceId",
+            "metric",
+            "value",
+            "eventTimestamp",
+            "receivedAt"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "listFirstPage",
+          "params": [
+            "database",
+            "serviceId",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: MeasurementRow[]; hasMore: boolean; nextBoundary?: MeasurementRow }>",
+          "exported": false,
+          "lineCount": 46
+        },
+        {
+          "name": "listSubsequentPage",
+          "params": [
+            "database",
+            "serviceId",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: MeasurementRow[]; hasMore: boolean; nextBoundary?: MeasurementRow }>",
+          "exported": false,
+          "lineCount": 66
+        },
+        {
+          "name": "listMeasurements",
+          "params": [
+            "database",
+            "serviceId",
+            "options"
+          ],
+          "returnType": "Promise<{ rows: MeasurementRow[]; hasMore: boolean; nextBoundary?: MeasurementRow }>",
+          "exported": true,
+          "lineCount": 29
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "insertMeasurement",
+        "listMeasurements"
+      ],
+      "totalLines": 212,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/measurement-service.ts": {
+      "filePath": "apps/api/src/services/measurement-service.ts",
+      "contentHash": "72d3c47e961cc2909ad68fb23d225db350687be9d181ae8319b94e9c7db496f8",
+      "functions": [
+        {
+          "name": "validateMeasurementRequest",
+          "params": [
+            "_serviceId",
+            "request",
+            "nowMs"
+          ],
+          "returnType": "{\r\n  readonly metric: string;\r\n  readonly value: number;\r\n  readonly eventTimestamp: ServerTimestamp;\r\n  readonly receivedAt: ServerTimestamp;\r\n}",
+          "exported": true,
+          "lineCount": 131
+        },
+        {
+          "name": "encodeCursor",
+          "params": [
+            "row",
+            "fingerprint"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "decodeCursor",
+          "params": [
+            "encoded"
+          ],
+          "returnType": "MeasurementCursor",
+          "exported": true,
+          "lineCount": 171
+        },
+        {
+          "name": "validateCursorFingerprint",
+          "params": [
+            "cursor",
+            "serviceId",
+            "metric",
+            "from",
+            "to",
+            "limit"
+          ],
+          "returnType": "void",
+          "exported": true,
+          "lineCount": 79
+        },
+        {
+          "name": "parseListQuery",
+          "params": [
+            "serviceId",
+            "query",
+            "nowMs"
+          ],
+          "returnType": "{\r\n  readonly metric: string | undefined;\r\n  readonly from: number | null;\r\n  readonly to: number | null;\r\n  readonly limit: number;\r\n  readonly cursor: MeasurementCursor | undefined;\r\n}",
+          "exported": true,
+          "lineCount": 258
+        },
+        {
+          "name": "createMeasurement",
+          "params": [
+            "database",
+            "serviceId",
+            "request",
+            "nowMs"
+          ],
+          "returnType": "Promise<MeasurementResponse>",
+          "exported": true,
+          "lineCount": 28
+        },
+        {
+          "name": "listMeasurementsForService",
+          "params": [
+            "database",
+            "serviceId",
+            "query",
+            "nowMs"
+          ],
+          "returnType": "Promise<MeasurementListResponse>",
+          "exported": true,
+          "lineCount": 53
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "./measurement-id.js",
+          "specifiers": [
+            "generateMeasurementId",
+            "isValidMeasurementId"
+          ]
+        },
+        {
+          "source": "./measurement-repository.js",
+          "specifiers": [
+            "insertMeasurement",
+            "listMeasurements",
+            "MeasurementRow"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "ServerTimestamp"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "MeasurementCreateRequest",
+            "MeasurementResponse",
+            "MeasurementListQuery",
+            "MeasurementListResponse",
+            "MeasurementCursor"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        }
+      ],
+      "exports": [
+        "validateMeasurementRequest",
+        "encodeCursor",
+        "decodeCursor",
+        "validateCursorFingerprint",
+        "parseListQuery",
+        "createMeasurement",
+        "listMeasurementsForService"
+      ],
+      "totalLines": 861,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/metric-aggregation.ts": {
+      "filePath": "apps/api/src/services/metric-aggregation.ts",
+      "contentHash": "bf50513f95f2bf5a3338b36b34fd7042408e2ae4af40465aedd323fcd6833ea0",
+      "functions": [
+        {
+          "name": "roundStat",
+          "params": [
+            "value"
+          ],
+          "returnType": "number",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "computeMetricAggregate",
+          "params": [
+            "metric",
+            "samples"
+          ],
+          "returnType": "MetricAggregate | null",
+          "exported": true,
+          "lineCount": 41
+        },
+        {
+          "name": "normalizeWindowMs",
+          "params": [
+            "raw"
+          ],
+          "returnType": "number",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "getServiceMetricSummary",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs",
+            "options"
+          ],
+          "returnType": "Promise<MetricSummaryResponse>",
+          "exported": true,
+          "lineCount": 58
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "MetricAggregate",
+            "MetricSummaryResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        }
+      ],
+      "exports": [
+        "DEFAULT_SUMMARY_WINDOW_MS",
+        "MIN_SUMMARY_WINDOW_MS",
+        "MAX_SUMMARY_WINDOW_MS",
+        "computeMetricAggregate",
+        "normalizeWindowMs",
+        "getServiceMetricSummary"
+      ],
+      "totalLines": 162,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/metric-rules.ts": {
+      "filePath": "apps/api/src/services/metric-rules.ts",
+      "contentHash": "6b10c91e77d6987678e66b6f90b0880861275db25f41e34a6cdac7243ed787bf",
+      "functions": [
+        {
+          "name": "mapRow",
+          "params": [
+            "row"
+          ],
+          "returnType": "MetricRuleResponse",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "evaluateRuleThreshold",
+          "params": [
+            "rule",
+            "aggregate"
+          ],
+          "returnType": "ThresholdEvaluation",
+          "exported": true,
+          "lineCount": 20
+        },
+        {
+          "name": "upsertMetricRule",
+          "params": [
+            "database",
+            "serviceId",
+            "request",
+            "nowMs"
+          ],
+          "returnType": "Promise<MetricRuleResponse>",
+          "exported": true,
+          "lineCount": 103
+        },
+        {
+          "name": "listMetricRules",
+          "params": [
+            "database",
+            "serviceId"
+          ],
+          "returnType": "Promise<MetricRuleListResponse>",
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "deleteMetricRule",
+          "params": [
+            "database",
+            "serviceId",
+            "ruleId"
+          ],
+          "returnType": "Promise<boolean>",
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "evaluateServiceMetricRules",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs",
+            "eventHub"
+          ],
+          "returnType": "Promise<void>",
+          "exported": true,
+          "lineCount": 94
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "isMetricRuleOperator",
+            "toServerTimestamp",
+            "BreachedRuleEvidence",
+            "IncidentEvidence",
+            "MetricAggregate",
+            "MetricRuleCreateRequest",
+            "MetricRuleListResponse",
+            "MetricRuleOperator",
+            "MetricRuleResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "./id-generation.js",
+          "specifiers": [
+            "generateServiceId"
+          ]
+        },
+        {
+          "source": "./incident-id-generator.js",
+          "specifiers": [
+            "createIncidentId"
+          ]
+        },
+        {
+          "source": "./incident-service-horizon.js",
+          "specifiers": [
+            "createIncident",
+            "findOpenIncidentByServiceId",
+            "updateIncident"
+          ]
+        },
+        {
+          "source": "./metric-aggregation.js",
+          "specifiers": [
+            "getServiceMetricSummary",
+            "MAX_SUMMARY_WINDOW_MS",
+            "MIN_SUMMARY_WINDOW_MS"
+          ]
+        }
+      ],
+      "exports": [
+        "evaluateRuleThreshold",
+        "upsertMetricRule",
+        "listMetricRules",
+        "deleteMetricRule",
+        "evaluateServiceMetricRules"
+      ],
+      "totalLines": 312,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/mute-service.ts": {
+      "filePath": "apps/api/src/services/mute-service.ts",
+      "contentHash": "00e2982e96c9a845f123ed8bb6542549cdcc9cf266a3484a840e412be4d49e10",
+      "functions": [
+        {
+          "name": "mapMuteRow",
+          "params": [
+            "row"
+          ],
+          "returnType": "ServiceMuteRecord",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "getActiveServiceMute",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceMuteRecord | null>",
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "isServiceMuted",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<boolean>",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "readServiceMuteResponse",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceMuteResponse>",
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "createServiceMute",
+          "params": [
+            "database",
+            "serviceId",
+            "body",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceMuteResponse>",
+          "exported": true,
+          "lineCount": 100
+        },
+        {
+          "name": "endServiceMute",
+          "params": [
+            "database",
+            "serviceId",
+            "nowMs"
+          ],
+          "returnType": "Promise<ServiceMuteResponse>",
+          "exported": true,
+          "lineCount": 24
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "randomUUID"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "ServiceMuteRecord",
+            "ServiceMuteResponse"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database"
+          ]
+        },
+        {
+          "source": "./service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "getActiveServiceMute",
+        "isServiceMuted",
+        "readServiceMuteResponse",
+        "createServiceMute",
+        "endServiceMute"
+      ],
+      "totalLines": 206,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/notification-service.ts": {
+      "filePath": "apps/api/src/services/notification-service.ts",
+      "contentHash": "5c0dc20f915935571b55579a9490af482d820bbe0c4e0d1129989148ec246975",
+      "functions": [
+        {
+          "name": "createPinnedWebhookTransport",
+          "params": [
+            "transportOptions"
+          ],
+          "returnType": "WebhookTransport",
+          "exported": true,
+          "lineCount": 109
+        },
+        {
+          "name": "normalizeHostname",
+          "params": [
+            "rawHost"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "isPrivateOrReservedIpv4",
+          "params": [
+            "ip"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 19
+        },
+        {
+          "name": "isPrivateOrReservedIp",
+          "params": [
+            "rawIp"
+          ],
+          "returnType": "boolean",
+          "exported": true,
+          "lineCount": 36
+        },
+        {
+          "name": "checkStaticDestinationPolicy",
+          "params": [
+            "raw",
+            "policy"
+          ],
+          "returnType": "{ readonly ok: true; readonly url: URL } | { readonly ok: false; readonly reason: string }",
+          "exported": false,
+          "lineCount": 60
+        },
+        {
+          "name": "defaultResolveHost",
+          "params": [
+            "hostname"
+          ],
+          "returnType": "Promise<readonly string[]>",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "validateWebhookUrl",
+          "params": [
+            "raw",
+            "policy"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 14
+        },
+        {
+          "name": "mapDeliveryRow",
+          "params": [
+            "row"
+          ],
+          "returnType": "NotificationDeliveryRecord",
+          "exported": false,
+          "lineCount": 13
+        },
+        {
+          "name": "getNotificationConfig",
+          "params": [
+            "database"
+          ],
+          "returnType": "Promise<NotificationConfigResponse>",
+          "exported": true,
+          "lineCount": 19
+        },
+        {
+          "name": "updateNotificationConfig",
+          "params": [
+            "database",
+            "request",
+            "nowMs",
+            "policy"
+          ],
+          "returnType": "Promise<NotificationConfigResponse>",
+          "exported": true,
+          "lineCount": 33
+        },
+        {
+          "name": "listNotificationDeliveries",
+          "params": [
+            "database",
+            "limit"
+          ],
+          "returnType": "Promise<NotificationDeliveriesResponse>",
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "recordDelivery",
+          "params": [
+            "database",
+            "record"
+          ],
+          "returnType": "Promise<void>",
+          "exported": false,
+          "lineCount": 21
+        },
+        {
+          "name": "createNotificationDispatcher",
+          "params": [
+            "options"
+          ],
+          "returnType": "NotificationDispatcher",
+          "exported": true,
+          "lineCount": 219
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:dns",
+          "specifiers": [
+            "* as dns"
+          ]
+        },
+        {
+          "source": "node:dns/promises",
+          "specifiers": [
+            "dnsLookup"
+          ]
+        },
+        {
+          "source": "node:http",
+          "specifiers": [
+            "* as http"
+          ]
+        },
+        {
+          "source": "node:https",
+          "specifiers": [
+            "* as https"
+          ]
+        },
+        {
+          "source": "node:net",
+          "specifiers": [
+            "isIP"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp",
+            "IncidentResponse",
+            "NotificationConfigResponse",
+            "NotificationConfigUpdateRequest",
+            "NotificationDeliveriesResponse",
+            "NotificationDeliveryRecord",
+            "NotificationEventType",
+            "RealtimeDomainEvent"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "AppError"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "./id-generation.js",
+          "specifiers": [
+            "generateServiceId"
+          ]
+        },
+        {
+          "source": "./service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        }
+      ],
+      "exports": [
+        "createPinnedWebhookTransport",
+        "isPrivateOrReservedIp",
+        "getNotificationConfig",
+        "updateNotificationConfig",
+        "listNotificationDeliveries",
+        "createNotificationDispatcher"
+      ],
+      "totalLines": 719,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/services/service-repository.ts": {
+      "filePath": "apps/api/src/services/service-repository.ts",
+      "contentHash": "63d60ae18c032ea8e2eeee2b8041166ab0f531eaa4410cbc37e75d5a06210528",
+      "functions": [
+        {
+          "name": "normalizeServiceName",
+          "params": [
+            "name"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "computeStatus",
+          "params": [
+            "latestReceivedAt",
+            "now"
+          ],
+          "returnType": "ServiceStatus",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "createService",
+          "params": [
+            "database",
+            "clock",
+            "request"
+          ],
+          "returnType": "Promise<ServiceRegistrationResponse>",
+          "exported": true,
+          "lineCount": 34
+        },
+        {
+          "name": "listServices",
+          "params": [
+            "database"
+          ],
+          "returnType": "Promise<ServiceListResponse>",
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "findServiceById",
+          "params": [
+            "database",
+            "id"
+          ],
+          "returnType": "Promise<{\n  id: string;\n  name: string;\n  description: string | null;\n  created_at: number;\n} | null>",
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "recordHeartbeat",
+          "params": [
+            "database",
+            "clock",
+            "serviceId",
+            "clientTimestamp"
+          ],
+          "returnType": "Promise<ServiceHeartbeatResponse>",
+          "exported": true,
+          "lineCount": 40
+        },
+        {
+          "name": "getServiceDetail",
+          "params": [
+            "database",
+            "clock",
+            "serviceId"
+          ],
+          "returnType": "Promise<ServiceDetailResponse | null>",
+          "exported": true,
+          "lineCount": 51
+        },
+        {
+          "name": "isDuplicateServiceNameError",
+          "params": [
+            "error"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 9
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Database",
+            "Clock"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "ServiceRegistrationRequest",
+            "ServiceRegistrationResponse",
+            "ServiceListResponse",
+            "ServiceHeartbeatResponse",
+            "ServiceDetailResponse",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp"
+          ]
+        },
+        {
+          "source": "./id-generation.js",
+          "specifiers": [
+            "generateServiceId"
+          ]
+        },
+        {
+          "source": "../errors.js",
+          "specifiers": [
+            "ServiceExistsError",
+            "ServiceNameEmptyError"
+          ]
+        }
+      ],
+      "exports": [
+        "normalizeServiceName",
+        "computeStatus",
+        "createService",
+        "listServices",
+        "findServiceById",
+        "recordHeartbeat",
+        "getServiceDetail"
+      ],
+      "totalLines": 204,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/src/wiring/incident-wiring.ts": {
+      "filePath": "apps/api/src/wiring/incident-wiring.ts",
+      "contentHash": "c7a37f6205f80a1d4c731a5dd0fb696f04a861cad9046da7e0d9c3f7b24d1e73",
+      "functions": [
+        {
+          "name": "createIncidentSchedulerState",
+          "params": [],
+          "returnType": "IncidentSchedulerState",
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "createIncidentScheduler",
+          "params": [
+            "database",
+            "clock",
+            "options",
+            "state",
+            "onArmTimer",
+            "onCancelTimer"
+          ],
+          "returnType": "IncidentSchedulerHandle",
+          "exported": true,
+          "lineCount": 211
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "toServerTimestamp"
+          ]
+        },
+        {
+          "source": "../ports.js",
+          "specifiers": [
+            "Clock",
+            "Database"
+          ]
+        },
+        {
+          "source": "../realtime/event-hub.js",
+          "specifiers": [
+            "RealtimeEventHub"
+          ]
+        },
+        {
+          "source": "../services/service-repository.js",
+          "specifiers": [
+            "findServiceById"
+          ]
+        },
+        {
+          "source": "../services/incident-service-horizon.js",
+          "specifiers": [
+            "findOpenIncidentByServiceId",
+            "updateIncident",
+            "createIncident",
+            "latestHeartbeatReceivedAtForService",
+            "classifyServiceStatus",
+            "decide"
+          ]
+        },
+        {
+          "source": "../incident-service.js",
+          "specifiers": [
+            "IncidentType"
+          ]
+        },
+        {
+          "source": "../services/incident-id-generator.js",
+          "specifiers": [
+            "createIncidentIdFromGenerator"
+          ]
+        }
+      ],
+      "exports": [
+        "createIncidentSchedulerState",
+        "createIncidentScheduler"
+      ],
+      "totalLines": 280,
+      "hasStructuralAnalysis": true
+    },
+    "apps/api/tsconfig.build.json": {
+      "filePath": "apps/api/tsconfig.build.json",
+      "contentHash": "f05bd3a774f8acceecc5454bf205001cac979a7be1f8846a8fefbc812a107ddb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 9,
+      "hasStructuralAnalysis": false
+    },
+    "apps/api/tsconfig.json": {
+      "filePath": "apps/api/tsconfig.json",
+      "contentHash": "8646aee8881231c9941b2e1cd99b580020b9237081907475d73df68c77174549",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 10,
+      "hasStructuralAnalysis": false
+    },
+    "apps/web/index.html": {
+      "filePath": "apps/web/index.html",
+      "contentHash": "e8a838ff96fa0b9cd517d9d09da3603f6b86d0885e6b7f24b1bf027887c4c3a8",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 19,
+      "hasStructuralAnalysis": false
+    },
+    "apps/web/package.json": {
+      "filePath": "apps/web/package.json",
+      "contentHash": "19cf95b467b0bafc2ed8e915a1ee059f50330b9c980b4927cef408b229e5d4d4",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
+    "apps/web/src/App.tsx": {
+      "filePath": "apps/web/src/App.tsx",
+      "contentHash": "3d412a8262a30ceddeab17a54afd7cb5eae57a9e2d9c735d53f16776c0dfea5c",
+      "functions": [
+        {
+          "name": "readInitialTheme",
+          "params": [],
+          "returnType": "ThemeMode",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "mergeService",
+          "params": [
+            "prev",
+            "service"
+          ],
+          "returnType": "ServicesLoadState",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "App",
+          "params": [
+            "{ client, connectRealtime, onAuthTokenChange }"
+          ],
+          "exported": true,
+          "lineCount": 1247
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "IncidentResponse",
+            "ServerRealtimeMessage",
+            "ServiceRegistrationResponse",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useCallback",
+            "useEffect",
+            "useLayoutEffect",
+            "useMemo",
+            "useRef",
+            "useState",
+            "FormEvent"
+          ]
+        },
+        {
+          "source": "react-dom",
+          "specifiers": [
+            "flushSync"
+          ]
+        },
+        {
+          "source": "./api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "./api/realtime.js",
+          "specifiers": [
+            "RealtimeClient",
+            "RealtimeConnectionStatus",
+            "RealtimeHandlers"
+          ]
+        },
+        {
+          "source": "./components/ActiveIssuesBanner.js",
+          "specifiers": [
+            "ActiveIssuesBanner"
+          ]
+        },
+        {
+          "source": "./components/DependencyGraphPanel.js",
+          "specifiers": [
+            "DependencyGraphPanel"
+          ]
+        },
+        {
+          "source": "./components/HealthBanner.js",
+          "specifiers": [
+            "HealthBanner",
+            "HealthState"
+          ]
+        },
+        {
+          "source": "./components/IncidentDetailCard.js",
+          "specifiers": [
+            "IncidentEvidenceRequest"
+          ]
+        },
+        {
+          "source": "./components/IncidentsPanel.js",
+          "specifiers": [
+            "IncidentsPanel"
+          ]
+        },
+        {
+          "source": "./components/NotificationsPanel.js",
+          "specifiers": [
+            "NotificationsPanel"
+          ]
+        },
+        {
+          "source": "./components/OverviewMetricsStrip.js",
+          "specifiers": [
+            "OverviewMetricsStrip"
+          ]
+        },
+        {
+          "source": "./components/OverviewSideRail.js",
+          "specifiers": [
+            "OverviewSideRail",
+            "LiveActivityEntry"
+          ]
+        },
+        {
+          "source": "./components/ServiceDetailPanel.js",
+          "specifiers": [
+            "ServiceDetailPanel",
+            "ServiceEvidenceTarget"
+          ]
+        },
+        {
+          "source": "./components/ServicesPanel.js",
+          "specifiers": [
+            "ServicesPanel",
+            "ServicesLoadState"
+          ]
+        },
+        {
+          "source": "./components/TelemetryHero.js",
+          "specifiers": [
+            "TelemetryHero"
+          ]
+        },
+        {
+          "source": "./url-state.js",
+          "specifiers": [
+            "buildInvestigationUrl",
+            "DEFAULT_WINDOW_MS",
+            "parseInvestigationUrl",
+            "ActiveView"
+          ]
+        }
+      ],
+      "exports": [
+        "App"
+      ],
+      "totalLines": 1336,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/api/client.ts": {
+      "filePath": "apps/web/src/api/client.ts",
+      "contentHash": "cb2fe4bc2ff1f59ce81c3a34eea3610b7fd16ed4002db78f7354e01756fa96ec",
+      "functions": [
+        {
+          "name": "isAbortError",
+          "params": [
+            "error"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 7
+        },
+        {
+          "name": "joinUrl",
+          "params": [
+            "baseUrl",
+            "path"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "buildQueryString",
+          "params": [
+            "params"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 10
+        },
+        {
+          "name": "readJson",
+          "params": [
+            "response"
+          ],
+          "returnType": "Promise<unknown>",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "createApiClient",
+          "params": [
+            "options"
+          ],
+          "returnType": "ApiClient",
+          "exported": true,
+          "lineCount": 404
+        },
+        {
+          "name": "describeApiError",
+          "params": [
+            "error"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 9
+        }
+      ],
+      "classes": [
+        {
+          "name": "ApiRequestError",
+          "methods": [
+            "constructor"
+          ],
+          "properties": [
+            "code",
+            "status",
+            "requestId"
+          ],
+          "exported": true,
+          "lineCount": 24
+        }
+      ],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "isApiErrorResponse",
+            "isAuthStatusResponse",
+            "isChangeMarkerListResponse",
+            "isChangeMarkerResponse",
+            "isDependencyGraphResponse",
+            "isHealthReport",
+            "isIncidentListResponse",
+            "isIncidentResponse",
+            "isMeasurementListResponse",
+            "isMetricRuleListResponse",
+            "isMetricRuleResponse",
+            "isMetricSummaryResponse",
+            "isNotificationConfigResponse",
+            "isNotificationDeliveriesResponse",
+            "isNotificationTestResponse",
+            "isServiceDependencyEdge",
+            "isServiceDetailResponse",
+            "isServiceHeartbeatResponse",
+            "isServiceImpactResponse",
+            "isServiceListResponse",
+            "isServiceMuteResponse",
+            "isServiceRegistrationResponse",
+            "isServiceTokenCreatedResponse",
+            "isServiceTokenListResponse",
+            "ApiErrorCode",
+            "AuthStatusResponse",
+            "ChangeMarkerCreateRequest",
+            "ChangeMarkerListResponse",
+            "ChangeMarkerResponse",
+            "DependencyGraphResponse",
+            "HealthReport",
+            "HeartbeatRequest",
+            "IncidentListQuery",
+            "IncidentListResponse",
+            "IncidentResponse",
+            "MeasurementListQuery",
+            "MeasurementListResponse",
+            "MetricRuleCreateRequest",
+            "MetricRuleListResponse",
+            "MetricRuleResponse",
+            "MetricSummaryResponse",
+            "NotificationConfigResponse",
+            "NotificationConfigUpdateRequest",
+            "NotificationDeliveriesResponse",
+            "NotificationTestResponse",
+            "ServiceDependencyEdge",
+            "ServiceDetailResponse",
+            "ServiceHeartbeatResponse",
+            "ServiceImpactResponse",
+            "ServiceListResponse",
+            "ServiceMuteCreateRequest",
+            "ServiceMuteResponse",
+            "ServiceRegistrationRequest",
+            "ServiceRegistrationResponse",
+            "ServiceTokenCreatedResponse",
+            "ServiceTokenCreateRequest",
+            "ServiceTokenListResponse"
+          ]
+        }
+      ],
+      "exports": [
+        "ApiRequestError",
+        "createApiClient",
+        "describeApiError"
+      ],
+      "totalLines": 678,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/api/realtime.ts": {
+      "filePath": "apps/web/src/api/realtime.ts",
+      "contentHash": "a72bddfedc359715fb46c9a8700b5a59b3a8e79822a91892ae1d9f6b69dd1a51",
+      "functions": [
+        {
+          "name": "toWebSocketUrl",
+          "params": [
+            "baseUrl",
+            "token"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "createRealtimeClient",
+          "params": [
+            "options"
+          ],
+          "returnType": "RealtimeClient",
+          "exported": true,
+          "lineCount": 112
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "parseServerRealtimeMessage",
+            "ClientRealtimeMessage",
+            "ServerRealtimeMessage"
+          ]
+        }
+      ],
+      "exports": [
+        "toWebSocketUrl",
+        "createRealtimeClient"
+      ],
+      "totalLines": 179,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/ActiveIssuesBanner.tsx": {
+      "filePath": "apps/web/src/components/ActiveIssuesBanner.tsx",
+      "contentHash": "388b1e08be6f4d41225b9575a2323192beb0287e2ff295aae7a429724bcfdca6",
+      "functions": [
+        {
+          "name": "formatElapsed",
+          "params": [
+            "openedAt"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "summarizeIncidentCause",
+          "params": [
+            "incident"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 17
+        },
+        {
+          "name": "ActiveIssuesBanner",
+          "params": [
+            "{\n  openIncidents,\n  services,\n  statusByServiceId,\n  serviceNameById,\n  onOpenIncident,\n  onInspectService,\n}"
+          ],
+          "exported": true,
+          "lineCount": 107
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "IncidentResponse",
+            "MetricRuleOperator",
+            "ServiceRegistrationResponse",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "ActiveIssuesBanner"
+      ],
+      "totalLines": 164,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/DependencyGraphPanel.tsx": {
+      "filePath": "apps/web/src/components/DependencyGraphPanel.tsx",
+      "contentHash": "033567d4d1e1e69fe69eb1b74773e69a779b2a8a311583d886e5b13db36fb3e3",
+      "functions": [
+        {
+          "name": "shortNodeStatus",
+          "params": [
+            "node"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "layoutNodes",
+          "params": [
+            "graph"
+          ],
+          "returnType": "{\n  readonly positions: Map<string, PositionedNode>;\n  readonly width: number;\n  readonly height: number;\n}",
+          "exported": false,
+          "lineCount": 70
+        },
+        {
+          "name": "DependencyGraphPanel",
+          "params": [
+            "{\n  client,\n  refreshToken,\n  onInspectService,\n}"
+          ],
+          "exported": true,
+          "lineCount": 472
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "DependencyGraphNode",
+            "DependencyGraphResponse"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useState",
+            "FormEvent"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "describeUpstreamClue"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "DependencyGraphPanel"
+      ],
+      "totalLines": 586,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/HealthBanner.tsx": {
+      "filePath": "apps/web/src/components/HealthBanner.tsx",
+      "contentHash": "a17d60999b89e723acc9d212dfa184889729b0d786dc3c0fcc0e2dccd6165e3c",
+      "functions": [
+        {
+          "name": "HealthBanner",
+          "params": [
+            "{\n  state,\n  streamStatus = null,\n  onRefresh,\n  refreshing,\n}"
+          ],
+          "exported": true,
+          "lineCount": 89
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "formatServerTimestamp",
+            "HealthReport"
+          ]
+        },
+        {
+          "source": "../api/realtime.js",
+          "specifiers": [
+            "RealtimeConnectionStatus"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "HealthBanner"
+      ],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/IncidentDetailCard.tsx": {
+      "filePath": "apps/web/src/components/IncidentDetailCard.tsx",
+      "contentHash": "2dd970e0f5d96968e3c7a08f15523c59d37dae4b5ed4a6022dd063da7f9a20ba",
+      "functions": [
+        {
+          "name": "formatDuration",
+          "params": [
+            "openedAt",
+            "resolvedAt"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 9
+        },
+        {
+          "name": "describeIncidentEvidence",
+          "params": [
+            "incident"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 23
+        },
+        {
+          "name": "IncidentDetailCard",
+          "params": [
+            "{\n  client,\n  incidentId,\n  serviceNameById,\n  refreshToken,\n  onInspectService,\n  onInspectEvidence,\n  onClose,\n}"
+          ],
+          "exported": true,
+          "lineCount": 293
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "formatServerTimestamp",
+            "toServerTimestamp",
+            "ChangeMarkerResponse",
+            "IncidentResponse",
+            "ServiceImpactResponse"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useState"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "describeUpstreamClue",
+            "formatExactUtc",
+            "formatLocalDateTime"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "IncidentDetailCard"
+      ],
+      "totalLines": 371,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/IncidentsPanel.tsx": {
+      "filePath": "apps/web/src/components/IncidentsPanel.tsx",
+      "contentHash": "6e8e40f099e5fc64db54dbd348d011ef66ccb04f2abd78613dd467d7cb5830c7",
+      "functions": [
+        {
+          "name": "describeIncidentTitle",
+          "params": [
+            "incident",
+            "serviceName"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "IncidentsPanel",
+          "params": [
+            "{\n  client,\n  refreshToken,\n  serviceNameById,\n  selectedIncidentId: controlledIncidentId,\n  onSelectIncident,\n  onInspectService,\n  onInspectEvidence,\n}"
+          ],
+          "exported": true,
+          "lineCount": 320
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "IncidentResponse",
+            "IncidentStatus"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useMemo",
+            "useState"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "formatExactUtc",
+            "formatLocalDateTime"
+          ]
+        },
+        {
+          "source": "./IncidentDetailCard.js",
+          "specifiers": [
+            "IncidentDetailCard",
+            "IncidentEvidenceRequest"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "IncidentsPanel"
+      ],
+      "totalLines": 368,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/MetricChart.tsx": {
+      "filePath": "apps/web/src/components/MetricChart.tsx",
+      "contentHash": "a49a63ade94fb90afae8eaa34fc37783dc7454351de5decd87dc45b60d507af1",
+      "functions": [
+        {
+          "name": "getInitialNarrow",
+          "params": [],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 6
+        },
+        {
+          "name": "isValueBreachingRule",
+          "params": [
+            "value",
+            "rule"
+          ],
+          "returnType": "boolean",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "formatAxisNumber",
+          "params": [
+            "value"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "inferMetricUnit",
+          "params": [
+            "metric"
+          ],
+          "returnType": "string | null",
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "formatLocalTime",
+          "params": [
+            "timestampMs",
+            "compact"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 8
+        },
+        {
+          "name": "formatUtcShort",
+          "params": [
+            "timestampMs"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "formatSampleAge",
+          "params": [
+            "timestampMs",
+            "nowMs"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 10
+        },
+        {
+          "name": "formatRollupWindowLabel",
+          "params": [
+            "windowMs"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 4
+        },
+        {
+          "name": "MetricChart",
+          "params": [
+            "{\n  measurements,\n  markers = [],\n  rules = [],\n  incidents = [],\n  rollupWindowMs,\n  nowMs,\n  selectedMetric: controlledSelectedMetric,\n  onSelectMetric,\n  onCreateRuleForMetric,\n}"
+          ],
+          "exported": true,
+          "lineCount": 539
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "formatServerTimestamp",
+            "toServerTimestamp",
+            "ChangeMarkerResponse",
+            "IncidentResponse",
+            "MeasurementResponse",
+            "MetricRuleOperator",
+            "MetricRuleResponse"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useId",
+            "useMemo",
+            "useState"
+          ]
+        }
+      ],
+      "exports": [
+        "LIVE_TELEMETRY_FRESHNESS_MS",
+        "inferMetricUnit",
+        "formatSampleAge",
+        "MetricChart"
+      ],
+      "totalLines": 672,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/NotificationsPanel.tsx": {
+      "filePath": "apps/web/src/components/NotificationsPanel.tsx",
+      "contentHash": "1890755f54cb4ffbc01c5436316a8425b54cf39e21b1c555399b005d21de8de8",
+      "functions": [
+        {
+          "name": "NotificationsPanel",
+          "params": [
+            "{\n  client,\n  refreshToken,\n  serviceNameById,\n}"
+          ],
+          "exported": true,
+          "lineCount": 254
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "NotificationDeliveryRecord",
+            "NotificationEventType"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useCallback",
+            "useEffect",
+            "useState",
+            "FormEvent"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "formatExactUtc",
+            "formatLocalDateTime"
+          ]
+        }
+      ],
+      "exports": [
+        "NotificationsPanel"
+      ],
+      "totalLines": 276,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/OverviewMetricsStrip.tsx": {
+      "filePath": "apps/web/src/components/OverviewMetricsStrip.tsx",
+      "contentHash": "20ad06dd4afd45eb5456ac4b3c06fedb0123db4e64d5ea3f401007ba8a14942b",
+      "functions": [
+        {
+          "name": "OverviewMetricsStrip",
+          "params": [
+            "{\n  services,\n  statusByServiceId,\n  totalOpenIncidents,\n  onOpenIncidentsClick,\n}"
+          ],
+          "exported": true,
+          "lineCount": 166
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "ServiceRegistrationResponse",
+            "ServiceStatus"
+          ]
+        }
+      ],
+      "exports": [
+        "OverviewMetricsStrip"
+      ],
+      "totalLines": 180,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/OverviewSideRail.tsx": {
+      "filePath": "apps/web/src/components/OverviewSideRail.tsx",
+      "contentHash": "68fe6dee01b657b36bf5d8133230debf55f8a664c83629d5cb1cc90e87de7775",
+      "functions": [
+        {
+          "name": "OverviewSideRail",
+          "params": [
+            "{\n  client,\n  refreshToken,\n  selectedServiceId,\n  serviceNameById,\n  liveEvents,\n  streamStatus,\n  onOpenIncident,\n  onSelectService,\n  onOpenIncidentsView,\n  onOpenDependenciesView,\n}"
+          ],
+          "exported": true,
+          "lineCount": 239
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "IncidentResponse",
+            "ServiceImpactResponse"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useState"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../api/realtime.js",
+          "specifiers": [
+            "RealtimeConnectionStatus"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "describeUpstreamClue",
+            "formatExactUtc",
+            "formatLocalDateTime"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "OverviewSideRail"
+      ],
+      "totalLines": 269,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/ServiceDetailPanel.tsx": {
+      "filePath": "apps/web/src/components/ServiceDetailPanel.tsx",
+      "contentHash": "42b5651c0a2bdf21ec5a09c278425b8b0a34c749ffd22875c376014a73780673",
+      "functions": [
+        {
+          "name": "buildHeartbeatSetupCommand",
+          "params": [
+            "baseUrl",
+            "serviceId",
+            "authEnabled"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "buildMeasurementSetupCommand",
+          "params": [
+            "baseUrl",
+            "serviceId",
+            "authEnabled"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "buildPowerShellMeasurementSetupCommand",
+          "params": [
+            "baseUrl",
+            "serviceId",
+            "authEnabled"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "formatWindowPhrase",
+          "params": [
+            "windowMs"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 12
+        },
+        {
+          "name": "describeRulePlainEnglish",
+          "params": [
+            "metric",
+            "operator",
+            "threshold",
+            "windowMs",
+            "minSamples"
+          ],
+          "returnType": "string",
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "ServiceDetailPanel",
+          "params": [
+            "{\r\n  client,\r\n  serviceId,\r\n  refreshToken,\r\n  authEnabled = false,\r\n  selectedMetric: controlledSelectedMetric,\r\n  onSelectMetric: onControlledSelectMetric,\r\n  summaryWindowMs: controlledSummaryWindowMs,\r\n  onSummaryWindowChange,\r\n  evidenceTarget = null,\r\n  onEvidenceTargetHandled,\r\n  onStatusObserved,\r\n  onHeartbeatSent,\r\n  onSelectService,\r\n  onBackToList,\r\n}"
+          ],
+          "exported": true,
+          "lineCount": 1650
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "formatServerTimestamp",
+            "ChangeMarkerKind",
+            "ChangeMarkerResponse",
+            "IncidentResponse",
+            "MeasurementResponse",
+            "MetricAggregate",
+            "MetricRuleOperator",
+            "MetricRuleResponse",
+            "ServiceDetailResponse",
+            "ServiceImpactResponse",
+            "ServiceMuteRecord",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useRef",
+            "useState",
+            "FormEvent"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "../config.js",
+          "specifiers": [
+            "apiBaseUrl"
+          ]
+        },
+        {
+          "source": "../utils/format.js",
+          "specifiers": [
+            "describeUpstreamClue"
+          ]
+        },
+        {
+          "source": "./IncidentDetailCard.js",
+          "specifiers": [
+            "IncidentEvidenceRequest"
+          ]
+        },
+        {
+          "source": "./MetricChart.js",
+          "specifiers": [
+            "formatSampleAge",
+            "LIVE_TELEMETRY_FRESHNESS_MS",
+            "MetricChart"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "buildHeartbeatSetupCommand",
+        "buildMeasurementSetupCommand",
+        "buildPowerShellMeasurementSetupCommand",
+        "ServiceDetailPanel"
+      ],
+      "totalLines": 1827,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/ServicesPanel.tsx": {
+      "filePath": "apps/web/src/components/ServicesPanel.tsx",
+      "contentHash": "ad97a77339dc0add5c78021172728a9158f5335c74c100f9f722354e61f97659",
+      "functions": [
+        {
+          "name": "ServicesPanel",
+          "params": [
+            "{\n  client,\n  state,\n  selectedServiceId,\n  statusByServiceId,\n  lastHeartbeatAtByServiceId = {},\n  openIncidentCountByServiceId,\n  focusServiceId = null,\n  onFocusServiceHandled,\n  onSelectService,\n  onServiceCreated,\n  onRetry,\n}"
+          ],
+          "exported": true,
+          "lineCount": 284
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "ServiceRegistrationResponse",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useRef",
+            "useState",
+            "FormEvent"
+          ]
+        },
+        {
+          "source": "../api/client.js",
+          "specifiers": [
+            "describeApiError",
+            "ApiClient"
+          ]
+        },
+        {
+          "source": "./MetricChart.js",
+          "specifiers": [
+            "formatSampleAge"
+          ]
+        },
+        {
+          "source": "./StatusBadge.js",
+          "specifiers": [
+            "StatusBadge"
+          ]
+        }
+      ],
+      "exports": [
+        "ServicesPanel"
+      ],
+      "totalLines": 311,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/StatusBadge.tsx": {
+      "filePath": "apps/web/src/components/StatusBadge.tsx",
+      "contentHash": "52a214685805fd09aed6b529f074156a085af0075586c71d6ecaf8c446732605",
+      "functions": [
+        {
+          "name": "StatusBadge",
+          "params": [
+            "{ status }"
+          ],
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "HealthStatus",
+            "IncidentStatus",
+            "ServiceStatus"
+          ]
+        }
+      ],
+      "exports": [
+        "StatusBadge"
+      ],
+      "totalLines": 32,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/components/TelemetryHero.tsx": {
+      "filePath": "apps/web/src/components/TelemetryHero.tsx",
+      "contentHash": "cc1a2a3fea9b8ac80c6c05e02773cad109f1645965fcac176d45bcd6d58bb26f",
+      "functions": [
+        {
+          "name": "compileShader",
+          "params": [
+            "gl",
+            "type",
+            "source"
+          ],
+          "returnType": "WebGLShader | null",
+          "exported": false,
+          "lineCount": 15
+        },
+        {
+          "name": "TelemetryHero",
+          "params": [
+            "{\n  serviceCount,\n  healthyCount,\n  staleCount,\n  openIncidentCount,\n  theme,\n}"
+          ],
+          "exported": true,
+          "lineCount": 149
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "useEffect",
+            "useRef"
+          ]
+        }
+      ],
+      "exports": [
+        "TelemetryHero"
+      ],
+      "totalLines": 247,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/config.ts": {
+      "filePath": "apps/web/src/config.ts",
+      "contentHash": "f011862bba1bcdf3c1cd2ddcf7356e318f2f6b4a97307a66302a28450f7e2342",
+      "functions": [
+        {
+          "name": "readApiBaseUrl",
+          "params": [
+            "raw"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 20
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "DEFAULT_API_BASE_URL",
+        "readApiBaseUrl",
+        "apiBaseUrl"
+      ],
+      "totalLines": 36,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/main.tsx": {
+      "filePath": "apps/web/src/main.tsx",
+      "contentHash": "0c269b3c0c1f21b83a5c578cff6dc8e62bdf6dd30eab054a6286f4b0345501da",
+      "functions": [
+        {
+          "name": "client.getAuthToken",
+          "params": [],
+          "exported": false,
+          "lineCount": 1
+        },
+        {
+          "name": "connectRealtime",
+          "params": [
+            "handlers"
+          ],
+          "exported": false,
+          "lineCount": 2
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "react",
+          "specifiers": [
+            "StrictMode"
+          ]
+        },
+        {
+          "source": "react-dom/client",
+          "specifiers": [
+            "createRoot"
+          ]
+        },
+        {
+          "source": "./App.js",
+          "specifiers": [
+            "App"
+          ]
+        },
+        {
+          "source": "./api/client.js",
+          "specifiers": [
+            "createApiClient"
+          ]
+        },
+        {
+          "source": "./api/realtime.js",
+          "specifiers": [
+            "createRealtimeClient",
+            "RealtimeHandlers"
+          ]
+        },
+        {
+          "source": "./config.js",
+          "specifiers": [
+            "apiBaseUrl"
+          ]
+        },
+        {
+          "source": "./styles.css",
+          "specifiers": []
+        }
+      ],
+      "exports": [],
+      "totalLines": 36,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/styles.css": {
+      "filePath": "apps/web/src/styles.css",
+      "contentHash": "b0cd7dabed2080148573d34065243fa878923ff79d6cb0310b224512478b5311",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 3596,
+      "hasStructuralAnalysis": false
+    },
+    "apps/web/src/url-state.ts": {
+      "filePath": "apps/web/src/url-state.ts",
+      "contentHash": "aa810dbf35e7f1138c5542e3d1dbab75e47990446b79ffa134e49e1ff1883be3",
+      "functions": [
+        {
+          "name": "parseInvestigationUrl",
+          "params": [
+            "search"
+          ],
+          "returnType": "InvestigationUrlState",
+          "exported": true,
+          "lineCount": 32
+        },
+        {
+          "name": "buildInvestigationUrl",
+          "params": [
+            "state",
+            "pathname"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 26
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "WINDOW_PARAM_TO_MS",
+        "WINDOW_MS_TO_PARAM",
+        "DEFAULT_WINDOW_MS",
+        "parseInvestigationUrl",
+        "buildInvestigationUrl"
+      ],
+      "totalLines": 90,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/utils/format.ts": {
+      "filePath": "apps/web/src/utils/format.ts",
+      "contentHash": "e339901dfc009000f13f57740e761856d63141118ab7ba852d13845c8e006f9b",
+      "functions": [
+        {
+          "name": "formatLocalDateTime",
+          "params": [
+            "timestampMs"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "formatExactUtc",
+          "params": [
+            "timestampMs"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "describeUpstreamClue",
+          "params": [
+            "status",
+            "openIncidentCount"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 25
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@pulseboard/shared",
+          "specifiers": [
+            "formatServerTimestamp",
+            "toServerTimestamp",
+            "ServiceStatus"
+          ]
+        }
+      ],
+      "exports": [
+        "formatLocalDateTime",
+        "formatExactUtc",
+        "describeUpstreamClue"
+      ],
+      "totalLines": 52,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/src/vite-env.d.ts": {
+      "filePath": "apps/web/src/vite-env.d.ts",
+      "contentHash": "ce586140e72e894fa00a6a76a6084521de53a508c57d5f492593b7982f482037",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 15,
+      "hasStructuralAnalysis": true
+    },
+    "apps/web/tsconfig.json": {
+      "filePath": "apps/web/tsconfig.json",
+      "contentHash": "d727f4b950245cf2fd3a656cd8b7d92a7dba2b187a5a602f00a86f6aa481a8b2",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 16,
+      "hasStructuralAnalysis": false
+    },
+    "apps/web/vite.config.ts": {
+      "filePath": "apps/web/vite.config.ts",
+      "contentHash": "053bab194670fa27b11e394618adaf65c872f13f50e19219ecd1778d3c150419",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@vitejs/plugin-react",
+          "specifiers": [
+            "react"
+          ]
+        },
+        {
+          "source": "vitest/config",
+          "specifiers": [
+            "defineConfig"
+          ]
+        }
+      ],
+      "exports": [
+        "default"
+      ],
+      "totalLines": 22,
+      "hasStructuralAnalysis": true
+    },
+    "docker-compose.yml": {
+      "filePath": "docker-compose.yml",
+      "contentHash": "a0539ef8a0ebb7483caf671ade85b63ee78bd9bd15a54deefca95ec3522a858e",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 27,
+      "hasStructuralAnalysis": false
+    },
+    "eslint.config.mjs": {
+      "filePath": "eslint.config.mjs",
+      "contentHash": "c68ceac6ce505fd7947e705ebc0541432cd495b8d08dc8f95a698cf0299d22ec",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@eslint/js",
+          "specifiers": [
+            "js"
+          ]
+        },
+        {
+          "source": "globals",
+          "specifiers": [
+            "globals"
+          ]
+        },
+        {
+          "source": "typescript-eslint",
+          "specifiers": [
+            "tseslint"
+          ]
+        }
+      ],
+      "exports": [
+        "default"
+      ],
+      "totalLines": 69,
+      "hasStructuralAnalysis": true
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "a1355327378b18ecdc888e2dafbc43dda5c9412c141d7909092fa78c34193eb9",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 38,
+      "hasStructuralAnalysis": false
+    },
+    "packages/shared/package.json": {
+      "filePath": "packages/shared/package.json",
+      "contentHash": "e2d0fcbe4a6adc038633be19e5d3a67bc4279776800669301c5333cd3d36b0bb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 27,
+      "hasStructuralAnalysis": false
+    },
+    "packages/shared/src/api-errors.ts": {
+      "filePath": "packages/shared/src/api-errors.ts",
+      "contentHash": "36b8338274f2c88b9da21b35e0991954da57e5153f7987f54d46c940ce9c1820",
+      "functions": [
+        {
+          "name": "isFieldError",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 5
+        },
+        {
+          "name": "isApiErrorResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "API_ERROR_CODES",
+        "isApiErrorResponse"
+      ],
+      "totalLines": 75,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/auth-contracts.ts": {
+      "filePath": "packages/shared/src/auth-contracts.ts",
+      "contentHash": "394ff0b1501019a9afbb3f37a98c873e270f2d77286dac26eac86a1bc5dc9811",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isAuthStatusResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "isServiceTokenSummary",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "isServiceTokenCreatedResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "isServiceTokenListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isAuthStatusResponse",
+        "isServiceTokenSummary",
+        "isServiceTokenCreatedResponse",
+        "isServiceTokenListResponse"
+      ],
+      "totalLines": 83,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/dependency-contracts.ts": {
+      "filePath": "packages/shared/src/dependency-contracts.ts",
+      "contentHash": "69fb246867222067f8ea665dc00407c36c3534eff609ca29d1333a479099d9f4",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isServiceDependencyEdge",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "isDependencyGraphNode",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "isDependencyGraphResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "isServiceImpactResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 12
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./service-contracts.js",
+          "specifiers": [
+            "isServiceStatus",
+            "ServiceStatus"
+          ]
+        },
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isServiceDependencyEdge",
+        "isDependencyGraphNode",
+        "isDependencyGraphResponse",
+        "isServiceImpactResponse"
+      ],
+      "totalLines": 90,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/health.ts": {
+      "filePath": "packages/shared/src/health.ts",
+      "contentHash": "f398b26918c7f290ce60cc2e348e5c691a20f84ecc071606d75ae0b106238ee7",
+      "functions": [
+        {
+          "name": "isHealthCheckReport",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 11
+        },
+        {
+          "name": "isServerTimestamp",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isHealthReport",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 17
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isHealthReport"
+      ],
+      "totalLines": 80,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/incident-contracts.ts": {
+      "filePath": "packages/shared/src/incident-contracts.ts",
+      "contentHash": "2bc21c40499d2aae39b9278681cbeece38c2e8f5f7da57437848e8e4fe2fccac",
+      "functions": [
+        {
+          "name": "isResolvedIncident",
+          "params": [
+            "incident"
+          ],
+          "exported": true,
+          "lineCount": 5
+        },
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isBreachedRuleEvidence",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "isIncidentEvidence",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "isIncidentResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "isIncidentListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./metric-contracts.js",
+          "specifiers": [
+            "isMetricRuleOperator",
+            "MetricRuleOperator"
+          ]
+        }
+      ],
+      "exports": [
+        "isResolvedIncident",
+        "isBreachedRuleEvidence",
+        "isIncidentEvidence",
+        "isIncidentResponse",
+        "isIncidentListResponse"
+      ],
+      "totalLines": 164,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/incident-id.ts": {
+      "filePath": "packages/shared/src/incident-id.ts",
+      "contentHash": "22f2e39197d51b5839ff78e31385e924acdb6924f63ec0da9dff230e9484456e",
+      "functions": [
+        {
+          "name": "isValidIncidentId",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "INCIDENT_ID_PATTERN",
+        "INCIDENT_ID_PATTERN_SOURCE",
+        "isValidIncidentId"
+      ],
+      "totalLines": 45,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/index.ts": {
+      "filePath": "packages/shared/src/index.ts",
+      "contentHash": "da36f5be0e9cebb8027be5aa4b0271f1ed1a8a159584b1cb47f5fe07f67c2d6d",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./health.js",
+          "specifiers": [
+            "isHealthReport",
+            "HealthCheckReport",
+            "HealthReport",
+            "HealthStatus"
+          ]
+        },
+        {
+          "source": "./api-errors.js",
+          "specifiers": [
+            "API_ERROR_CODES",
+            "isApiErrorResponse",
+            "ApiErrorCode",
+            "ApiErrorResponse",
+            "FieldError"
+          ]
+        },
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "formatServerTimestamp",
+            "toServerTimestamp",
+            "ServerTimestamp"
+          ]
+        },
+        {
+          "source": "./service-contracts.js",
+          "specifiers": [
+            "isServiceStatus",
+            "isServiceRegistrationResponse",
+            "isServiceListResponse",
+            "isServiceHeartbeatResponse",
+            "isServiceDetailResponse",
+            "ServiceRegistrationRequest",
+            "ServiceRegistrationResponse",
+            "ServiceListResponse",
+            "HeartbeatRequest",
+            "ServiceHeartbeatResponse",
+            "ServiceStatus",
+            "ServiceDetailResponse"
+          ]
+        },
+        {
+          "source": "./measurement-contracts.js",
+          "specifiers": [
+            "isMeasurementResponse",
+            "isMeasurementListResponse",
+            "MeasurementCreateRequest",
+            "MeasurementResponse",
+            "MeasurementListQuery",
+            "MeasurementListResponse",
+            "MeasurementCursor"
+          ]
+        },
+        {
+          "source": "./incident-contracts.js",
+          "specifiers": [
+            "isBreachedRuleEvidence",
+            "isIncidentEvidence",
+            "isIncidentResponse",
+            "isIncidentListResponse",
+            "isResolvedIncident",
+            "BreachedRuleEvidence",
+            "IncidentEvidence",
+            "IncidentResponse",
+            "ResolvedIncidentResponse",
+            "IncidentListQuery",
+            "IncidentListResponse",
+            "IncidentCursor",
+            "IncidentStatus",
+            "IncidentType"
+          ]
+        },
+        {
+          "source": "./incident-id.js",
+          "specifiers": [
+            "isValidIncidentId",
+            "INCIDENT_ID_PATTERN",
+            "INCIDENT_ID_PATTERN_SOURCE"
+          ]
+        },
+        {
+          "source": "./realtime-contracts.js",
+          "specifiers": [
+            "isServerRealtimeMessage",
+            "isClientRealtimeMessage",
+            "parseServerRealtimeMessage",
+            "parseClientRealtimeMessage",
+            "RealtimeErrorCode",
+            "ServerRealtimeMessage",
+            "RealtimeDomainEvent",
+            "ClientRealtimeMessage"
+          ]
+        },
+        {
+          "source": "./metric-contracts.js",
+          "specifiers": [
+            "isMetricRuleOperator",
+            "isMetricAggregate",
+            "isMetricSummaryResponse",
+            "isMetricRuleResponse",
+            "isMetricRuleListResponse",
+            "MetricRuleOperator",
+            "MetricAggregate",
+            "MetricSummaryResponse",
+            "MetricRuleCreateRequest",
+            "MetricRuleResponse",
+            "MetricRuleListResponse"
+          ]
+        },
+        {
+          "source": "./dependency-contracts.js",
+          "specifiers": [
+            "isServiceDependencyEdge",
+            "isDependencyGraphNode",
+            "isDependencyGraphResponse",
+            "isServiceImpactResponse",
+            "ServiceDependencyCreateRequest",
+            "ServiceDependencyEdge",
+            "DependencyGraphNode",
+            "DependencyGraphResponse",
+            "ServiceImpactResponse"
+          ]
+        },
+        {
+          "source": "./auth-contracts.js",
+          "specifiers": [
+            "isAuthStatusResponse",
+            "isServiceTokenSummary",
+            "isServiceTokenCreatedResponse",
+            "isServiceTokenListResponse",
+            "AuthRole",
+            "AuthStatusResponse",
+            "ServiceTokenCreateRequest",
+            "ServiceTokenSummary",
+            "ServiceTokenCreatedResponse",
+            "ServiceTokenListResponse"
+          ]
+        },
+        {
+          "source": "./notification-contracts.js",
+          "specifiers": [
+            "isNotificationConfigResponse",
+            "isNotificationDeliveryRecord",
+            "isNotificationDeliveriesResponse",
+            "isNotificationTestResponse",
+            "NotificationEventType",
+            "NotificationDeliveryStatus",
+            "NotificationConfigUpdateRequest",
+            "NotificationConfigResponse",
+            "NotificationDeliveryRecord",
+            "NotificationDeliveriesResponse",
+            "NotificationTestResponse"
+          ]
+        },
+        {
+          "source": "./mute-contracts.js",
+          "specifiers": [
+            "isServiceMuteRecord",
+            "isServiceMuteResponse",
+            "ServiceMuteCreateRequest",
+            "ServiceMuteRecord",
+            "ServiceMuteResponse"
+          ]
+        },
+        {
+          "source": "./marker-contracts.js",
+          "specifiers": [
+            "isChangeMarkerListResponse",
+            "isChangeMarkerResponse",
+            "ChangeMarkerCreateRequest",
+            "ChangeMarkerKind",
+            "ChangeMarkerListResponse",
+            "ChangeMarkerResponse"
+          ]
+        }
+      ],
+      "exports": [
+        "isHealthReport",
+        "HealthCheckReport",
+        "HealthReport",
+        "HealthStatus",
+        "API_ERROR_CODES",
+        "isApiErrorResponse",
+        "ApiErrorCode",
+        "ApiErrorResponse",
+        "FieldError",
+        "formatServerTimestamp",
+        "toServerTimestamp",
+        "ServerTimestamp",
+        "isServiceStatus",
+        "isServiceRegistrationResponse",
+        "isServiceListResponse",
+        "isServiceHeartbeatResponse",
+        "isServiceDetailResponse",
+        "ServiceRegistrationRequest",
+        "ServiceRegistrationResponse",
+        "ServiceListResponse",
+        "HeartbeatRequest",
+        "ServiceHeartbeatResponse",
+        "ServiceStatus",
+        "ServiceDetailResponse",
+        "isMeasurementResponse",
+        "isMeasurementListResponse",
+        "MeasurementCreateRequest",
+        "MeasurementResponse",
+        "MeasurementListQuery",
+        "MeasurementListResponse",
+        "MeasurementCursor",
+        "isBreachedRuleEvidence",
+        "isIncidentEvidence",
+        "isIncidentResponse",
+        "isIncidentListResponse",
+        "isResolvedIncident",
+        "BreachedRuleEvidence",
+        "IncidentEvidence",
+        "IncidentResponse",
+        "ResolvedIncidentResponse",
+        "IncidentListQuery",
+        "IncidentListResponse",
+        "IncidentCursor",
+        "IncidentStatus",
+        "IncidentType",
+        "isValidIncidentId",
+        "INCIDENT_ID_PATTERN",
+        "INCIDENT_ID_PATTERN_SOURCE",
+        "isServerRealtimeMessage",
+        "isClientRealtimeMessage",
+        "parseServerRealtimeMessage",
+        "parseClientRealtimeMessage",
+        "RealtimeErrorCode",
+        "ServerRealtimeMessage",
+        "RealtimeDomainEvent",
+        "ClientRealtimeMessage",
+        "isMetricRuleOperator",
+        "isMetricAggregate",
+        "isMetricSummaryResponse",
+        "isMetricRuleResponse",
+        "isMetricRuleListResponse",
+        "MetricRuleOperator",
+        "MetricAggregate",
+        "MetricSummaryResponse",
+        "MetricRuleCreateRequest",
+        "MetricRuleResponse",
+        "MetricRuleListResponse",
+        "isServiceDependencyEdge",
+        "isDependencyGraphNode",
+        "isDependencyGraphResponse",
+        "isServiceImpactResponse",
+        "ServiceDependencyCreateRequest",
+        "ServiceDependencyEdge",
+        "DependencyGraphNode",
+        "DependencyGraphResponse",
+        "ServiceImpactResponse",
+        "isAuthStatusResponse",
+        "isServiceTokenSummary",
+        "isServiceTokenCreatedResponse",
+        "isServiceTokenListResponse",
+        "AuthRole",
+        "AuthStatusResponse",
+        "ServiceTokenCreateRequest",
+        "ServiceTokenSummary",
+        "ServiceTokenCreatedResponse",
+        "ServiceTokenListResponse",
+        "isNotificationConfigResponse",
+        "isNotificationDeliveryRecord",
+        "isNotificationDeliveriesResponse",
+        "isNotificationTestResponse",
+        "NotificationEventType",
+        "NotificationDeliveryStatus",
+        "NotificationConfigUpdateRequest",
+        "NotificationConfigResponse",
+        "NotificationDeliveryRecord",
+        "NotificationDeliveriesResponse",
+        "NotificationTestResponse",
+        "isServiceMuteRecord",
+        "isServiceMuteResponse",
+        "ServiceMuteCreateRequest",
+        "ServiceMuteRecord",
+        "ServiceMuteResponse",
+        "isChangeMarkerListResponse",
+        "isChangeMarkerResponse",
+        "ChangeMarkerCreateRequest",
+        "ChangeMarkerKind",
+        "ChangeMarkerListResponse",
+        "ChangeMarkerResponse"
+      ],
+      "totalLines": 144,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/marker-contracts.ts": {
+      "filePath": "packages/shared/src/marker-contracts.ts",
+      "contentHash": "a3f5ee46416d9ffdd098ac3cd40b70b60570cab8d31a59fc75fa26dadae377ed",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isChangeMarkerResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 14
+        },
+        {
+          "name": "isChangeMarkerListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isChangeMarkerResponse",
+        "isChangeMarkerListResponse"
+      ],
+      "totalLines": 61,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/measurement-contracts.ts": {
+      "filePath": "packages/shared/src/measurement-contracts.ts",
+      "contentHash": "8390d6c40092e78681af7e56e47a7474e4f8e4bda1740a3b5855f169aa91f2ba",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isMeasurementResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "isMeasurementListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isMeasurementResponse",
+        "isMeasurementListResponse"
+      ],
+      "totalLines": 74,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/metric-contracts.ts": {
+      "filePath": "packages/shared/src/metric-contracts.ts",
+      "contentHash": "d9e7c9e81a5e0fd34e2a67602629d6a534c3cd2daf5784dcbcf822e54e0baa42",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isFiniteNumber",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isMetricRuleOperator",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "isMetricAggregate",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 15
+        },
+        {
+          "name": "isMetricSummaryResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "isMetricRuleResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "isMetricRuleListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isMetricRuleOperator",
+        "isMetricAggregate",
+        "isMetricSummaryResponse",
+        "isMetricRuleResponse",
+        "isMetricRuleListResponse"
+      ],
+      "totalLines": 122,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/mute-contracts.ts": {
+      "filePath": "packages/shared/src/mute-contracts.ts",
+      "contentHash": "f83ce12fc95aa13525771ddbb33572d3ceff909267d1dc0b148376ec145a0211",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isServiceMuteRecord",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 13
+        },
+        {
+          "name": "isServiceMuteResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 5
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isServiceMuteRecord",
+        "isServiceMuteResponse"
+      ],
+      "totalLines": 55,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/notification-contracts.ts": {
+      "filePath": "packages/shared/src/notification-contracts.ts",
+      "contentHash": "453e4711c1ab8fba1bf7df520680ff741c6ee416f9b32b855f988bf42c3113da",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNotificationConfigResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 9
+        },
+        {
+          "name": "isNotificationDeliveryRecord",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 16
+        },
+        {
+          "name": "isNotificationDeliveriesResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 6
+        },
+        {
+          "name": "isNotificationTestResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isNotificationConfigResponse",
+        "isNotificationDeliveryRecord",
+        "isNotificationDeliveriesResponse",
+        "isNotificationTestResponse"
+      ],
+      "totalLines": 91,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/realtime-contracts.ts": {
+      "filePath": "packages/shared/src/realtime-contracts.ts",
+      "contentHash": "3bd3ac27f763434ea063d5dba98d18beb56486ababf0207e6bb4bc84ba291d26",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isServerRealtimeMessage",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 37
+        },
+        {
+          "name": "isClientRealtimeMessage",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 18
+        },
+        {
+          "name": "parseServerRealtimeMessage",
+          "params": [
+            "raw"
+          ],
+          "returnType": "ServerRealtimeMessage | null",
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "parseClientRealtimeMessage",
+          "params": [
+            "raw"
+          ],
+          "returnType": "ClientRealtimeMessage | null",
+          "exported": true,
+          "lineCount": 8
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./incident-contracts.js",
+          "specifiers": [
+            "isIncidentResponse",
+            "IncidentResponse"
+          ]
+        },
+        {
+          "source": "./measurement-contracts.js",
+          "specifiers": [
+            "isMeasurementResponse",
+            "MeasurementResponse"
+          ]
+        },
+        {
+          "source": "./service-contracts.js",
+          "specifiers": [
+            "isServiceHeartbeatResponse",
+            "isServiceRegistrationResponse",
+            "SERVICE_ID_PATTERN_SOURCE",
+            "ServiceHeartbeatResponse",
+            "ServiceRegistrationResponse"
+          ]
+        },
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "isServerRealtimeMessage",
+        "isClientRealtimeMessage",
+        "parseServerRealtimeMessage",
+        "parseClientRealtimeMessage"
+      ],
+      "totalLines": 161,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/service-contracts.ts": {
+      "filePath": "packages/shared/src/service-contracts.ts",
+      "contentHash": "84263484e0451ceb3e3688e8bf83f4ca53ac25befaf8a7eced01ff68c24a0956",
+      "functions": [
+        {
+          "name": "isRecord",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isNonNegativeInt",
+          "params": [
+            "value"
+          ],
+          "exported": false,
+          "lineCount": 3
+        },
+        {
+          "name": "isServiceStatus",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 3
+        },
+        {
+          "name": "isServiceRegistrationResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "isServiceListResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 4
+        },
+        {
+          "name": "isServiceHeartbeatResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 8
+        },
+        {
+          "name": "isServiceDetailResponse",
+          "params": [
+            "value"
+          ],
+          "exported": true,
+          "lineCount": 13
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "./time.js",
+          "specifiers": [
+            "ServerTimestamp"
+          ]
+        }
+      ],
+      "exports": [
+        "SERVICE_ID_PATTERN_SOURCE",
+        "isServiceStatus",
+        "isServiceRegistrationResponse",
+        "isServiceListResponse",
+        "isServiceHeartbeatResponse",
+        "isServiceDetailResponse"
+      ],
+      "totalLines": 100,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/src/time.ts": {
+      "filePath": "packages/shared/src/time.ts",
+      "contentHash": "0e5368284d6e36231e3e090ccf9e61c9f0713aedc1d33c62a8c8da47672066c3",
+      "functions": [
+        {
+          "name": "toServerTimestamp",
+          "params": [
+            "value"
+          ],
+          "returnType": "ServerTimestamp",
+          "exported": true,
+          "lineCount": 11
+        },
+        {
+          "name": "formatServerTimestamp",
+          "params": [
+            "value"
+          ],
+          "returnType": "string",
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "toServerTimestamp",
+        "formatServerTimestamp"
+      ],
+      "totalLines": 41,
+      "hasStructuralAnalysis": true
+    },
+    "packages/shared/tsconfig.build.json": {
+      "filePath": "packages/shared/tsconfig.build.json",
+      "contentHash": "f05bd3a774f8acceecc5454bf205001cac979a7be1f8846a8fefbc812a107ddb",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 9,
+      "hasStructuralAnalysis": false
+    },
+    "packages/shared/tsconfig.json": {
+      "filePath": "packages/shared/tsconfig.json",
+      "contentHash": "137cf55e07bc92e3a706b8febeed688179d1fc33cb562cfc24af4c5a391dac86",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 9,
+      "hasStructuralAnalysis": false
+    },
+    "playwright.config.ts": {
+      "filePath": "playwright.config.ts",
+      "contentHash": "1112297410abf3a8d2ac4b2496f1ba0fcb7af9b51ca1f42ec19b909f236319b0",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "@playwright/test",
+          "specifiers": [
+            "defineConfig"
+          ]
+        }
+      ],
+      "exports": [
+        "default"
+      ],
+      "totalLines": 53,
+      "hasStructuralAnalysis": true
+    },
+    "tsconfig.base.json": {
+      "filePath": "tsconfig.base.json",
+      "contentHash": "97500d24b971af3b24b073d53efacf0d5fc42e1ae786a3e18bc0f81f4420d27d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    }
+  }
+}

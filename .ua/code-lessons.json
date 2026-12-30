@@ -1,0 +1,1698 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-30T20:58:49.535Z",
+  "files": {
+    "README.md": {
+      "overview": "README.md is the front door to PulseBoard, explaining what the platform monitors, how its three workspaces fit together, and how to run it locally or in production. It walks newcomers through live API integration recipes, a 5-minute incident simulation, the dashboard views, and the full HTTP and WebSocket reference.",
+      "sections": [
+        {
+          "title": "Product Intro and Core Capabilities",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "This opening section introduces PulseBoard as a self-hosted, single-runtime observability platform built on Node 24, Fastify 5, SQLite, and React 19. It frames the system around three operational questions—what is happening, why it is happening, and what changed—and explains why detection is kept 100% deterministic without LLMs in the alerting path.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Architecture and Incident Lifecycle",
+          "lineRange": [
+            58,
+            152
+          ],
+          "explanation": "Here the README explains how the monorepo is split into `@pulseboard/shared`, `@pulseboard/api`, and `@pulseboard/web`, supported by Mermaid architecture and sequence diagrams. It also lists the six core architectural invariants—such as server-normalized time, DAG cycle checks, and SSRF-safe webhooks—so readers understand the design rules before reading code.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Real-System Integration Recipes",
+          "lineRange": [
+            154,
+            286
+          ],
+          "explanation": "This section shows that PulseBoard is agentless: any service capable of making HTTP POST requests can send heartbeats, metrics, and deployment markers. It includes a production onboarding checklist plus copy-paste examples for Node.js, Python, Bash/cron, and GitHub Actions so teams can connect real workloads quickly.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Local Setup and Live Walkthrough",
+          "lineRange": [
+            288,
+            398
+          ],
+          "explanation": "These instructions get a developer running locally in minutes using `npm install` and `npm run dev`, with SQLite auto-migrating on first boot. A four-step `curl` walkthrough then lets you register services, add a dependency, trigger a live latency incident, and test maintenance mutes while watching the dashboard react over WebSockets.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Dashboard Tour and API Reference",
+          "lineRange": [
+            400,
+            504
+          ],
+          "explanation": "This reference summarizes the four React dashboard views (Overview, Dependencies, Incidents, and Notifications) and documents every REST endpoint and WebSocket message type. Grouping endpoints into collapsible tables keeps the README approachable while giving engineers a quick lookup for payloads and routes.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Deployment, Scripts, and Troubleshooting",
+          "lineRange": [
+            506,
+            580
+          ],
+          "explanation": "The closing sections highlight real-world use cases, Docker Compose deployment, validated environment variables, and monorepo verification commands like `npm run verify`. A short FAQ answers common startup issues such as `ConfigError` validation failures and resetting the local SQLite file.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "package.json": {
+      "overview": "The root package.json configures PulseBoard as an npm workspaces monorepo linking the shared contracts package, the Fastify API server, and the React web dashboard. It enforces Node.js 24+ and defines top-level scripts that coordinate builds, development servers, linting, typechecking, and tests across all three workspaces.",
+      "sections": [
+        {
+          "title": "Monorepo Metadata and Workspaces",
+          "lineRange": [
+            1,
+            13
+          ],
+          "explanation": "This block marks the root package as private so it is never accidentally published, and requires Node.js >= 24 because the API relies on Node's built-in `node:sqlite` module. The `workspaces` array wires `packages/shared`, `apps/api`, and `apps/web` together so local imports resolve seamlessly without publishing packages.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Development and Verification Scripts",
+          "lineRange": [
+            14,
+            27
+          ],
+          "explanation": "These npm scripts orchestrate the entire repository from one place, always building `@pulseboard/shared` first so the API and web app see up-to-date compiled types. `npm run dev` launches both servers side by side with `concurrently`, while `npm run verify` runs the full typecheck, lint, test, and build gate.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Root Tooling Dependencies",
+          "lineRange": [
+            28,
+            36
+          ],
+          "explanation": "Shared developer tools—ESLint, TypeScript, Playwright for browser end-to-end tests, and `concurrently`—live in the root `devDependencies`. Keeping these tools centralized ensures every workspace uses the exact same compiler and linter versions.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "packages/shared/src/index.ts": {
+      "overview": "This barrel file defines the complete public API of `@pulseboard/shared`, the contract layer shared by both PulseBoard's backend and frontend. It re-exports only TypeScript types, constants, and pure runtime validation guards—never database code or I/O—keeping the UI strictly decoupled from server internals.",
+      "sections": [
+        {
+          "title": "Core Health, Errors, and Timestamps",
+          "lineRange": [
+            1,
+            26
+          ],
+          "explanation": "The file opens with a comment stating the package's core architectural rule: wire contracts only, with zero I/O or business logic. It then re-exports the foundational primitives used across every endpoint—health reports, structured API error envelopes, and server-normalized timestamp helpers.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Service, Measurement, and Incident Contracts",
+          "lineRange": [
+            27,
+            72
+          ],
+          "explanation": "These re-exports expose the request types, response types, and runtime type guards for services, heartbeats, numeric measurements, and incidents (including incident ID validation). Exporting both the TypeScript types and their `is*` guards together lets the API and web client validate data against the exact same definitions.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Realtime, Metric, and Dependency Contracts",
+          "lineRange": [
+            73,
+            108
+          ],
+          "explanation": "This middle block publishes the WebSocket message schemas, metric summary rollups, threshold rule shapes, and dependency topology graph contracts. Centralizing them here guarantees that real-time frames and impact-analysis responses stay in lockstep between backend producers and frontend consumers.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Auth, Notification, Mute, and Marker Contracts",
+          "lineRange": [
+            109,
+            144
+          ],
+          "explanation": "The final group re-exports operational management contracts for bearer authentication, scoped service tokens, webhook notifications, maintenance mutes, and deployment change markers. Funneling every contract through `index.ts` gives consumers a single clean import path (`@pulseboard/shared`).",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "packages/shared/src/time.ts": {
+      "overview": "This small utility module defines PulseBoard's `ServerTimestamp` type and helper functions for normalizing and formatting timestamps. It prevents client clock skew and accidental unit mismatches (like seconds vs. milliseconds) by ensuring timestamps are validated integer epoch milliseconds before entering the system.",
+      "sections": [
+        {
+          "title": "Branded ServerTimestamp Type",
+          "lineRange": [
+            1,
+            14
+          ],
+          "explanation": "Using a `unique symbol`, `ServerTimestamp` creates a branded number type that behaves like a regular number at runtime but is distinct at compile time. This forces developers to pass raw numbers or `Date` objects through `toServerTimestamp()` instead of accidentally passing unvalidated or seconds-based timestamps.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Timestamp Normalization Guard",
+          "lineRange": [
+            16,
+            33
+          ],
+          "explanation": "`toServerTimestamp` accepts either a `Date` or a numeric epoch value, rejects `NaN` or infinite numbers with a `RangeError`, and truncates any fractional milliseconds with `Math.trunc`. Failing loudly instead of falling back to `Date.now()` avoids silently fabricating telemetry timestamps.",
+          "tourOrder": 2
+        },
+        {
+          "title": "ISO-8601 Display Formatter",
+          "lineRange": [
+            35,
+            41
+          ],
+          "explanation": "`formatServerTimestamp` converts a `ServerTimestamp` into a human-readable UTC ISO-8601 string for UI display and logs. Keeping formatting separate from transport ensures all API payloads and database queries continue using fast, unambiguous integer milliseconds.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "packages/shared/src/service-contracts.ts": {
+      "overview": "This file defines the TypeScript contracts and runtime type guards for registering services, inspecting service details, and reporting heartbeats. Both the Fastify API and the React dashboard rely on these shapes to agree on how service metadata and health statuses (`healthy`, `stale`, `unknown`) travel over HTTP.",
+      "sections": [
+        {
+          "title": "Service and Heartbeat Interfaces",
+          "lineRange": [
+            1,
+            48
+          ],
+          "explanation": "These readonly interfaces describe the JSON payloads for creating a service, listing services, sending heartbeats, and fetching a service's latest detail view. The file also exports `SERVICE_ID_PATTERN_SOURCE` (a 21-character URL-safe regex) so route validation and WebSocket guards reuse the exact same ID rule without duplicating patterns.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Shared Runtime Guard Helpers",
+          "lineRange": [
+            50,
+            62
+          ],
+          "explanation": "A `Set` of valid status strings and three small helpers (`isRecord`, `isNonNegativeInt`, and `isServiceStatus`) form the building blocks for runtime validation. Checking `Number.isSafeInteger` and `>= 0` ensures timestamps coming over the wire are valid non-negative integers rather than corrupted values.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Response Payload Type Guards",
+          "lineRange": [
+            64,
+            99
+          ],
+          "explanation": "The four exported `is*Response` functions inspect unknown JSON data at runtime and narrow it safely into PulseBoard's TypeScript interfaces. Because TypeScript types disappear at runtime, these guards protect the web UI and tests from malformed server responses or unexpected optional fields like `latestHeartbeat`.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "packages/shared/src/realtime-contracts.ts": {
+      "overview": "This file defines the explicit wire schemas and runtime parsers for every message sent over PulseBoard's `/ws` WebSocket connection. By validating both server-to-client domain events and client-to-server commands at runtime, it enforces strict boundary safety without depending on any socket library.",
+      "sections": [
+        {
+          "title": "Imports and Service ID Matcher",
+          "lineRange": [
+            1,
+            20
+          ],
+          "explanation": "The module imports existing runtime guards for incidents, measurements, and services so WebSocket validation reuses the exact same domain rules as REST endpoints. It also compiles `SERVICE_ID_PATTERN_SOURCE` once into `SERVICE_ID_REGEX` for validating client subscription filters.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Server and Client Frame Unions",
+          "lineRange": [
+            22,
+            76
+          ],
+          "explanation": "Discriminated unions keyed by a `type` field define every valid server frame (`connected`, `pong`, `error`, and five live domain events) and every valid client command (`ping` and `subscribe`). `RealtimeDomainEvent` uses TypeScript's `Extract` utility to isolate just the five observability events that the event hub broadcasts.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Server Frame Runtime Validator",
+          "lineRange": [
+            78,
+            121
+          ],
+          "explanation": "`isServerRealtimeMessage` checks that an incoming value is a plain object with a known `type`, then validates the matching payload fields inside a `switch` statement. Delegating nested objects to `isIncidentResponse`, `isMeasurementResponse`, and the service guards keeps the validator concise and consistent.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Client Frame Runtime Validator",
+          "lineRange": [
+            123,
+            142
+          ],
+          "explanation": "`isClientRealtimeMessage` strictly checks client commands by verifying exact key counts so unexpected extra properties are rejected. For `subscribe` messages with a `serviceId`, it also verifies that the ID matches the 21-character service ID format before the server accepts the filter.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Safe JSON Message Parsers",
+          "lineRange": [
+            144,
+            160
+          ],
+          "explanation": "`parseServerRealtimeMessage` and `parseClientRealtimeMessage` combine `JSON.parse` with the type guards inside `try/catch` blocks, returning `null` on invalid JSON or schema mismatches. This gives both the API WebSocket handler and browser client a crash-free way to parse untrusted text frames.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "apps/api/src/db/sqlite-database.ts": {
+      "overview": "This file implements PulseBoard's `Database` port using Node 24's built-in `node:sqlite` (`DatabaseSync`) driver. It wraps synchronous SQLite calls in an asynchronous interface, enforces strict parameter binding and foreign keys, and manages single-level transactions with safe rollback handling.",
+      "sections": [
+        {
+          "title": "Options and Parameter Binding Helpers",
+          "lineRange": [
+            1,
+            45
+          ],
+          "explanation": "This section defines `SqliteDatabaseOptions` and the `toBindValue` helper that translates JavaScript parameters into SQLite-compatible types. Booleans become `1` or `0` because SQLite has no native boolean type, while `undefined` and non-finite numbers throw `TypeError` immediately so bugs surface instead of silently writing `NULL`.",
+          "tourOrder": 3
+        },
+        {
+          "title": "SqliteDatabase Setup and Pragmas",
+          "lineRange": [
+            47,
+            89
+          ],
+          "explanation": "`SqliteDatabase.open()` validates `busyTimeoutMs` and `filePath`, automatically creates missing parent directories for file-backed databases, and opens the SQLite connection. It then turns on `PRAGMA busy_timeout` (to wait politely on lock contention) and `PRAGMA foreign_keys = ON` (because SQLite disables foreign-key enforcement by default).",
+          "tourOrder": 3
+        },
+        {
+          "title": "Query and Script Execution Methods",
+          "lineRange": [
+            91,
+            112
+          ],
+          "explanation": "`query`, `execute`, and `executeScript` expose async methods even though `node:sqlite` is synchronous, keeping the `Database` port ready for an async driver like PostgreSQL later. `query` and `execute` use prepared statements with bound parameters to prevent SQL injection, while `executeScript` runs multi-statement migration files.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Single-Level Transaction Management",
+          "lineRange": [
+            114,
+            151
+          ],
+          "explanation": "`transaction()` runs a callback between `BEGIN` and `COMMIT`, automatically rolling back if an error is thrown and rejecting nested transactions via `#transactionDepth`. If rolling back also fails, it throws an `AggregateError` containing both errors so neither the original bug nor the rollback failure is hidden.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Connection Shutdown and Guard",
+          "lineRange": [
+            153,
+            165
+          ],
+          "explanation": "`close()` is idempotent—calling it twice safely does nothing—and flips the private `#closed` flag before closing the native SQLite handle. Every database method calls `#assertOpen()` first so accidental queries after shutdown fail immediately with a clear error.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "apps/api/src/db/migrations.ts": {
+      "overview": "This module is PulseBoard's deterministic SQL migration engine, responsible for discovering numbered `.sql` files, verifying their integrity with SHA-256 checksums, and applying pending schema changes safely. It guarantees that every database instance evolves in the exact same order without silently running edited migrations.",
+      "sections": [
+        {
+          "title": "Migration Conventions, Schema, and Types",
+          "lineRange": [
+            1,
+            64
+          ],
+          "explanation": "This top section defines the `<NNN>_<snake_case>.sql` filename rule, resolves the default `migrations/` folder relative to the module so it works in both `src/` and `dist/`, and declares the `schema_migrations` bookkeeping table. It also exports `MigrationError` and the TypeScript interfaces describing migrations, results, and status reports.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Loading and Checksumming Migration Files",
+          "lineRange": [
+            66,
+            112
+          ],
+          "explanation": "`loadMigrations` reads all `.sql` files in a directory, sorts them alphabetically for deterministic order across operating systems, and rejects malformed names or duplicate version numbers. For each valid file, it computes a SHA-256 checksum of the SQL text so later runs can detect if an already-applied file was altered.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Transactional Migration Runner",
+          "lineRange": [
+            114,
+            174
+          ],
+          "explanation": "`runMigrations` ensures `schema_migrations` exists, compares disk checksums against recorded checksums, and aborts with a `MigrationError` if any applied migration was edited. Each pending migration then executes its SQL script and inserts its bookkeeping row inside a single database transaction so partial failures roll back cleanly.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Migration Status Inspection",
+          "lineRange": [
+            176,
+            194
+          ],
+          "explanation": "`getMigrationStatus` compares the versions recorded in `schema_migrations` against the files currently on disk. It returns `applied`, `pending`, and `orphaned` lists, which PulseBoard's `/ready` health check uses to confirm the database schema is healthy and up to date.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "apps/api/migrations/002_service_registry.sql": {
+      "overview": "This SQL migration creates the `services` and `heartbeats` tables that form the foundation of PulseBoard's service registry and live health tracking. Every registered service gets one row in `services`, while `heartbeats` stores only the latest heartbeat per service for fast status lookups.",
+      "sections": [
+        {
+          "title": "Migration Design Notes",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "The header comments document why `heartbeats` stores a single row per service rather than an unbounded log of every ping. Because each incoming heartbeat upserts the latest `received_at` timestamp, repeated or retried heartbeats safely refresh health state without bloating storage.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Services and Heartbeats Tables",
+          "lineRange": [
+            14,
+            25
+          ],
+          "explanation": "The `services` table stores each service's server-generated `id`, a `UNIQUE` name, an optional description, and a server-normalized `created_at` integer timestamp. The `heartbeats` table uses `service_id` as both primary key and foreign key with `ON DELETE CASCADE`, ensuring one heartbeat row per service that cleans up automatically if a service is removed.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "apps/api/migrations/004_incident_tracking.sql": {
+      "overview": "This SQL migration introduces the `incidents` table for deterministic incident tracking, starting with `SERVICE_STALE` staleness incidents. It enforces key lifecycle invariants directly in the database so incident history stays auditable and duplicate open incidents cannot be created for the same service.",
+      "sections": [
+        {
+          "title": "Incident Lifecycle Design Notes",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "These comments summarize the minimal incident schema (`id`, `service_id`, `incident_type`, `status`, `opened_at`, `resolved_at`) and its two core database rules. Keeping at most one open incident per service prevents alert flooding, while blocking deletion of services with incident history preserves audit trails.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Incidents Table and Open-Incident Index",
+          "lineRange": [
+            18,
+            30
+          ],
+          "explanation": "The `incidents` table links each incident to `services(id)` with `ON DELETE RESTRICT` so historical incidents are never silently wiped out when someone tries to remove a service. Below it, a partial unique index (`WHERE status = 'open'`) enforces the single-open-incident-per-service invariant atomically at the SQLite level.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "apps/api/src/config.ts": {
+      "overview": "This file reads, validates, and packages all environment variables needed to run the PulseBoard API server. Instead of letting the server start with broken settings and crash later, it checks every setting once at startup and reports all problems together. It acts as the single source of truth for network, database, CORS, authentication, rate-limiting, and webhook settings.",
+      "sections": [
+        {
+          "title": "Constants and ConfigError Class",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "This block defines the allowed runtime environments and log levels, along with a custom `ConfigError` class. `ConfigError` stores a list of every validation problem found and formats them into a readable bulleted message. Collecting errors in a dedicated error type lets startup code distinguish bad configuration from unexpected runtime bugs.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Configuration Interfaces",
+          "lineRange": [
+            33,
+            79
+          ],
+          "explanation": "These TypeScript interfaces describe the exact shape of the API configuration, grouped into logical sections like `DatabaseConfig`, `CorsConfig`, `AuthConfig`, and `RateLimitConfig`. Every property is marked `readonly` so other parts of the app cannot accidentally mutate settings after startup. Grouping related fields keeps the rest of the codebase clean and self-documenting.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Environment Variable Parsers",
+          "lineRange": [
+            81,
+            155
+          ],
+          "explanation": "Because environment variables always arrive as raw strings, these small helper functions safely convert them into trimmed strings, bounded integers, booleans, environments, and log levels. When a value is missing, each helper returns a sensible default; when a value is invalid, it records a clear message in the shared `issues` array instead of throwing immediately. This pattern lets the loader finish checking the remaining variables so operators can fix every mistake in one pass.",
+          "tourOrder": 4
+        },
+        {
+          "title": "CORS Origin Allowlist Validation",
+          "lineRange": [
+            157,
+            190
+          ],
+          "explanation": "`readOrigins` parses the comma-separated `CORS_ORIGINS` variable and validates every entry as a bare URL origin with no path, query string, or hash. It explicitly rejects the `*` wildcard so random websites cannot make browser requests to the PulseBoard API. Validating origins up front prevents subtle browser security misconfigurations in production.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Reading the API Package Version",
+          "lineRange": [
+            192,
+            224
+          ],
+          "explanation": "`readPackageVersion` determines the API version reported by health endpoints, first checking the `VERSION` environment variable and falling back to `package.json`. It locates `package.json` relative to `import.meta.url` so the path resolves identically during local TypeScript execution and from the compiled `dist/` folder. If the file cannot be read or lacks a string version, it throws a `ConfigError`.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Building and Validating Full Config",
+          "lineRange": [
+            226,
+            341
+          ],
+          "explanation": "`loadApiConfig` ties all the parsers together to build a complete `ApiConfig` object and checks cross-field rules—for example, requiring at least one CORS origin when CORS is enabled and a 16+ character operator token when auth is enabled. If any issues were collected along the way, it throws a single `ConfigError` listing every problem before the server ever opens a port. Otherwise, it returns the immutable, ready-to-use configuration.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "apps/api/src/server.ts": {
+      "overview": "This file is the composition root that boots and shuts down the PulseBoard API process. It loads configuration, opens the SQLite database, runs migrations, starts the background incident scheduler, and binds the Fastify HTTP server. Keeping startup logic here without top-level side effects lets tests import and exercise shutdown behavior without launching a real server.",
+      "sections": [
+        {
+          "title": "Imports and Shutdown Contracts",
+          "lineRange": [
+            1,
+            36
+          ],
+          "explanation": "The file imports the app builder, config loader, database and migration helpers, realtime event hub, and incident scheduler wiring. It also defines `ShutdownController` and `SignalSource`, a small interface matching `process.once` and `process.off`. Injecting `SignalSource` makes graceful shutdown easy to unit-test without sending real OS signals, which can behave inconsistently on Windows.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Graceful Signal Handling",
+          "lineRange": [
+            38,
+            93
+          ],
+          "explanation": "`registerShutdownHandlers` listens for `SIGINT` (Ctrl+C) and `SIGTERM` (container stop) and exposes a `signalsReceived` promise that resolves once the first signal arrives. A `shuttingDown` guard ensures repeated signals do not trigger duplicate shutdowns, while an `unref()`'d force-exit timer acts as a safety net if cleanup hangs past `shutdownTimeoutMs`. Its `dispose()` method clears the timer and removes listeners so clean exits never leave dangling handles.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Composition Root and Startup",
+          "lineRange": [
+            95,
+            165
+          ],
+          "explanation": "`main()` wires the entire backend together in a strict order: load config, open SQLite, load migrations, construct the `SERVICE_STALE` incident scheduler, build the Fastify app, and run migrations if `autoMigrate` is enabled. Only after the schema is ready does it arm shutdown handlers, start the incident scheduler, and bind the HTTP listener. It then pauses at `await shutdown.signalsReceived` until the process is asked to stop.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Unconditional Cleanup on Exit",
+          "lineRange": [
+            166,
+            185
+          ],
+          "explanation": "The `finally` block guarantees a single, deterministic teardown path whether the server stopped cleanly or crashed midway through startup. It disposes signal handlers, stops the incident scheduler, closes the Fastify HTTP server, shuts down the realtime event hub, and closes the SQLite connection in reverse order. This prevents resource leaks and database lock issues on restart.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "apps/api/src/app.ts": {
+      "overview": "This file assembles the Fastify HTTP application by connecting shared dependencies, middleware, and every domain route module. Separating `buildApp()` from `app.listen()` allows automated tests to send in-memory HTTP requests via `app.inject()` without opening network sockets. It also enforces clear resource ownership so borrowed resources like the database are never closed unexpectedly.",
+      "sections": [
+        {
+          "title": "Imports and App Dependency Contract",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "The top of the file imports all route registration modules, Fastify plugins, and supporting services, then defines `BuildAppDependencies`. Required dependencies like `config` and `database` are passed in explicitly, while optional hooks like `clock`, `startedAt`, `eventHub`, and `notificationFetchImpl` let tests run deterministically in isolation. Notice the comment noting that `database` is borrowed and never closed by `buildApp`.",
+          "tourOrder": 4
+        },
+        {
+          "title": "App Construction and Lifecycle Hooks",
+          "lineRange": [
+            58,
+            98
+          ],
+          "explanation": "`buildApp` fills in default implementations for any omitted optional dependencies, creates a `notificationDispatcher` wired to service mute checks, and instantiates Fastify using `buildServerOptions(config)`. It tracks whether it created its own `eventHub` and `notificationDispatcher` via `ownsEventHub` and `ownsDispatcher` flags. An `onClose` hook cleans up only the resources this app instance actually owns.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Cross-Cutting Middleware Setup",
+          "lineRange": [
+            100,
+            121
+          ],
+          "explanation": "Before mounting domain endpoints, the app installs global error handling, optional CORS with the configured origin allowlist, rate limiting, and authentication routes. Registering these first ensures every downstream route inherits consistent error formatting, browser security headers, and abuse protection.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Domain Route Registration",
+          "lineRange": [
+            123,
+            190
+          ],
+          "explanation": "The remainder of `buildApp` registers each feature's routes—health checks, services, measurements, metrics, dependencies, incidents, notifications, mutes, markers, and WebSockets—passing only the dependencies each module needs. Keeping each domain in its own route file keeps `app.ts` readable as a high-level map of the entire HTTP API.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "apps/api/src/http/services.ts": {
+      "overview": "This file defines the HTTP endpoints for registering monitored services, listing them, inspecting a single service's health, and ingesting heartbeats. It sits at the HTTP boundary: it validates incoming payloads with Fastify JSON schemas, delegates persistence to the service repository, broadcasts realtime events, and notifies the incident scheduler. Keeping business logic in repositories keeps these route handlers concise and focused on HTTP contracts.",
+      "sections": [
+        {
+          "title": "Route Dependencies and Setup",
+          "lineRange": [
+            1,
+            29
+          ],
+          "explanation": "This section imports repository helpers, ID validation patterns, shared response types, and `AppError`, then declares `ServiceRouteDependencies`. `registerServiceRoutes` extracts `database` and `clock` so all four endpoints share the same injected dependencies without relying on global singletons.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Creating and Listing Services",
+          "lineRange": [
+            31,
+            102
+          ],
+          "explanation": "`POST /services` validates the service `name` and optional `description`, saves the new service via `createService`, publishes a `service.registered` realtime event, and responds with HTTP 201. `GET /services` returns the full list of registered services using a response schema that guarantees a consistent JSON envelope. Defining schemas directly on each route lets Fastify reject malformed requests automatically.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Heartbeat Ingestion and Scheduling",
+          "lineRange": [
+            104,
+            199
+          ],
+          "explanation": "`POST /services/:serviceId/heartbeats` verifies the service exists, validates the optional client `timestamp` as a non-negative integer, and persists the heartbeat with `recordHeartbeat`. It then broadcasts a `service.heartbeat` event and nudges `incidentScheduler.scheduleService` to re-evaluate staleness. Wrapping the scheduler call in a `try/catch` ensures a background scheduling error never breaks the heartbeat API response.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Fetching Detailed Service Status",
+          "lineRange": [
+            201,
+            281
+          ],
+          "explanation": "`GET /services/:serviceId` looks up a service's metadata, computed health status (`healthy`, `stale`, or `unknown`), and latest heartbeat via `getServiceDetail`. If the service does not exist, it throws a 404 `NOT_FOUND` `AppError` so the global error handler returns a uniform error payload. Otherwise, it omits `latestHeartbeat` when absent and returns HTTP 200.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "apps/api/src/services/measurement-service.ts": {
+      "overview": "This file implements the service layer for ingesting and querying time-series measurements in PulseBoard. It enforces strict input validation on metric names, numeric values, timestamps, and time ranges, and manages tamper-resistant cursor pagination. By keeping validation, normalization, and cursor encoding here, the underlying SQL repository stays small and focused purely on database queries.",
+      "sections": [
+        {
+          "title": "Validation Limits and Cursor Shape",
+          "lineRange": [
+            1,
+            56
+          ],
+          "explanation": "This header defines the hard safety limits for measurements: a maximum page size of 1,000 rows, a 365-day maximum query span, a strict metric-name regex, and a 60-second tolerance for future client timestamps. It also declares `EncodedCursor`, which stores both the pagination boundary (`eventTimestamp`, `receivedAt`, `id`) and a `fingerprint` of the query parameters that produced it.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Validating Measurement Ingestion Requests",
+          "lineRange": [
+            71,
+            204
+          ],
+          "explanation": "`validateMeasurementRequest` trims and checks the metric name (disallowing leading `.` or `-`), verifies `value` is a finite number, and rejects any unexpected body keys. If the caller omits `timestamp`, it defaults to the server clock `nowMs`; otherwise it checks that the timestamp is a non-negative integer at most 60 seconds in the future. Returning normalized `ServerTimestamp` values ensures consistent storage downstream.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Encoding and Decoding Pagination Cursors",
+          "lineRange": [
+            206,
+            396
+          ],
+          "explanation": "`encodeCursor` serializes a row's position and query fingerprint into a URL-safe `base64url` token, while `decodeCursor` reverses the process defensively. Because cursors come back from untrusted clients, `decodeCursor` parses the JSON as `unknown` and validates every field type, measurement ID format, and allowed key set on both the outer object and nested fingerprint. Any corruption or tampering immediately raises a 400 `VALIDATION_ERROR`.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Matching Cursors to Query Fingerprints",
+          "lineRange": [
+            398,
+            480
+          ],
+          "explanation": "`validateCursorFingerprint` compares a decoded cursor's fingerprint against the current request's `serviceId`, `metric`, `from`, `to`, and `limit`. If any parameter changed between pages, it rejects the request with a clear error message. This prevents clients from accidentally mixing pagination tokens across different filters and receiving skipped or duplicated rows.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Parsing and Normalizing List Queries",
+          "lineRange": [
+            482,
+            769
+          ],
+          "explanation": "`parseListQuery` validates optional `metric`, `from`, `to`, `limit`, and `cursor` query parameters and normalizes half-open time ranges into bounded intervals of at most 365 days. For example, supplying only `from` automatically derives `to` capped at `now + 60s`, with overflow checks to protect against extreme integer values. Finally, it decodes any cursor and validates its fingerprint against these canonical normalized bounds.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Creating and Listing Measurements",
+          "lineRange": [
+            771,
+            860
+          ],
+          "explanation": "`createMeasurement` validates a single measurement, generates a unique ID, inserts it into SQLite, and returns the API response shape. `listMeasurementsForService` parses the query, delegates keyset pagination to the repository, maps rows to response objects, and encodes `nextCursor` only when the repository's `limit + 1` lookahead confirms more rows exist.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "apps/api/src/services/metric-aggregation.ts": {
+      "overview": "This file computes summary statistics—such as min, max, average, 95th percentile (`p95`), and latest value—for a service's recent measurements. It powers both the metric summary API endpoint and the threshold rule evaluator. Separating the pure math (`computeMetricAggregate`) from SQL fetching makes the statistical calculations deterministic and straightforward to test.",
+      "sections": [
+        {
+          "title": "Window Constants and Sample Types",
+          "lineRange": [
+            1,
+            31
+          ],
+          "explanation": "This block sets the allowed aggregation window bounds—defaulting to 5 minutes, with a minimum of 1 second and a maximum of 24 hours—and defines the internal sample and database row shapes. It also provides `roundStat`, which rounds averages to six decimal places to avoid noisy floating-point artifacts in JSON responses.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Pure Metric Aggregate Calculation",
+          "lineRange": [
+            33,
+            81
+          ],
+          "explanation": "`computeMetricAggregate` filters out non-finite values, sorts the remaining numbers, and calculates `count`, `min`, `max`, `avg`, and nearest-rank `p95`. To pick `latestValue` deterministically even when two samples share a timestamp, it compares `(eventTimestamp, receivedAt, id)` in order. Returning `null` when no valid samples exist lets callers cleanly skip empty metrics.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Validating Summary Time Windows",
+          "lineRange": [
+            83,
+            103
+          ],
+          "explanation": "`normalizeWindowMs` converts an optional query string or number into a validated millisecond window, falling back to the 5-minute default when omitted. If the value is not an integer within the allowed 1-second to 24-hour range, it throws a 400 `VALIDATION_ERROR`. Centralizing this check keeps HTTP routes and background evaluators aligned on the same window rules.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Querying and Grouping Service Metrics",
+          "lineRange": [
+            105,
+            161
+          ],
+          "explanation": "`getServiceMetricSummary` computes the `[from, to]` window ending at `nowMs` and queries SQLite for matching measurements, optionally narrowed to a single metric name. It groups the sorted rows by metric name in a `Map`, runs `computeMetricAggregate` on each group, and returns the assembled `MetricSummaryResponse` with normalized server timestamps.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "apps/api/src/services/metric-rules.ts": {
+      "overview": "This file manages metric threshold alert rules and evaluates them to automatically open or resolve `METRIC_THRESHOLD` incidents. Operators can create, update, list, and delete rules per service and metric, while the evaluator checks live metric averages against those thresholds. It bridges raw metric aggregation with PulseBoard's incident lifecycle and realtime event stream.",
+      "sections": [
+        {
+          "title": "Rule Types and Row Mapping",
+          "lineRange": [
+            1,
+            53
+          ],
+          "explanation": "This section imports shared metric/incident types, incident persistence helpers, and `getServiceMetricSummary`, then defines the database row shape `MetricRuleRow` and `ThresholdEvaluation` verdict type. `mapRow` translates snake_case SQLite columns into camelCase `MetricRuleResponse` objects with properly typed `ServerTimestamp` values.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Pure Threshold Evaluation Logic",
+          "lineRange": [
+            55,
+            77
+          ],
+          "explanation": "`evaluateRuleThreshold` is a pure function that compares a rule's threshold against an aggregated metric window. If there is no aggregate or fewer samples than `minSamples`, it returns `'insufficient'` so sparse data does not trigger false alarms. Otherwise it compares `aggregate.avg` using `gt`, `gte`, `lt`, or `lte` and returns `'breached'` or `'normal'`.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Creating and Updating Metric Rules",
+          "lineRange": [
+            79,
+            178
+          ],
+          "explanation": "`upsertMetricRule` validates the metric name, comparison operator, finite threshold, time window, and `minSamples` count before touching the database. It enforces one rule per `(service_id, metric)` pair by updating an existing row in place or inserting a new one with a generated ID. Upserting makes the API idempotent and easy for UI forms to save changes.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Listing and Deleting Rules",
+          "lineRange": [
+            180,
+            212
+          ],
+          "explanation": "`listMetricRules` fetches all rules for a service in deterministic order (`metric ASC, id BINARY ASC`) and maps them to API responses. `deleteMetricRule` checks whether the rule belongs to the specified service before deleting it and returns a boolean indicating whether anything was removed, allowing routes to return a 404 when appropriate.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Evaluating Rules and Managing Incidents",
+          "lineRange": [
+            214,
+            311
+          ],
+          "explanation": "`evaluateServiceMetricRules` loops over every rule for a service, aggregates its configured window, and collects any breached rules as structured `IncidentEvidence`. If at least one rule is breached and no `METRIC_THRESHOLD` incident is open, it opens a new incident with full breach evidence and publishes `incident.opened`. If no rules are breached, at least one evaluated as `'normal'`, and an incident is open, it resolves the incident and publishes `incident.resolved`.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "apps/api/src/incident-service.ts": {
+      "overview": "This file serves as a lightweight barrel and compatibility facade for PulseBoard's incident domain. It re-exports incident ID validators, generators, and row types from their canonical modules without importing any HTTP framework. Keeping this clean re-export surface lets older callers and tests keep working while the core implementation lives in focused submodules.",
+      "sections": [
+        {
+          "title": "Module Purpose and Public Re-exports",
+          "lineRange": [
+            1,
+            35
+          ],
+          "explanation": "The file opens with maintainer notes documenting key invariants—such as never editing applied migrations and keeping cursor pagination consistent with measurements using `BINARY` collation. It then re-exports `isValidIncidentId`, `INCIDENT_ID_PATTERN`, `SERVICE_ID_PATTERN`, `createIncidentId`, and `IncidentRow`, along with the `isValidLocalIncidentId` alias. Centralizing these exports gives callers a single framework-free import point.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Backward-Compatible Incident Type Contracts",
+          "lineRange": [
+            37,
+            47
+          ],
+          "explanation": "This short section exports the `IncidentStatus` (`'open' | 'resolved'`) and `IncidentType` (`'SERVICE_STALE' | 'METRIC_THRESHOLD'`) union types for backward compatibility. As the comment explains, the authoritative public request and response contracts live in `@pulseboard/shared`, while these local aliases keep internal backend modules concise.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "apps/api/src/wiring/incident-wiring.ts": {
+      "overview": "This file implements the background incident scheduler that continuously checks whether services have gone stale and opens or resolves `SERVICE_STALE` incidents. It connects startup reconciliation, periodic timer sweeps, and heartbeat-triggered evaluations into one coordinated lifecycle without coupling to Fastify. Its coalescing queue prevents overlapping evaluations for the same service from racing against each other.",
+      "sections": [
+        {
+          "title": "Scheduler Options, State, and Handle",
+          "lineRange": [
+            1,
+            57
+          ],
+          "explanation": "This section defines the configuration (`IncidentSchedulerOptions`), mutable tracking state (`IncidentSchedulerState`), and public control surface (`IncidentSchedulerHandle`). Tracking `activeByService` and `pendingByService` in an explicit state object created by `createIncidentSchedulerState()` makes concurrency behavior transparent and easy to inspect in tests.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Periodic Service Sweep Timer",
+          "lineRange": [
+            59,
+            129
+          ],
+          "explanation": "Inside `createIncidentScheduler`, `startPeriodicTick` runs a recursive `setTimeout` loop every `tickIntervalMs` instead of `setInterval` so a slow database sweep can never stack up overlapping ticks. A `sweeping` guard skips re-entry, and each tick reads all service IDs in sorted order and feeds them into `scheduleServiceInternal`. `onArmTimer` and `onCancelTimer` callbacks let callers observe timer lifecycle cleanly.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Coalesced Per-Service Evaluation Queue",
+          "lineRange": [
+            131,
+            156
+          ],
+          "explanation": "`scheduleServiceInternal` ensures at most one evaluation runs per service at any instant. If a heartbeat or tick arrives while a service is already being evaluated, it records a single pending entry rather than spawning parallel database queries. As soon as the active evaluation finishes, its `finally` handler checks `pendingByService` and runs one follow-up pass if needed.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Evaluating Service Health and Incidents",
+          "lineRange": [
+            158,
+            239
+          ],
+          "explanation": "`evaluateService` loads the service, its latest heartbeat timestamp, and any currently open incident, then asks the pure `classifyServiceStatus` and `decide` functions what action to take. Depending on the decision, it either does nothing, resolves the open incident and publishes `incident.resolved`, or creates a new `SERVICE_STALE` incident and publishes `incident.opened`. Any unexpected error is caught and logged so background failures never crash the server or disrupt heartbeat ingestion.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Startup Reconciliation and Clean Shutdown",
+          "lineRange": [
+            241,
+            279
+          ],
+          "explanation": "The returned handle exposes `start()`, `stop()`, and `scheduleService()`. On `start()`, the scheduler reconciles every existing service immediately before arming the first periodic tick so stale services are caught right after a restart. On `stop()`, it flips `shutdown`, cancels the timer, clears queued work, and awaits all `inFlight` promises so the database is never closed while an evaluation is still writing.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "apps/api/src/services/dependency-service.ts": {
+      "overview": "This file models PulseBoard's directed service dependency graph and computes upstream and downstream blast-radius impact. It enforces graph integrity by blocking self-dependencies, duplicates, and circular dependencies before inserting edges into SQLite. Separating pure breadth-first search (BFS) graph algorithms from database queries makes cycle detection and reachability analysis fast and deterministic.",
+      "sections": [
+        {
+          "title": "Dependency Types and Row Shapes",
+          "lineRange": [
+            1,
+            33
+          ],
+          "explanation": "This header imports shared graph response types, status classification logic, and service lookups, and sets the 30-second default staleness threshold. It defines internal row interfaces for edges and service nodes plus `SimpleEdge`, a minimal edge representation used by the pure graph algorithms below.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Cycle Detection Before Adding Edges",
+          "lineRange": [
+            35,
+            74
+          ],
+          "explanation": "`wouldCreateCycle` is a pure BFS check that determines whether adding `serviceId -> dependsOnServiceId` would introduce a loop. It builds an adjacency list from existing edges and walks outgoing dependencies starting from `dependsOnServiceId`; if it can reach `serviceId`, adding the edge would close a cycle. Keeping the dependency graph acyclic ensures impact analysis always terminates cleanly and remains easy to reason about.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Upstream and Downstream Graph Traversal",
+          "lineRange": [
+            76,
+            117
+          ],
+          "explanation": "`computeReachableIds` performs a BFS from `startId` in either direction: `'upstream'` follows edges to find every service `startId` relies on, while `'downstream'` reverses edges to find the blast radius of services that depend on `startId`. It tracks visited nodes to avoid redundant work and sorts the resulting IDs lexicographically so API output is always stable.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Loading Graph Edges and Nodes",
+          "lineRange": [
+            119,
+            156
+          ],
+          "explanation": "`listAllEdges` reads every directed edge sorted by `(service_id, depends_on_service_id)` with `BINARY` collation. `listAllNodes` joins `services` with their latest heartbeat and a subquery counting open incidents, then computes each node's current health status using `classifyServiceStatus`. Fetching these together gives the UI a complete snapshot of topology and health.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Adding and Removing Service Dependencies",
+          "lineRange": [
+            158,
+            244
+          ],
+          "explanation": "`addServiceDependency` runs a strict guard sequence: it rejects self-edges (400), checks both services exist in parallel (404), rejects duplicate edges (409), and runs `wouldCreateCycle` (409) before inserting the new row. `removeServiceDependency` checks whether the edge exists, deletes it, and returns a boolean so the HTTP layer knows whether to return 204 or 404.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Building the Graph and Impact Analysis",
+          "lineRange": [
+            246,
+            301
+          ],
+          "explanation": "`getDependencyGraph` loads all nodes and edges in parallel for the topology view. `getServiceImpact` verifies the target service exists, computes its transitive `upstream` and `downstream` node lists via `computeReachableIds`, and filters `upstream` into `affectedUpstream` for any dependency that is currently stale or has open incidents. This immediately highlights probable root causes during an outage.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "apps/api/src/http/dependency-routes.ts": {
+      "overview": "This file exposes PulseBoard's service dependency graph and blast-radius impact endpoints over HTTP. It binds four REST routes to Fastify, validates service IDs using JSON schemas, and delegates all graph integrity checks and traversals to `dependency-service.ts`. Keeping these handlers thin ensures consistent status codes (200, 201, 204, 404) with zero duplicated business logic.",
+      "sections": [
+        {
+          "title": "Route Registration and Full Graph",
+          "lineRange": [
+            1,
+            36
+          ],
+          "explanation": "This block defines `DependencyRouteDependencies` and registers `GET /dependencies/graph`, which fetches the full set of service nodes and dependency edges at `clock.now()`. Passing `clock.now()` from the injected clock ensures node staleness calculations stay deterministic in tests.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Adding a Service Dependency Edge",
+          "lineRange": [
+            38,
+            72
+          ],
+          "explanation": "`POST /services/:serviceId/dependencies` uses Fastify's JSON schema validation to ensure both `serviceId` and `body.dependsOnServiceId` match `SERVICE_ID_PATTERN` and that no extra properties are sent. It calls `addServiceDependency` and returns HTTP 201 with the created edge, letting `AppError` handle 400, 404, and 409 conflict cases automatically.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Deleting a Dependency Edge",
+          "lineRange": [
+            74,
+            102
+          ],
+          "explanation": "`DELETE /services/:serviceId/dependencies/:dependsOnServiceId` validates both path parameters and calls `removeServiceDependency`. If no matching edge existed, it throws a 404 `NOT_FOUND` `AppError`; otherwise it returns HTTP 204 No Content to follow standard REST conventions.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Querying Service Blast Radius Impact",
+          "lineRange": [
+            104,
+            123
+          ],
+          "explanation": "`GET /services/:serviceId/impact` validates the `serviceId` parameter and delegates to `getServiceImpact`, returning HTTP 200 with the service's upstream dependencies, downstream blast radius, and any unhealthy upstream services.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "apps/api/src/realtime/event-hub.ts": {
+      "overview": "This file implements an in-memory publish/subscribe hub for PulseBoard's real-time domain events, such as new heartbeats, measurements, and incidents. Other parts of the API publish events here without needing to know who is listening, while features like the WebSocket server and webhook dispatcher subscribe to react immediately. Keeping the hub explicitly owned with a clear close() method ensures clean shutdown and prevents memory leaks during tests and server restarts.",
+      "sections": [
+        {
+          "title": "Pub/Sub Hub Contract",
+          "lineRange": [
+            1,
+            14
+          ],
+          "explanation": "Defines the listener callback type and the `RealtimeEventHub` interface with `subscribe`, `publish`, `subscriberCount`, and `close`. Typing events with `RealtimeDomainEvent` from `@pulseboard/shared` ensures every publisher and subscriber agrees on the exact event shapes. Returning an unsubscribe function from `subscribe` makes cleanup straightforward for callers.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Subscribing With Cleanup Functions",
+          "lineRange": [
+            16,
+            29
+          ],
+          "explanation": "Creates the hub using a JavaScript `Set` to store active listeners and a `closed` flag to track shutdown state. When `subscribe` is called, it adds the listener and returns a dedicated function that removes just that listener. If the hub is already closed, it returns a harmless no-op function so late callers cannot register dangling callbacks.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Safe Event Broadcasting",
+          "lineRange": [
+            31,
+            40
+          ],
+          "explanation": "Delivers each published event to a shallow copy of the current listeners (`[...listeners]`) so a listener unsubscribing mid-broadcast does not skip other listeners. Each callback runs inside a `try/catch` block so a broken subscriber can never crash the hub or interrupt an HTTP request that triggered the event.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Subscriber Tracking And Shutdown",
+          "lineRange": [
+            42,
+            51
+          ],
+          "explanation": "Exposes `subscriberCount` as a read-only getter so monitoring and tests can verify that subscriptions are cleaned up properly. Calling `close()` marks the hub as closed and clears all stored listeners, guaranteeing deterministic teardown when the server shuts down.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "apps/api/src/http/ws-routes.ts": {
+      "overview": "This file registers the `/ws` WebSocket endpoint on the Fastify API server so connected browsers can receive live updates without polling. It enforces origin checks, operator authentication, connection limits, and message validation before forwarding events from the `RealtimeEventHub`. It also tracks every open socket so connections close cleanly when clients disconnect or the server shuts down.",
+      "sections": [
+        {
+          "title": "WebSocket Constants And Helpers",
+          "lineRange": [
+            1,
+            48
+          ],
+          "explanation": "Declares the dependencies interface and safety limits, including a default cap of 200 concurrent connections and a 4 KB max client message size. `eventServiceId` extracts the relevant service ID from any domain event so sockets can filter events to a single service. `sendJson` checks that the socket is still open before writing and swallows send race errors because the close handler handles cleanup.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Plugin Setup And Shutdown Hook",
+          "lineRange": [
+            60,
+            84
+          ],
+          "explanation": "Registers `@fastify/websocket` with the payload limit and maintains an `activeSockets` set owned by this route registration. An `onClose` hook iterates over every active socket when the Fastify server shuts down and closes each one with code `1001`, preventing hanging connections during restarts or test teardown.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Connection Security And Limits",
+          "lineRange": [
+            86,
+            117
+          ],
+          "explanation": "When a client connects to `GET /ws`, the handler first checks the HTTP `Origin` header against the CORS allowlist to prevent cross-site WebSocket hijacking. If authentication is enabled, it validates a bearer token from either the `Authorization` header or the `?token=` query parameter and requires the `operator` role. Finally, it rejects connections with code `1013` if the server has already reached `maxConnections`.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Event Subscription And Cleanup",
+          "lineRange": [
+            119,
+            139
+          ],
+          "explanation": "Adds the accepted socket to `activeSockets` and subscribes it to the `RealtimeEventHub`, optionally filtering events by a per-socket `serviceFilter`. A guarded `cleanup` function unsubscribes from the hub and removes the socket from `activeSockets` at most once. Binding `cleanup` to both `close` and `error` events prevents leaked subscriptions.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Client Message Handling And Handshake",
+          "lineRange": [
+            141,
+            173
+          ],
+          "explanation": "Converts incoming binary or buffer WebSocket frames into UTF-8 text and validates them with `parseClientRealtimeMessage` from `@pulseboard/shared`. Invalid frames receive a structured `INVALID_MESSAGE` error, `ping` frames receive a `pong` with the server timestamp, and subscription messages update `serviceFilter`. Right after attaching handlers, the server sends a `connected` message so the client knows the stream is live.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "apps/api/src/services/notification-service.ts": {
+      "overview": "This file manages PulseBoard's outbound webhook notifications for incident events, including configuration storage, delivery history, and SSRF-safe HTTP delivery. It subscribes to `incident.opened` and `incident.resolved` events on the `RealtimeEventHub` and posts JSON payloads to the configured webhook URL without blocking incident processing. To protect internal networks, it validates URLs, blocks private IP ranges, forbids redirects, and pins sockets directly to pre-validated IP addresses.",
+      "sections": [
+        {
+          "title": "Types And Dispatcher Options",
+          "lineRange": [
+            1,
+            108
+          ],
+          "explanation": "Defines database row interfaces, webhook destination policy options, and injectable transport and DNS resolver types. Designing `NotificationDispatcherOptions` around injected dependencies (`database`, `clock`, `eventHub`, `transport`, `resolveHost`, and `isServiceMuted`) makes complex security and failure scenarios easy to test deterministically without making real network calls.",
+          "tourOrder": 8
+        },
+        {
+          "title": "DNS-Pinned Outbound Webhook Transport",
+          "lineRange": [
+            118,
+            223
+          ],
+          "explanation": "`createPinnedWebhookTransport` sends outbound POST requests using Node's `node:http` and `node:https` modules with a custom `lookup` function. Instead of letting Node perform a second DNS lookup (which could be exploited via DNS rebinding), it forces the socket to connect strictly to the IP addresses already approved by the security policy. At the same time, it preserves the original hostname for the `Host` header, TLS SNI, and strict certificate verification.",
+          "tourOrder": 8
+        },
+        {
+          "title": "SSRF Protection And IP Checks",
+          "lineRange": [
+            225,
+            349
+          ],
+          "explanation": "Implements static and IP-level SSRF defenses by blocking localhost, cloud metadata domains, `.local`/`.internal` suffixes, and non-public IPv4 and IPv6 ranges (including IPv4-mapped IPv6 addresses). `checkStaticDestinationPolicy` also enforces HTTPS by default, rejects embedded credentials in URLs, and checks an optional hostname allowlist. Validating both before saving settings and at delivery time prevents bypasses.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Settings And Delivery Persistence",
+          "lineRange": [
+            351,
+            456
+          ],
+          "explanation": "Provides database functions to read and upsert the single `notification_settings` row, list recent delivery attempts, and record each delivery result. `updateNotificationConfig` validates the webhook URL against the destination policy and ensures notifications cannot be enabled with an empty URL. Recording every attempt in `notification_deliveries` gives operators full visibility into failed or blocked webhooks.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Dispatcher Setup And Payload Delivery",
+          "lineRange": [
+            463,
+            591
+          ],
+          "explanation": "`createNotificationDispatcher` wires up the chosen transport and defines `deliverPayload`, which runs the full static policy check, DNS resolution, private-IP rejection, and pinned HTTP POST. It treats 2xx responses as `delivered`, rejects 3xx redirects explicitly, and records descriptive error messages for any failure. Errors are caught and logged to the database so a broken webhook never disrupts incident tracking.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Incident Subscription, Testing, And Shutdown",
+          "lineRange": [
+            593,
+            718
+          ],
+          "explanation": "Subscribes to `incident.opened` and `incident.resolved` events on the event hub, skipping delivery if notifications are disabled or the service is muted. Each background delivery promise is tracked in an `inFlight` set so `drain()` and `close()` can wait for active deliveries to finish cleanly. It also exposes `sendTestNotification()` so operators can verify their webhook setup on demand.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "apps/api/src/auth/auth-service.ts": {
+      "overview": "This file implements authentication and authorization for the PulseBoard API, supporting both a global operator token and per-service ingestion tokens. Raw tokens are never stored in the database; instead, they are hashed with SHA-256 and compared safely to prevent timing attacks and credential leaks. It also enforces strict role-based boundaries so service tokens can only push telemetry for their own service.",
+      "sections": [
+        {
+          "title": "Token Hashing And Timing-Safe Checks",
+          "lineRange": [
+            1,
+            48
+          ],
+          "explanation": "Defines the `AuthPrincipal` union (`operator` or service-scoped `service`) and helper functions for hashing and parsing tokens. `timingSafeTokenEqual` hashes both strings to fixed-length SHA-256 digests before calling `crypto.timingSafeEqual`, preventing attackers from guessing the operator token length or characters by measuring response times. `extractBearerToken` cleanly parses the `Authorization: Bearer <token>` header.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Resolving Bearer Tokens To Principals",
+          "lineRange": [
+            54,
+            83
+          ],
+          "explanation": "`authenticateToken` checks whether a raw bearer token matches the configured operator token first, and if not, hashes it and looks for an active (non-revoked) row in `service_tokens`. Returning a typed `AuthPrincipal` or `null` lets HTTP middleware and WebSocket routes share the exact same authentication logic.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Service Token Lifecycle Operations",
+          "lineRange": [
+            95,
+            190
+          ],
+          "explanation": "Provides `createServiceToken`, `listServiceTokens`, and `revokeServiceToken` for managing scoped ingestion tokens. When creating a token, it generates 24 cryptographically random bytes prefixed with `pb_svc_`, stores only its SHA-256 hash in the database, and returns the raw token once to the caller. Revocation sets a `revoked_at` timestamp rather than deleting the row so audit history is preserved.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Request Authorization Rules",
+          "lineRange": [
+            192,
+            213
+          ],
+          "explanation": "`isAuthorizedForHttpRequest` decides whether an authenticated principal may perform a given HTTP request. Operators have full access, whereas service tokens are restricted strictly to `POST` requests targeting `/services/<their-own-serviceId>/(heartbeats|measurements|markers)`. This prevents a compromised service token from reading other services' data or modifying global settings.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "apps/api/src/http/rate-limit.ts": {
+      "overview": "This file implements an in-memory fixed-window HTTP rate limiter registered as Fastify lifecycle hooks. It protects the PulseBoard API from request floods while exempting health probes and CORS preflight requests so infrastructure checks never trigger false outages. Because it relies on an injected `Clock` and cleans up its state on server close, its behavior is completely deterministic in automated tests.",
+      "sections": [
+        {
+          "title": "Rate Limiter Types And Exemptions",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "Defines the `Bucket` counter shape, a set of exempt health-check paths (`/health` and `/ready`), and a `MAX_TRACKED_KEYS` cap of 10,000 IP keys to bound memory usage. `stripQuery` removes query parameters from URLs so paths like `/health?v=1` still match the exemption list accurately.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Registering Hooks And Exempt Routes",
+          "lineRange": [
+            29,
+            46
+          ],
+          "explanation": "`registerRateLimit` exits immediately if rate limiting is disabled in config, and otherwise creates a per-app `Map` of IP buckets. It registers an `onClose` hook to clear the map on shutdown and an `onRequest` hook that bypasses `OPTIONS` preflight requests and `GET` health/readiness probes.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Fixed-Window Counting And Eviction",
+          "lineRange": [
+            48,
+            84
+          ],
+          "explanation": "For each request, it looks up or resets the client IP's bucket using the injected `clock.now()`. If the map reaches `MAX_TRACKED_KEYS`, it evicts expired buckets first and then the oldest entry so memory stays bounded under IP-spoofing floods. It attaches standard `x-ratelimit-limit` and `x-ratelimit-remaining` headers, and if the limit is exceeded, adds `retry-after` and throws a `429 RATE_LIMITED` `AppError`.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "apps/web/src/App.tsx": {
+      "overview": "This file is the root React component of the PulseBoard web dashboard, coordinating navigation, authentication, URL state synchronization, initial data loading, and live WebSocket updates. It acts as the top-level state owner that connects the API client and real-time stream to the Overview, Incidents, Dependencies, and Notifications views. Dependencies like `client` and `connectRealtime` are passed in as props so the entire dashboard can be tested cleanly without module mocking.",
+      "sections": [
+        {
+          "title": "App Props And Core State",
+          "lineRange": [
+            44,
+            129
+          ],
+          "explanation": "Declares `AppProps` for dependency injection and initializes top-level React state for active view, theme, authentication, health, services list, selected service/incident/metric, and live activity events. Initial navigation selections are hydrated from `window.location.search` via `parseInvestigationUrl` so deep links open directly to the right context.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Navigation Gliders And Scroll Effects",
+          "lineRange": [
+            130,
+            326
+          ],
+          "explanation": "Manages the animated pill gliders for the top navigation bar and left icon rail using refs, `useLayoutEffect`, `ResizeObserver`, and the Web Animations API, while respecting `prefers-reduced-motion`. It also sets up a `requestAnimationFrame`-throttled scroll listener that updates CSS custom properties for the scroll progress bar and header elevation.",
+          "tourOrder": 10
+        },
+        {
+          "title": "URL State Sync And History",
+          "lineRange": [
+            327,
+            405
+          ],
+          "explanation": "Tracks narrow-viewport responsive breakpoints, applies the active light/dark theme to `document.documentElement`, and synchronizes investigation state (view, service, incident, metric, window) with the browser URL using `history.replaceState` and `history.pushState`. A `popstate` listener restores state when the user clicks browser Back or Forward, making investigation links shareable and bookmarkable.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Initial Data And Auth Loading",
+          "lineRange": [
+            407,
+            502
+          ],
+          "explanation": "Fetches `/health`, `/auth/status`, services, dependency graph metadata, and open incidents whenever `client` or `refreshToken` changes, using an `AbortController` and `active` flag to cancel stale requests on unmount. If the API requires authentication and the user is not signed in, it switches to the operator sign-in gate. It also detects invalid `?service=` deep links and stores the missing ID so a recovery banner can be shown.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Live WebSocket Event Stream",
+          "lineRange": [
+            504,
+            646
+          ],
+          "explanation": "Connects to the real-time WebSocket stream when available and authenticated, updating service lists, heartbeat statuses, open incident counts, live activity entries, and detail refresh tokens in response to incoming server events. If the connection drops and later reconnects, it increments `refreshToken` to reconcile any state changes missed while offline.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Interaction, Auth, And Theme Handlers",
+          "lineRange": [
+            648,
+            896
+          ],
+          "explanation": "Defines memoized callbacks for selecting services, jumping to incident evidence, copying shareable investigation links, and signing in or out with an operator bearer token. `handleToggleTheme` switches between dark and light themes and uses the View Transitions API for a smooth circular reveal when supported and motion is allowed.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Layout Shell And Active Views",
+          "lineRange": [
+            898,
+            1335
+          ],
+          "explanation": "Renders the accessible app shell including the skip link, top navigation bar, quick-nav side rail, API/stream status banners, and main workspace. Depending on auth state and `activeView`, it renders either the operator sign-in form or the active workspace panel (`Overview` with `ServicesPanel` and `ServiceDetailPanel`, `Dependencies`, `Incidents`, or `Notifications`).",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "apps/web/src/api/client.ts": {
+      "overview": "This file is the web application's single HTTP client for talking to the PulseBoard API. It wraps `fetch` with bearer-token injection, abort handling, normalized error reporting, and runtime response validation using type guards from `@pulseboard/shared`. Centralizing every API call here guarantees that UI components never receive malformed payloads and can handle all network or server failures through one consistent error type.",
+      "sections": [
+        {
+          "title": "Normalized API Error Model",
+          "lineRange": [
+            67,
+            102
+          ],
+          "explanation": "Defines `ApiClientErrorCode` and the `ApiRequestError` class, which attaches a machine-readable `code`, HTTP `status`, and optional server `requestId` to every failure. Normalizing network outages, malformed JSON, and structured API errors into one class makes error handling predictable across all UI components.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Full API Client Interface",
+          "lineRange": [
+            104,
+            210
+          ],
+          "explanation": "Declares the `ApiClient` interface covering every backend capability: health probes, auth status, service tokens, services, heartbeats, measurements, incidents, metric summaries and rules, dependency topology, webhook notifications, maintenance mutes, and change markers. Defining this explicit interface allows tests to inject lightweight fake clients.",
+          "tourOrder": 10
+        },
+        {
+          "title": "URL, Query, And JSON Helpers",
+          "lineRange": [
+            218,
+            250
+          ],
+          "explanation": "Provides small pure helpers: `isAbortError` checks error names safely across JS realms, `joinUrl` prevents double slashes, `buildQueryString` encodes defined parameters via `URLSearchParams`, and `readJson` wraps `response.json()` so non-JSON responses produce a clear `MALFORMED_RESPONSE` error.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Core Request Pipeline And Validation",
+          "lineRange": [
+            259,
+            344
+          ],
+          "explanation": "`createApiClient` sets up `buildAuthHeaders` and the generic `requestJson` helper that powers almost all endpoints. It attaches the bearer token when present, rethrows abort errors without wrapping them, converts network errors into `NETWORK_ERROR`, parses structured backend error responses, and runs a type-guard validator on every successful response before returning it.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Endpoint Methods On The Client",
+          "lineRange": [
+            346,
+            665
+          ],
+          "explanation": "Implements each method on the `ApiClient` interface by mapping arguments and query strings to backend routes and pairing each route with its `@pulseboard/shared` response validator. `DELETE` endpoints that return no JSON body (`revokeServiceToken`, `deleteMetricRule`, `removeServiceDependency`) handle fetch and error parsing directly while keeping the same error contract.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Human-Readable Error Formatting",
+          "lineRange": [
+            667,
+            677
+          ],
+          "explanation": "`describeApiError` converts any unknown thrown value into a safe display string for UI banners and form alerts. When the error is an `ApiRequestError` with a `requestId`, it appends the request ID so operators can correlate UI errors with server logs.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "apps/web/src/api/realtime.ts": {
+      "overview": "This file implements the browser-side WebSocket client that keeps the PulseBoard dashboard updated in real time. It builds the `ws://` or `wss://` endpoint URL, automatically reconnects with exponential backoff when connections drop, and validates every incoming message against `@pulseboard/shared` schemas. Like the HTTP client, it supports dependency injection and deterministic cleanup via `close()`.",
+      "sections": [
+        {
+          "title": "Realtime Types And URL Builder",
+          "lineRange": [
+            1,
+            57
+          ],
+          "explanation": "Defines connection status states, minimal WebSocket interfaces for easy testing, and client options. `toWebSocketUrl` converts an HTTP or HTTPS API base URL into the corresponding `ws:` or `wss:` `/ws` URL and appends an encoded `?token=` query parameter when an auth token is provided.",
+          "tourOrder": 10
+        },
+        {
+          "title": "State Setup And Exponential Backoff",
+          "lineRange": [
+            66,
+            106
+          ],
+          "explanation": "Initializes internal socket, timer, retry attempt, and disposal state inside `createRealtimeClient`, falling back cleanly to a `disconnected` no-op client if `WebSocket` is unavailable. `scheduleReconnect` doubles the retry delay on each failed attempt up to `maxRetryDelayMs` so temporary outages do not flood the server.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Socket Lifecycle And Message Parsing",
+          "lineRange": [
+            108,
+            151
+          ],
+          "explanation": "`connect` opens a new WebSocket and wires up `onopen`, `onmessage`, `onerror`, and `onclose` handlers, guarding each with a `disposed || socket !== nextSocket` check to ignore stale sockets. Incoming string messages are parsed with `parseServerRealtimeMessage` before reaching `onMessage`, and `onclose` triggers `scheduleReconnect` unless the client was intentionally closed.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Sending Messages And Clean Disposal",
+          "lineRange": [
+            153,
+            178
+          ],
+          "explanation": "Returns the public `RealtimeClient` handle with `send` and `close`. `send` serializes client messages only when the socket is open, while `close` marks the client disposed, cancels any pending reconnect timer, detaches event listeners, closes the active socket with code `1000`, and notifies the UI that the stream is `disconnected`.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "apps/web/src/components/ServiceDetailPanel.tsx": {
+      "overview": "This file renders the comprehensive inspection panel for a single selected service in the Overview workspace. It brings together heartbeat status, onboarding setup commands, maintenance mutes, upstream/downstream dependency impact, live telemetry charts, change markers, metric rollups, and threshold rule management. Each data slice is fetched independently with abort support so partial failures never blank out the entire panel.",
+      "sections": [
+        {
+          "title": "Props, Setup Commands, And Formatters",
+          "lineRange": [
+            30,
+            171
+          ],
+          "explanation": "Defines `ServiceDetailPanelProps`, discriminated-union loading state types for each data section, and helpers that generate copy-pasteable `curl` and PowerShell onboarding commands. It also includes `describeRulePlainEnglish` and window-formatting utilities so numeric threshold rules are presented in readable sentences.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Component State And Data Fetching",
+          "lineRange": [
+            173,
+            476
+          ],
+          "explanation": "Manages controlled/uncontrolled chart metric and rollup window state, form states for rules/mutes/markers, and resets transient state when `serviceId` changes. Five separate `useEffect` hooks load service details, incidents, mutes, markers, measurements, metric summaries, rules, and dependency impact in parallel, each with an `AbortController` to cancel in-flight requests cleanly.",
+          "tourOrder": 10
+        },
+        {
+          "title": "User Action Handlers And Evidence Focus",
+          "lineRange": [
+            478,
+            897
+          ],
+          "explanation": "Implements handlers for creating/deleting threshold rules, loading paginated measurements, filtering metrics, sending manual heartbeats, copying setup commands, toggling maintenance mutes, and recording change markers. It also runs a periodic timer to keep sample ages fresh and handles `evidenceTarget` jumps from the Incidents view by scrolling and moving keyboard focus to the relevant heartbeat or metrics section.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Service Header, Mute, And Onboarding",
+          "lineRange": [
+            899,
+            1326
+          ],
+          "explanation": "Renders the empty state when no service is selected, loading/error recovery states, and the service header with heartbeat badge, open incident count, telemetry freshness indicator, and collapsible metadata details. It also displays active mute banners, potential upstream root-cause clues, and a guided onboarding checklist with copyable commands until heartbeats and measurements arrive.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Telemetry Toolbar, Charts, And Samples",
+          "lineRange": [
+            1328,
+            1584
+          ],
+          "explanation": "Renders the primary telemetry section with 5m/15m/1h aggregation window toggles, metric name filter, and an inline form to record deployment or config change markers. When measurements exist, it renders the interactive `MetricChart` overlaid with markers, rules, and incidents, plus an expandable raw-samples table with cursor-based 'Load more' pagination.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Metric Rollups And Threshold Rules",
+          "lineRange": [
+            1586,
+            1826
+          ],
+          "explanation": "Displays the windowed metric rollup table (count, avg, min, max, p95, latest) alongside the Threshold Rules section. The rule creation form offers autocomplete suggestions from observed metrics, warns if a metric name hasn't been seen yet, previews the rule in plain English, and lets operators delete existing rules directly from the table.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "apps/web/src/components/DependencyGraphPanel.tsx": {
+      "overview": "This file renders the Dependencies view, allowing operators to visualize how services depend on one another and manage directed dependency edges. It computes a clean left-to-right layered SVG diagram where callers appear on the left and their dependencies on the right, highlighting health status and open incidents on each node. Selecting any node or table row reveals upstream root-cause clues and downstream blast radius.",
+      "sections": [
+        {
+          "title": "Panel Props And Status Formatting",
+          "lineRange": [
+            1,
+            41
+          ],
+          "explanation": "Declares `DependencyGraphPanelProps`, the `GraphState` loading union, and fixed node dimensions for SVG rendering. `shortNodeStatus` condenses a service's heartbeat status and open incident count into a compact label that fits cleanly inside each diagram node.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Layered Graph Layout Algorithm",
+          "lineRange": [
+            43,
+            110
+          ],
+          "explanation": "`layoutNodes` computes the longest dependency path (depth) for each service while guarding against cycles with a `visiting` set. It then inverts the depth into columns so top-level callers sit on the left and leaf dependencies sit on the right, returning exact `(x, y)` coordinates and the total SVG canvas dimensions.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Loading Graph And Mutating Edges",
+          "lineRange": [
+            112,
+            185
+          ],
+          "explanation": "Fetches the dependency graph via `client.getDependencyGraph` inside a cancellable `useEffect` whenever `refreshToken` or `localReload` changes. `handleAddDependency` validates that two distinct services are chosen before posting a new edge, and both add and remove handlers increment `localReload` to refresh the diagram from the server.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Add Form And Interactive SVG Canvas",
+          "lineRange": [
+            187,
+            378
+          ],
+          "explanation": "Renders loading, error-retry, and empty states (requiring at least two services), followed by the form to add a new 'Service -> Depends on' edge. Below the form, it draws the interactive SVG graph with curved Bezier arrows and keyboard-accessible `<g role=\"button\">` nodes whose border colors reflect selection, open incidents, and heartbeat health.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Node Inspector And Dependencies Table",
+          "lineRange": [
+            380,
+            585
+          ],
+          "explanation": "When a node is selected, it renders a context card showing its status, an 'Open service detail' jump button, a highlighted banner of unhealthy upstream clues, and clickable lists of upstream dependencies and affected downstream services. Below that, a tabular list of all dependency edges lets operators inspect nodes or remove edges with one click.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "apps/api/src/clock.ts": {
+      "overview": "Provides the frozen default Clock implementation backed by Date.now() for production runtime use.",
+      "sections": []
+    },
+    "apps/api/src/errors.ts": {
+      "overview": "Defines domain and application error classes along with mappers that normalize Fastify, AJV validation, and unknown errors into standardized ApiErrorResponse payloads.",
+      "sections": []
+    },
+    "apps/api/src/http/auth-routes.ts": {
+      "overview": "Registers global authentication preHandler hooks and HTTP endpoints for auth status inspection and per-service API token CRUD.",
+      "sections": []
+    },
+    "apps/api/src/http/error-handler.ts": {
+      "overview": "Registers Fastify global error and not-found handlers that log errors at appropriate severity levels and return standardized API error envelopes.",
+      "sections": []
+    },
+    "apps/api/src/http/health.ts": {
+      "overview": "Implements liveness (/health) and readiness (/ready) HTTP endpoints that verify database connectivity and migration state.",
+      "sections": []
+    },
+    "apps/api/src/http/marker-routes.ts": {
+      "overview": "Provides HTTP endpoints for recording and listing service change markers such as deploys, config changes, or maintenance annotations.",
+      "sections": []
+    },
+    "apps/api/src/http/measurement-routes.ts": {
+      "overview": "Exposes HTTP endpoints for ingesting service metric measurements and querying cursor-paginated measurement histories.",
+      "sections": []
+    },
+    "apps/api/src/http/metric-routes.ts": {
+      "overview": "Exposes HTTP endpoints for reading aggregated service metric summaries and managing per-service metric threshold rules.",
+      "sections": []
+    },
+    "apps/api/src/http/mute-routes.ts": {
+      "overview": "Exposes HTTP endpoints for inspecting, creating, and ending active alert mute windows on a service.",
+      "sections": []
+    },
+    "apps/api/src/http/notification-routes.ts": {
+      "overview": "Exposes HTTP endpoints for reading and updating webhook notification configuration, sending test webhooks, and listing delivery audit logs.",
+      "sections": []
+    },
+    "apps/api/src/main.ts": {
+      "overview": "Process entrypoint that invokes server.ts main() and writes formatted startup or ConfigError diagnostics to stderr on failure.",
+      "sections": []
+    },
+    "apps/api/src/ports.ts": {
+      "overview": "Defines the hexagonal architecture port interfaces (Clock, Database, and DatabaseQuerySyncExtension) decoupling application logic from infrastructure adapters.",
+      "sections": []
+    },
+    "apps/api/src/server-options.ts": {
+      "overview": "Builds Fastify server options including strict AJV validation settings, body size limits, credential redaction, and query-token log sanitization.",
+      "sections": []
+    },
+    "apps/api/src/services/id-generation.ts": {
+      "overview": "Generates and validates 21-character base64url service identifiers used across services, rules, and tokens.",
+      "sections": []
+    },
+    "apps/api/src/services/marker-service.ts": {
+      "overview": "Validates, persists, and queries time-stamped service change markers (deployments, config updates, rollbacks) for timeline correlation.",
+      "sections": []
+    },
+    "apps/api/src/services/measurement-id.ts": {
+      "overview": "Generates and validates 21-character base64url identifiers for ingested metric measurement records.",
+      "sections": []
+    },
+    "apps/api/src/services/measurement-repository.ts": {
+      "overview": "Data-access repository for inserting metric measurements and querying deterministic keyset-paginated pages ordered by event timestamp, received time, and ID.",
+      "sections": []
+    },
+    "apps/api/src/services/mute-service.ts": {
+      "overview": "Manages time-bounded service alert mute windows used to suppress outbound incident notifications during planned maintenance.",
+      "sections": []
+    },
+    "apps/api/src/services/service-repository.ts": {
+      "overview": "Manages service registration, listing, heartbeat recording, freshness-based status computation, and detailed service views in SQLite.",
+      "sections": []
+    },
+    "apps/web/src/components/ActiveIssuesBanner.tsx": {
+      "overview": "Overview alert banner surfacing currently open incidents and stale services with quick links to inspect affected services or open incident details.",
+      "sections": []
+    },
+    "apps/web/src/components/HealthBanner.tsx": {
+      "overview": "Compact header status disclosure showing WebSocket live-stream status, API health checks, server version, and manual refresh trigger.",
+      "sections": []
+    },
+    "apps/web/src/components/IncidentDetailCard.tsx": {
+      "overview": "Detailed incident inspection card displaying lifecycle timestamps, evidence summaries, breached metric rules, upstream impact clues, and evidence deep-link actions.",
+      "sections": []
+    },
+    "apps/web/src/components/IncidentsPanel.tsx": {
+      "overview": "Paginated incident triage workspace with status, service, and time-window filters paired with an inline IncidentDetailCard.",
+      "sections": []
+    },
+    "apps/web/src/components/MetricChart.tsx": {
+      "overview": "Responsive SVG time-series chart for service measurements with threshold rule overlays, change marker annotations, freshness indicators, and interactive sample inspection.",
+      "sections": []
+    },
+    "apps/web/src/components/NotificationsPanel.tsx": {
+      "overview": "Webhook notification configuration and delivery audit log panel supporting enable/disable toggles, test dispatches, and delivery history inspection.",
+      "sections": []
+    },
+    "apps/web/src/components/OverviewMetricsStrip.tsx": {
+      "overview": "Compact fleet summary KPI strip displaying monitored service totals, live heartbeat percentage ring, stale counts, and open incident counts.",
+      "sections": []
+    },
+    "apps/web/src/components/OverviewSideRail.tsx": {
+      "overview": "Contextual Overview side rail displaying recent incidents, upstream/downstream impact clues for the selected service, and a live WebSocket activity feed.",
+      "sections": []
+    },
+    "apps/web/src/components/ServicesPanel.tsx": {
+      "overview": "Searchable service directory list with liveness badges, heartbeat ages, open incident counts, and an inline service registration form.",
+      "sections": []
+    },
+    "apps/web/src/components/StatusBadge.tsx": {
+      "overview": "Accessible status pill component that conveys service, incident, and health states using combined color, indicator shape, and text.",
+      "sections": []
+    },
+    "apps/web/src/components/TelemetryHero.tsx": {
+      "overview": "GPU-accelerated WebGL oscilloscope wavefield hero banner for the Overview page that reflects fleet activity and respects reduced-motion preferences.",
+      "sections": []
+    },
+    "apps/web/src/config.ts": {
+      "overview": "Frontend runtime configuration module that validates and exports the PulseBoard API base URL from Vite environment variables.",
+      "sections": []
+    },
+    "apps/web/src/main.tsx": {
+      "overview": "Browser entry point that mounts the React application into #root and wires an in-memory auth token store to the API and WebSocket clients.",
+      "sections": []
+    },
+    "apps/web/src/url-state.ts": {
+      "overview": "Bi-directional URL query string serializer and parser for deep-linking PulseBoard views, selected services, incidents, metrics, and rollup windows.",
+      "sections": []
+    },
+    "apps/web/src/utils/format.ts": {
+      "overview": "Shared frontend formatting helpers for local date/time strings, exact ISO-8601 UTC timestamps, and upstream dependency health clues.",
+      "sections": []
+    },
+    "packages/shared/src/api-errors.ts": {
+      "overview": "Defines the shared wire contract for PulseBoard HTTP error responses, including the canonical API_ERROR_CODES union, field-level validation errors, and a runtime type guard for client-side payload validation.",
+      "sections": []
+    },
+    "packages/shared/src/auth-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for authentication status checks and scoped service ingestion token management, including creation, summary metadata, and listing responses.",
+      "sections": []
+    },
+    "packages/shared/src/dependency-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for the service dependency graph and root-cause impact analysis, modeling dependency edges, graph nodes with health status and open incident counts, and upstream/downstream impact payloads.",
+      "sections": []
+    },
+    "packages/shared/src/health.ts": {
+      "overview": "Defines the shared wire contract and runtime validators for the API's /health and /ready endpoints, capturing overall subsystem status, service version, server timestamps, and individual named health checks.",
+      "sections": []
+    },
+    "packages/shared/src/incident-contracts.ts": {
+      "overview": "Defines wire contracts, pagination cursor shapes, and runtime validators for PulseBoard incidents (SERVICE_STALE and METRIC_THRESHOLD), including persisted breached-rule evidence for threshold-triggered incidents.",
+      "sections": []
+    },
+    "packages/shared/src/incident-id.ts": {
+      "overview": "Exports the canonical 21-character URL-safe incident identifier regex pattern, its source string, and the authoritative runtime validator shared across API routes, cursors, and services.",
+      "sections": []
+    },
+    "packages/shared/src/marker-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for deployment and configuration change markers associated with monitored services.",
+      "sections": []
+    },
+    "packages/shared/src/measurement-contracts.ts": {
+      "overview": "Defines wire contracts, cursor pagination structures, and runtime validators for time-series metric measurement ingestion and listing.",
+      "sections": []
+    },
+    "packages/shared/src/metric-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for aggregated metric summary rollups (count, min, max, avg, p95, latest) and deterministic metric threshold rules.",
+      "sections": []
+    },
+    "packages/shared/src/mute-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for service maintenance windows and notification muting records.",
+      "sections": []
+    },
+    "packages/shared/src/notification-contracts.ts": {
+      "overview": "Defines wire contracts and runtime validators for incident webhook notification configuration, test dispatch results, and delivery audit history.",
+      "sections": []
+    },
+    "apps/api/src/http/incident-routes.ts": {
+      "overview": "Registers Fastify HTTP routes for listing incidents with cursor pagination and inspecting individual incidents by ID. Validates query parameters, verifies referenced services exist, and serializes incident evidence payloads.",
+      "sections": []
+    },
+    "apps/api/src/services/incident-id-generator.ts": {
+      "overview": "Generates cryptographically random, URL-safe 21-character identifiers for newly opened incidents.",
+      "sections": []
+    },
+    "apps/api/src/services/incident-service-horizon.ts": {
+      "overview": "Core incident domain service implementing keyset-paginated incident queries, cursor encoding and fingerprint validation, SQLite persistence, service staleness classification, and state-transition detection.",
+      "sections": []
+    },
+    ".dockerignore": {
+      "overview": "Excludes build artifacts, dependencies, local environment secrets, git metadata, and SQLite database files from the Docker build context while keeping .env.example.",
+      "sections": []
+    },
+    "Dockerfile": {
+      "overview": "Multi-stage Node 24 Alpine container definition that compiles the PulseBoard monorepo workspaces and packages the production API runtime with a non-root user and HTTP healthcheck.",
+      "sections": []
+    },
+    "docker-compose.yml": {
+      "overview": "Docker Compose orchestration manifest that builds and runs the PulseBoard API container on port 3000 with persistent SQLite volume storage, CORS, rate-limiting, and required operator auth environment variables.",
+      "sections": []
+    },
+    "apps/api/migrations/001_baseline.sql": {
+      "overview": "Baseline schema migration anchor that initializes the migration sequence without creating domain tables, ensuring the runner records an initial checksum in schema_migrations.",
+      "sections": []
+    },
+    "apps/api/migrations/003_telemetry.sql": {
+      "overview": "Defines the measurements time-series table and covering composite indexes with BINARY ID collation for deterministic keyset pagination.",
+      "sections": []
+    },
+    "apps/api/migrations/005_metric_rules.sql": {
+      "overview": "Adds the metric_rules threshold configuration table and updates the open-incident unique index to scope uniqueness by (service_id, incident_type).",
+      "sections": []
+    },
+    "apps/api/migrations/006_service_dependencies.sql": {
+      "overview": "Creates the directed service_dependencies adjacency table with self-dependency prevention and a reverse lookup index for impact analysis.",
+      "sections": []
+    },
+    "apps/api/migrations/007_service_tokens.sql": {
+      "overview": "Defines the service_tokens table for scoped per-service ingestion credentials storing only SHA-256 token hashes and revocation timestamps.",
+      "sections": []
+    },
+    "apps/api/migrations/008_notifications.sql": {
+      "overview": "Creates webhook destination settings and persistent notification delivery audit log tables with reverse chronological indexing.",
+      "sections": []
+    },
+    "apps/api/migrations/009_maintenance_mutes.sql": {
+      "overview": "Adds the service_mutes table and active-mute lookup index to support maintenance windows that suppress incident notifications.",
+      "sections": []
+    },
+    "apps/api/migrations/010_change_markers.sql": {
+      "overview": "Creates the change_markers table and time-ordered service index to record deployment and configuration change events alongside telemetry.",
+      "sections": []
+    },
+    "apps/api/migrations/011_incident_evidence.sql": {
+      "overview": "Alters the incidents table to add an optional evidence_json text column storing structured metric-rule breach details.",
+      "sections": []
+    },
+    ".env.example": {
+      "overview": "Template environment configuration documenting all API server, SQLite database, CORS, authentication, rate-limiting, and Vite web client variables with safe defaults.",
+      "sections": []
+    },
+    "tsconfig.base.json": {
+      "overview": "Shared TypeScript compiler base configuration enforcing strict type checking, ES2023 target, NodeNext module resolution, isolatedModules, verbatimModuleSyntax, and declaration/source map emission across all workspaces.",
+      "sections": []
+    },
+    "apps/api/package.json": {
+      "overview": "Workspace package manifest for @pulseboard/api defining Fastify, CORS, WebSocket, and @pulseboard/shared dependencies alongside build, typecheck, Vitest, tsx dev watch, and Node start scripts.",
+      "sections": []
+    },
+    "apps/api/tsconfig.json": {
+      "overview": "TypeScript typechecking configuration for the API workspace extending tsconfig.base.json with Node typings, ES2023 lib, noEmit, and source plus test file coverage.",
+      "sections": []
+    },
+    "apps/api/tsconfig.build.json": {
+      "overview": "TypeScript build configuration for the API workspace extending apps/api/tsconfig.json to emit compiled JavaScript from src into dist.",
+      "sections": []
+    },
+    "apps/web/index.html": {
+      "overview": "HTML entry document for the PulseBoard web client that loads the Urbanist Google Font, declares light/dark color-scheme support, defines the #root mount container, and bootstraps /src/main.tsx.",
+      "sections": []
+    },
+    "apps/web/package.json": {
+      "overview": "Workspace package manifest for @pulseboard/web declaring React 19, @pulseboard/shared, Vite, Vitest, jsdom, and React Testing Library dependencies along with dev, build, typecheck, and test scripts.",
+      "sections": []
+    },
+    "apps/web/tsconfig.json": {
+      "overview": "TypeScript configuration for the web client extending tsconfig.base.json with DOM/ES2023 libs, Bundler module resolution, react-jsx transform, and Vite client types.",
+      "sections": []
+    },
+    "packages/shared/package.json": {
+      "overview": "Workspace package manifest for @pulseboard/shared defining zero runtime dependencies, ESM exports for dist/index.js and dist/index.d.ts, and build, typecheck, and Vitest test scripts.",
+      "sections": []
+    },
+    "packages/shared/tsconfig.json": {
+      "overview": "TypeScript typechecking configuration for the shared contracts package extending tsconfig.base.json with ES2023 lib, noEmit, and empty global types to enforce runtime-agnostic contracts.",
+      "sections": []
+    },
+    "packages/shared/tsconfig.build.json": {
+      "overview": "TypeScript build configuration for the shared contracts package extending packages/shared/tsconfig.json to emit compiled modules and type declarations from src into dist.",
+      "sections": []
+    },
+    "apps/web/src/styles.css": {
+      "overview": "Complete design-system stylesheet for the PulseBoard web dashboard defining obsidian dark-mode glassmorphism CSS custom properties, elevation and spacing tokens, status semantic colors, and responsive layout styles across all panels.",
+      "sections": []
+    },
+    "apps/web/src/vite-env.d.ts": {
+      "overview": "TypeScript ambient declaration file referencing vite/client types and narrowing ImportMetaEnv to explicitly type the optional VITE_API_BASE_URL environment variable.",
+      "sections": []
+    },
+    "apps/web/vite.config.ts": {
+      "overview": "Vite and Vitest configuration for the web workspace enabling the React plugin, strict dev server port 5173 for CORS alignment, sourcemap builds, and jsdom test execution.",
+      "sections": []
+    },
+    "eslint.config.mjs": {
+      "overview": "Monorepo ESLint flat configuration enforcing strict TypeScript rules (no-explicit-any, consistent-type-imports, eqeqeq) with scoped Node and browser globals per workspace and relaxed unsafe rules in test files.",
+      "sections": []
+    },
+    "playwright.config.ts": {
+      "overview": "Playwright end-to-end test configuration targeting Chromium against ./e2e specs while launching isolated API (port 3100, in-memory SQLite) and Vite web (port 5174) webServer processes.",
+      "sections": []
+    }
+  }
+}
